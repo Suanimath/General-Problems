@@ -10,20 +10,22 @@
 
 ## 优先考察的十个问题
 
-以下为选题建议，侧重能否独立验证、计算成本和跨领域复用。点击编号可查看已有基准和证据边界。
+以下为选题建议，侧重能否独立验证、计算成本和跨领域复用。**点击题名进入专项调研，点击编号回到原条目。**
+
+十份报告分别整理截至 2026-12-24 可查的领先结果（SOTA）、公开数据与访问条件、评测协议和证据缺口。表中最后一列是原题希望衡量的指标，部分公开基准只覆盖其中一项或相邻任务。
 
 | 编号 | 问题 | 主要比较指标 |
 | --- | --- | --- |
-| [A81](atlas.md#a81) | 工业异形材料切割与排料 | 固定订单下的耗材、切割长度、求解时间 |
-| [A10](atlas.md#a10) | 多片光学镜头逆向设计 | 成像质量、加工公差下的良率、设计时间 |
-| [C101](interdisciplinary.md#c101) | 从回声重建三维空间 | 反射面位置误差、回声匹配准确率 |
-| [A21](atlas.md#a21) | 机械结构拓扑优化 | 同等用料下的柔度、不可行率、复核耗时 |
-| [C094](interdisciplinary.md#c094) | 粉末衍射反推晶体结构 | 真实谱前 K 个候选的结构命中率 |
-| [C062](interdisciplinary.md#c062) | 街区布局与微气候优化 | 同等排放和风况下行人高度的污染物浓度 |
-| [C018](interdisciplinary.md#c018) | 从步态反演膝关节内部载荷 | 相对测力假体的内外侧载荷误差 |
-| [F01](atlas.md#f01) | 长期超声监测中的探头漂移与结构损伤 | 每月误报、首次损伤发现延迟 |
-| [F02](atlas.md#f02) | 利用过往维修记录定位地下漏水 | 固定召回率下的巡查管长、经济评分 |
-| [C124](interdisciplinary.md#c124) | 剪纸与可展开结构逆向设计 | 成形误差、局部应变、重复展开次数 |
+| [A81](atlas.md#a81) | [工业异形材料切割与排料](A81-irregular-nesting/README.md) | 固定订单下的耗材、切割长度、求解时间 |
+| [A10](atlas.md#a10) | [多片光学镜头逆向设计](A10-lens-design/README.md) | 成像质量、加工公差下的良率、设计时间 |
+| [C101](interdisciplinary.md#c101) | [从回声重建三维空间](C101-room-reconstruction/README.md) | 反射面位置误差、回声匹配准确率 |
+| [A21](atlas.md#a21) | [机械结构拓扑优化](A21-topology-optimization/README.md) | 同等用料下的柔度、不可行率、复核耗时 |
+| [C094](interdisciplinary.md#c094) | [粉末衍射反推晶体结构](C094-powder-diffraction/README.md) | 真实谱前 K 个候选的结构命中率 |
+| [C062](interdisciplinary.md#c062) | [街区布局与微气候优化](C062-urban-microclimate/README.md) | 同等排放和风况下行人高度的污染物浓度 |
+| [C018](interdisciplinary.md#c018) | [从步态反演膝关节内部载荷](C018-knee-contact-forces/README.md) | 相对测力假体的内外侧载荷误差 |
+| [F01](atlas.md#f01) | [长期超声监测中的探头漂移与结构损伤](F01-guided-wave-monitoring/README.md) | 每月误报、首次损伤发现延迟 |
+| [F02](atlas.md#f02) | [利用过往维修记录定位地下漏水](F02-water-leak-localization/README.md) | 固定召回率下的巡查管长、经济评分 |
+| [C124](interdisciplinary.md#c124) | [剪纸与可展开结构逆向设计](C124-kirigami-design/README.md) | 成形误差、局部应变、重复展开次数 |
 
 相关方向还包括 [折纸模块的逆向设计](interdisciplinary.md#c126)、[步行热暴露](interdisciplinary.md#c061) 和 [城市树冠覆盖与健康](interdisciplinary.md#c072)。
 
