@@ -4,6 +4,8 @@
 
 ## 浏览问题
 
+- [没有实验室时的选题清单](NO-LAB.md) · 27 个理论与算法题、54 个仿真题。[全部 395 题筛查表](verification.csv)可按验证条件筛选。
+
 - [跨领域选题与公开基准](atlas.md) · 265 题，包括初选 A01–A83、专项调研 F01–F09 和扩展 B001–B173。
 - [多学科交叉选题](interdisciplinary.md) · C001–C130，另有 15 条跨领域研究线索。
 - [下载交互式问题库](https://raw.githubusercontent.com/Suanimath/General-Problems/main/index.html) · 将页面保存为 `index.html` 后用浏览器打开。可离线搜索全部 395 题，按领域、证据类型和算力用途筛选。外部文献和数据链接需要联网。
