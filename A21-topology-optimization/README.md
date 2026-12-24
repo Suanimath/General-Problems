@@ -2,6 +2,8 @@
 
 [十题索引](../README.md) · [原始问题](../atlas.md#a21) · 检索截至 2026-12-24 · 成绩来自公开资料，未独立复跑
 
+[复现成本与超越机会](COST.md) · 含新版 OAT2 的公开成绩与成本估算
+
 **结论**　二维最小柔度任务上，[OAT 论文](<https://proceedings.nips.cc/paper_files/paper/2025/hash/e18bc16dc2a8819e391bdfc467459295-Abstract-Conference.html>)在直接生成和跨尺寸预测中是强基线。允许后续优化时，256×256 上 NITO 的误差更低，64×64 则相反。没有证据支持把一个模型称为所有结构、约束和预算下的冠军。
 
 ## 同文比较

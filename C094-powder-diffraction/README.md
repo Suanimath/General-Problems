@@ -2,6 +2,8 @@
 
 [十题索引](../README.md) · [原始问题](../interdisciplinary.md#c094) · 检索截至 2026-12-24 · 成绩来自公开资料，未独立复跑
 
+[复现成本与超越机会](COST.md)
+
 **结论**　只看“RRUFF 上 Top-1”就会得到互相冲突的排名。当前可查的强结果分为两类。严格控制训练重叠、统一重训的 [PXRD-Bench](<https://arxiv.org/abs/2610.16480>) 中 Bragglite 在所列生成方法中领先。用作者自定大规模训练和实测筛选的 [RealPXRD-Solver](<https://arxiv.org/abs/2603.00965>) 报告更高绝对数字。两份均按 arXiv 预印本口径记录，不能混排。
 
 ## 同一评测协议下的结果
