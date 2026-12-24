@@ -2,6 +2,8 @@
 
 [十题索引](../README.md) · [原始问题](../atlas.md#a10) · 检索截至 2026-12-24 · 成绩来自公开资料，未独立复跑
 
+[12 个无需实物实验的具体问题](QUESTIONS.md) · [成绩与成本对照表](benchmarks.csv)
+
 [复现成本与超越机会](COST.md) · 新增 LensArena、设计库成本和制造验证边界
 
 **结论**　镜头自动设计的前沿分成从零生成、可制造性和面向视觉任务的联合设计。能查到明确重复次数的参照是 [Yang 等，Nature Communications，2024，表 1](<https://vccimaging.org/Publications/Yang2024DeepLens/Yang2024DeepLens.pdf#page=3>)。2026 年已有新结果，但未找到统一规格、材料库和公差分布下的公开总榜。
