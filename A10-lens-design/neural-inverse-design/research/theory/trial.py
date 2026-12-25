@@ -5,7 +5,9 @@ from design import ref,chart,score,geometry,dense,minimize,efl
 from optical import np,Chart
 def run(origin,mode):
     t=time.perf_counter()
-    f=Chart(origin,mode)
+    f=Chart(origin,'C' if mode in 'DE' else mode)
+    from metric import adapt
+    metrics=adapt(f,ref,mode) if mode in 'DE' else {}
     hist=[]
     def obj(x):
         a=f(x)
@@ -18,11 +20,11 @@ def run(origin,mode):
             value=s['loss']+4e-6*max(q['rms_um'] or 1e6 for q in s['fields'])**2
         hist.append(dict(x=x.tolist(),value=value,violation=v))
         return value
-    minimize(obj,np.zeros(8),method='COBYQA',options=dict(maxfev=120,initial_tr_radius=1.,final_tr_radius=.001))
+    minimize(obj,np.zeros(8),method='COBYQA',options=dict(maxfev=116 if metrics else 120,initial_tr_radius=1.,final_tr_radius=.001))
     a=f(min((r for r in hist if not r['violation']),key=lambda r:r['value'])['x'])
     dt=time.perf_counter()-t
     assert abs(geometry(a)['efl_mm']-efl)<1e-9
-    return dict(pair=f.pair,cond=np.linalg.cond(f.jac),seconds=dt,history=hist,lens=a.tolist(),
+    return dict(metric=metrics,pair=f.pair,cond=np.linalg.cond(f.jac),seconds=dt,history=hist,lens=a.tolist(),
                 loss=score(a,ref)['loss'],geom=geometry(a),dense=dense(a,ref))
 
 def experiment(path,modes,seeds):
