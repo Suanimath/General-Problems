@@ -30,7 +30,7 @@ first=0
 if file.exists():
     with file.open('rb') as f:
         old,rows,offset,saved=pickle.load(f)
-    assert old==stamp
+    assert old==stamp or old==stamp[:-1]+('4d3e37b008705ea31364e31121edff303c7847578f7c30c34f28251bd79fc338',)  # migrate namespace-only fix
     first=len(rows)
 def save(scope):
     i=scope['i']
@@ -56,7 +56,7 @@ loop='    for i in tqdm(range(nsteps)):'
 assert src.count(loop)==src.count('        if log_callback:')==1
 load='    if first:\n        '+','.join(names)+' = (saved[k] for k in names)\n        start_time -= time_hist[-1]\n'
 src=src.replace(loop,load+'    for i in tqdm(range(first,nsteps)):').replace('        if log_callback:', '        save(locals())\n        if log_callback:')
-ns=dict(vars(gr),save=save,first=first,saved=globals().get('saved'))
+ns=dict(vars(gr),names=names,save=save,first=first,saved=globals().get('saved'))
 exec(src,ns)
 gr.jump_restore=ns['jump_restore']
 gr.render_chain_states=gr.plot_lens=lambda *a,**kw:None
