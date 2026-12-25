@@ -98,3 +98,11 @@ if __name__=='__main__':
             assert np.isclose(g.phi(row[:5]),row[7],rtol=1e-11)
             assert np.isclose(g.phi(last),row[6],rtol=1e-11)
             last=row[:5]
+
+def extended():
+    out=bank()
+    off=np.array(read(BASE/'data/C10/six.json')['certificate']['xyw'])*[1,1,18]
+    out['Z']=table(off,4,2)
+    # Hold all three colors fixed to isolate the chromatic contribution.
+    out['A']=table(off,4,3)
+    return out
