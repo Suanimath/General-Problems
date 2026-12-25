@@ -13,3 +13,7 @@
 |P01 ProtoLens|无|首项 35.324 µm|本地模型接口，未独立确认|
 
 完整独占等时、多规格、未见结构、可制造性和论文级领先均待验证。
+
+### pyoptics 412 · C00–03
+
+[固定版本](https://github.com/aeberspaecher/pyoptics/blob/627038246b73dff5244c0377faaa4489c2de28f1/notebooks/412_global_optimization_saddle_points.ipynb)。原笔记本随机起点部分 200 次 11 个内部簇、42 次达标，CPU 复现相同，重排达标成本 1012.5 对原文 1019。独立实数模型确认原表 10 个极小值盒，另在 Sobol 探索确认 2 个不同盒。最佳局部值约 647.606780422534。后续比较成本时应加入公开构造起点，不能仅对照随机重启。
