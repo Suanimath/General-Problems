@@ -66,7 +66,8 @@ class J:
         return h
 
 class RealMerit:
-    def __init__(self):
+    def __init__(self,branch_check=False):
+        self.branch_check=branch_check
         self.f=A(50)
         self.rad=A(50)/9
         self.t=[A(4),A(5),A(3)/2,A(5),A(4)]
@@ -86,6 +87,8 @@ class RealMerit:
         n,m,p=[d+(d-1)*a/v for d,v in zip(self.nd,self.vd)]
         return [O,n,O,m,O,p,O]
     def __call__(self,x):
+        self.margin=A(100000)
+        self.min_gap=A(100000)
         c=[J.unit(v,i) for i,v in enumerate(x)]
         i0=self.indices(1)
         a,p=J(O),J(Z)
@@ -112,6 +115,9 @@ class RealMerit:
             X=rad*x
             Y=rad*y-z0*(si/co)
             u,v,w=J(Z),J(si),J(co)
+            if self.branch_check:
+                need(z0.a>0 or z0.a<0,'entrance plane sign')
+                prev=(z0.a if z0.a<0 else Z)-(A('19.5')+image.a)/10
             for i in range(6):
                 n2=ns[i]*ns[i]
                 delta=ns[i+1]*ns[i+1]-n2
@@ -124,6 +130,22 @@ class RealMerit:
                 H,K,T=X+tau*u,Y+tau*v,tau*w
                 z=1-c[i]*T
                 need(z.a>0,'opposite hemisphere')
+                if self.branch_check:
+                    # At the actual upstream origin, b_quadratic=-2*Bstart/n.
+                    # A negative Bstart chooses the opposite root first. It
+                    # must be on the far hemisphere to force the same result.
+                    Bstart=b.a-c[i].a*n2*prev/w.a
+                    far=w.a*(b.a+r.a)/n2-1
+                    margin=max(Bstart.lower(),far.lower())
+                    need(margin>0,'upstream branch ambiguity')
+                    self.margin=min(self.margin,margin)
+                    if i:
+                        self.min_gap=min(self.min_gap,(T.a-prev).lower())
+                    if i==3: # split the gap at the plane stop
+                        self.min_gap=min(self.min_gap,(2-T.a).lower())
+                        prev=A(-3)
+                    elif i<5: prev=T.a-self.t[i]
+                    else: self.min_gap=min(self.min_gap,(image.a-T.a).lower())
                 mu=(r+(D+delta).sqrt()).inv()*delta
                 u,v,w=u-mu*c[i]*H,v-mu*c[i]*K,w+mu*z
                 need(w.a>0,'backward momentum')
@@ -157,11 +179,11 @@ def positive(H):
 
 def show(x,d=24): return x.str(d,radius=True)
 def middle(x,d=51): return x.mid().str(d,radius=False)
-def certify(center,rad='1e-20'):
+def certify(center,rad='1e-20',branch_check=False):
     """All entries in center and rad are decimal strings. This can be replayed
     independently of any numerical approximations used to find the center."""
     need(all(type(x)==str for x in center) and type(rad)==str,'decimal input')
-    calc=RealMerit()
+    calc=RealMerit(branch_check)
     radius=A(rad)
     need(radius>0,'radius')
     box=[A(x,rad) for x in center]
@@ -182,7 +204,8 @@ def certify(center,rad='1e-20'):
     terr=(inf_norm(G)+inf_norm(HF)*radius/2)*radius*N
     value=f.a+A(0,terr.upper())
     need(value.is_finite(),'value')
-    return dict(center=center,radius=rad,f_enclosure=show(value,36),
+    extra=(dict(branch_margin=show(calc.margin,15),min_dz=show(calc.min_gap,15)) if branch_check else {})
+    return dict(**extra,center=center,radius=rad,f_enclosure=show(value,36),
                 f_center=show(f.a,38),eta_upper=show(eta,10),q_upper=show(q,10),
                 ratio_upper=show(ratio.upper(),10),lambda_lower=show(lam.lower(),12),
                 positive_interval_ldl=True,prec=ctx.prec,flint=flint.__version__)
