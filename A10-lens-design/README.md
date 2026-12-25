@@ -1,6 +1,8 @@
 # A10 · 多片光学镜头逆向设计
 
-[十题索引](../README.md) · [原始问题](../atlas.md#a10) · 检索截至 2026-12-24 · 成绩来自公开资料，未独立复跑
+[RESTORE 运行与验证记录](L04/restore50/mac-partial/README.md) · [神经网络逆向设计调研](neural-inverse-design/README.md) · [科研任务书](neural-inverse-design/RESEARCH_PROMPT.md)
+
+[十题索引](../README.md) · [原始问题](../atlas.md#a10) · 检索截至 2026-12-24 · 下表为文献调研，部分实测另列
 
 [12 个无需实物实验的具体问题](QUESTIONS.md) · [成绩与成本对照表](benchmarks.csv)
 
