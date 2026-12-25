@@ -5,3 +5,5 @@
 先读 RESEARCH_STATUS.md、EXPERIMENT_LOG.md、NEGATIVE_RESULTS.md、NEXT_STEPS.md 与 research/README.md。协议和原始数据分别在 research/PROTOCOL.md、research/results。项目起始提交 57e700d。先核对本地 Git 日志，未推送时保留本地提交。若仅有 Git bundle，可在新目录 git clone 该完整包。远端为 https://github.com/Suanimath/General-Problems.git ，先检查远端变化，仅作普通非强制推送。
 
 所有本轮启动的计算已结束。恢复短试与连续短试相同，不能把三步当完整实验。长期优化未启动，无需寻找后台任务。pickle 仅保留本机，不可从不可信来源反序列化。实机为原生 Ubuntu，非原交接预期的 Windows 主机。G01 只验证了小型计算和前向目标，其他作业仍使用显卡。CPU 可从 research 下的已归档面表直接复算。
+
+2026-12-25　新增 research/cooke，冻结 C00 的公开算例，C01–C02 对独立引擎和内部簇做交叉检验。见该目录 PROTOCOL.md。暂停 GPU 的约束保持。
