@@ -1,5 +1,7 @@
 # 可比性审查 · 2026-12-25
 
+**2026-12-25 更新**　[公开双高斯基准审计](research/descriptor/STATUS.md) 发现论文焦距与实现不一致。原作者评分器已用于重新评价候选，完整搜索对照未完成。[2026-12-25 研究进度与结果](PROGRESS-2026-12-25.md)没有给出领域领先结论。
+
 |来源|本轮确认或待核范围|
 |---|---|
 |[RESTORE](https://arxiv.org/abs/2509.23572) · [代码](https://github.com/ArjunTeh/automated_lens_design/tree/16c6dd6c0db7067120a92a368df47be5459c7331)|50 mm 起点和原目标可重跑。四焦距原始输入与统一预算仍不齐。|

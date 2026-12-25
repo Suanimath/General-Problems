@@ -1,4 +1,7 @@
 # 神经网络与镜头逆向设计 · 调研记录
+
+**已暂停**　[2026-12-25 研究进度与结果](PROGRESS-2026-12-25.md) · [180 条原评分与独立成像记录](research/descriptor/scores.csv) · [代表处方](research/descriptor/selected.json)
+
 研究进展见 [RESEARCH_STATUS.md](RESEARCH_STATUS.md) · [复现命令](research/README.md) · [交接](HANDOFF.md)
 
 
