@@ -1,5 +1,5 @@
 from trial import *
-for folder in ['T02','T03','T04','T05']:
+for folder in ['T02','T03','T04','T05','T06']:
     p=Path(folder)
     rows=[(q.name,json.loads(q.read_text())) for q in sorted(p.glob('???.json'))]
     print(folder)
