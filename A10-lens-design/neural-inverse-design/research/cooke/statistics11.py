@@ -99,7 +99,7 @@ def one_group(records,group,tests,guard):
         raw.append([label,i,int(r['initial']['valid']),ref[i] if finite[i] else None]+
                    [V[k][i] if np.isfinite(V[k][i]) else None for k in names])
     with (ROOT/f'cases{label}.csv').open('w',newline='') as f:
-        w=csv.writer(f);w.writerow(['group','case','initial_valid','reference',*names]);w.writerows(raw)
+        w=csv.writer(f,lineterminator='\n');w.writerow(['group','case','initial_valid','reference',*names]);w.writerows(raw)
     cmp={}
     for j,k in enumerate(names):
         if k=='ladder':continue
