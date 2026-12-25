@@ -14,15 +14,12 @@ def constraints(x):
     return 100*np.r_[e-.02,.05-df,.05+df]
 def obj(x):
     s=score(chart(x,0,0,origin),ref,fold=True)
-    value=s['loss']+2e-6*max(f['rms_um'] or 1e6 for f in s['fields'])**2
+    value=s['loss']+weight*max(f['rms_um'] or 1e6 for f in s['fields'])**2
     hist.append(dict(x=x.tolist(),cost=value,min_slack=min(constraints(x))))
     return value
-for seed in range(201,231):
-    check(out,seed-201,30,time.perf_counter()-start)
-    p=json.loads((out.parent/f'D03/{seed}.json').read_text())
-    origin=np.array(p['origin'])
-    path=out/f'{seed}.json'
-    if not path.exists():
+def native(starting,coef=2e-6):
+        global origin,weight,hist
+        origin,weight=starting,coef
         hist=[]
         t=time.perf_counter()
         res=minimize(obj,np.zeros(12),method='COBYQA',bounds=[(-10,10)]*12,
@@ -34,9 +31,18 @@ for seed in range(201,231):
         assert geometry(a)['max_curvature']<=.08
         data=dict(history=hist,seconds=dt,lens=a.tolist(),geometry=geometry(a),
                   loss=score(a,ref)['loss'],dense=dense(a,ref))
-        path.with_suffix('.tmp').write_text(json.dumps(data,allow_nan=False))
-        path.with_suffix('.tmp').replace(path)
-    b=json.loads(path.read_text())
-    rows.append(dict(lens=b['lens'],loss=b['loss']))
-(out/'archive.json').write_text(json.dumps(dict(history=rows,pool=[],steps=500)))
-check(out,30,30,time.perf_counter()-start)
+        return data
+if __name__=='__main__':
+    for seed in range(201,231):
+        check(out,seed-201,30,time.perf_counter()-start)
+        p=json.loads((out.parent/f'D03/{seed}.json').read_text())
+        origin=np.array(p['origin'])
+        path=out/f'{seed}.json'
+        if not path.exists():
+            data=native(origin)
+            path.with_suffix('.tmp').write_text(json.dumps(data,allow_nan=False))
+            path.with_suffix('.tmp').replace(path)
+        b=json.loads(path.read_text())
+        rows.append(dict(lens=b['lens'],loss=b['loss']))
+    (out/'archive.json').write_text(json.dumps(dict(history=rows,pool=[],steps=500)))
+    check(out,30,30,time.perf_counter()-start)

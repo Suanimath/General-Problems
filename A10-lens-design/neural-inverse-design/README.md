@@ -1,4 +1,6 @@
 # 神经网络与镜头逆向设计 · 调研记录
+研究进展见 [RESEARCH_STATUS.md](RESEARCH_STATUS.md) · [复现命令](research/README.md) · [交接](HANDOFF.md)
+
 
 Windows Codex · [首次接手](CODEX_START.md) · [后续续接](CODEX_RESUME.md)
 
