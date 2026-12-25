@@ -42,31 +42,7 @@ def geom_scale(z,trust=.0):
     near=np.minimum(z[:19]-lo,hi-z[:19])
     return np.maximum(trust*floor,np.minimum(floor,near))
 
-def reduced(B,r,groups,ridge=.02,units=None):
-    """QR of [B; sqrt(lambda)*D] and [r,U;0]. No dense normal inverse.
-    ridge is sqrt(lambda) in the units specified by 'units'."""
-    dim=B.shape[1]
-    if units is None:units=np.ones(dim)
-    Baug=np.vstack([B,ridge*np.diag(1./units)])
-    V=np.column_stack([r,*groups])
-    A=np.vstack([V,np.zeros((dim,V.shape[1]))])
-    Q,R=np.linalg.qr(Baug,mode='reduced')
-    proj=Q.T@A
-    residual=A-Q@proj
-    step=-np.linalg.solve(R,proj)
-    # Orthogonal compression of the entire projected dictionary.
-    _,s,h=np.linalg.svd(residual,full_matrices=False)
-    keep=s>max(1.e-14,s[0]*3.e-13)
-    Y=s[keep,None]*h[keep]
-    cuts=np.cumsum([1]+[i.shape[1] for i in groups])
-    v=np.split(Y,cuts[:-1],axis=1)
-    return v[0].ravel(),v[1:],step,s,keep
-
-def half(groups):
-    sizes=tuple(v.shape[1] for v in groups)
-    ids=np.indices(sizes).reshape(len(sizes),-1).T
-    mat=sum(v.T[ids[:,j]] for j,v in enumerate(groups))
-    return ids,np.ascontiguousarray(mat)
+from box_price import reduced,half,stack_choice
 
 def join(t,groups,best=8):
     """First 3 glasses vs last 3. Exact top k costs up to round-off/ties."""
@@ -79,9 +55,6 @@ def join(t,groups,best=8):
     i,y=np.divmod(take,k)
     a=np.c_[L[i],R[where[i,y]]]
     return a,val[i,y]**2
-
-def stack_choice(vv,indices):
-    return sum(u[:,i] for u,i in zip(vv,indices))
 
 def search(z,spec=BASE_SPEC,beta=1.,width=10,mode='anchored',ridge=.012,trust=.0,best=8,rerank=True,
            settings=(3,8,9,True),strategy='spread',ids=None,cache=None,pool=2.,margin=.35,buff=.01,w=1.):

@@ -6,7 +6,17 @@
 #include <limits>
 namespace {
 constexpr int M=25,N=11;
+#ifdef DG_OPTICS
+// DG: two powered cemented interfaces and fixed air spaces around the stop.
+// fn carries the entrance pupil diameter. The common API remains internal.
+constexpr int ic[]={0,1,2,3,4,-1,5,6,7,8,9};
+constexpr int it[]={10,11,12,13,-1,-1,14,15,16,17,18};
+constexpr double fixed(int i){return i==4?14.2530593:12.4281291;}
+#else
 constexpr int ic[]={0,1,2,-1,3,-1,4,-1,5,6,7};
+constexpr int it[]={8,9,10,11,12,13,14,15,16,17,18};
+constexpr double fixed(int){return 0.;}
+#endif
 constexpr int in[]={19,-1,20,21,-1,-1,22,23,-1,24,-1};
 struct V {
     double a,d[M]{};
@@ -37,7 +47,7 @@ void first_order(const double*x,V &F,V &EP,V &BFL,V &stop) {
         V phi=k*(n2-n);
         r=r-phi*a;s=s-phi*b;
         if(i==N-1){F=V(-1.)/r;BFL=F*a;}
-        V t=work[8+i]/n2;
+        V t=(it[i]<0?V(fixed(i)):work[it[i]])/n2;
         a=a+r*t;b=b+s*t;
         n=n2;
     }
@@ -51,7 +61,11 @@ template<bool jac,bool spectral=false> int scan(const double*x,double fn,const d
     // In spectral mode the last two columns differentiate pupil placement
     // w.r.t. primary f and EP, at fixed 6 material indices for this line.
     // The first 19 columns already include the primary pupil derivative.
+#ifdef DG_OPTICS
+    V rad(.5*fn);
+#else
     V rad=f*std::copysign(.5/fn,f.a);
+#endif
     double minstep=std::numeric_limits<double>::infinity(),mincos=1.,maxrad[N]={};
     double aperture[N][K]={};
     for(int k=0;k<count;k++){
@@ -64,13 +78,17 @@ template<bool jac,bool spectral=false> int scan(const double*x,double fn,const d
             }
             if constexpr(spectral){
                 for(int j=19;j<M;j++)dx[j]=dy[j]=0.;
+#ifdef DG_OPTICS
+                dx[M]=dy[M]=0.;
+#else
                 dx[M]=std::copysign(.5/fn,f.a)*p[0];dy[M]=std::copysign(.5/fn,f.a)*p[1];
+#endif
                 dx[M+1]=0.;dy[M+1]=-p[4];
             }
         }
         double previous=0.;
         for(int i=0;i<N;i++){
-            const double c=ic[i]>=0?.01*x[ic[i]]:0.,d=x[i+8];
+            const double c=ic[i]>=0?.01*x[ic[i]]:0.,d=it[i]<0?fixed(i):x[it[i]];
             const double ns=in[i]>=0?(wave?wave[in[i]-19]:x[in[i]]):1.;
             const double B=w-c*(X*u+Y*v),R2=X*X+Y*Y;
             const double d2=ns*ns-n*n;
@@ -116,7 +134,7 @@ template<bool jac,bool spectral=false> int scan(const double*x,double fn,const d
                     const double factor=(hu*ax+hv*ay)*ip;
                     du[j]=ax+gx*factor;dv[j]=ay+gy*factor;
                     const double denom=level-factor;
-                    const double e=(j==8+i?1.:0.)-dz;
+                    const double e=(j==it[i]?1.:0.)-dz;
                     dx[j]=dh+hu*e+(du[j]-hu*denom)*(step*s1);
                     dy[j]=dl+hv*e+(dv[j]-hv*denom)*(step*s1);
                     if(newmax)aperture[i][j]=2.*(h*dh+l*dl);
