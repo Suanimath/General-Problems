@@ -1,5 +1,7 @@
 # 神经网络与镜头逆向设计 · 调研记录
 
+Windows Codex · [首次接手](CODEX_START.md) · [后续续接](CODEX_RESUME.md)
+
 [本地实测](../L04/restore50/mac-partial/README.md) · [评测协议](../L04/EVALUATION.md) · [后续科研任务书](RESEARCH_PROMPT.md)
 
 以下是此前文献调研的归档。数字来自作者，尚未在本项目独立复现。不同测试集合和成功定义不可横向排名。

@@ -1,5 +1,7 @@
 # General Problems · 跨学科研究问题库
 
+Windows Codex · [首次接手](A10-lens-design/neural-inverse-design/CODEX_START.md) · [后续续接](A10-lens-design/neural-inverse-design/CODEX_RESUME.md)
+
 收录 **395 个研究问题**，围绕数学、物理与工程方法在医疗、工业、城市、天文和环境等领域的应用。每题附研究或数据入口，并列出可比较的指标和验证限制。
 
 ## 浏览问题

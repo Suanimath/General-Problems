@@ -1,5 +1,7 @@
 # A10 · 多片光学镜头逆向设计
 
+Windows Codex · [首次接手](neural-inverse-design/CODEX_START.md) · [后续续接](neural-inverse-design/CODEX_RESUME.md)
+
 [RESTORE 运行与验证记录](L04/restore50/mac-partial/README.md) · [神经网络逆向设计调研](neural-inverse-design/README.md) · [科研任务书](neural-inverse-design/RESEARCH_PROMPT.md)
 
 [十题索引](../README.md) · [原始问题](../atlas.md#a10) · 检索截至 2026-12-24 · 下表为文献调研，部分实测另列
