@@ -42,20 +42,32 @@ void first_order(const double*x,V &F,V &EP,V &BFL,V &stop) {
         n=n2;
     }
 }
-template<bool jac> int scan(const double*x,double fn,const double*px,int count,double *out,double *diag,
+template<bool jac,bool spectral=false> int scan(const double*x,double fn,const double*px,int count,double *out,double *diag,
                        const double *wave){
     V f,ep,bfl,stop;first_order(x,f,ep,bfl,stop);
     store(diag,f);store(diag+26,ep);store(diag+52,bfl);store(diag+78,stop);
     if(!(std::abs(f.a)>1.e-6&&std::abs(f.a)<1.e6&&std::abs(ep.a)<1.e6))return 1;
-    if(jac && wave)return 2;
+    constexpr int K=M+(spectral?2:0);
+    // In spectral mode the last two columns differentiate pupil placement
+    // w.r.t. primary f and EP, at fixed 6 material indices for this line.
+    // The first 19 columns already include the primary pupil derivative.
     V rad=f*std::copysign(.5/fn,f.a);
     double minstep=std::numeric_limits<double>::infinity(),mincos=1.,maxrad[N]={};
-    double aperture[N][M]={};
+    double aperture[N][K]={};
     for(int k=0;k<count;k++){
         const double *p=px+5*k;
         double X=rad.a*p[0],Y=rad.a*p[1]-ep.a*p[4],u=0.,v=p[2],w=p[3],n=1.;
-        double dx[M],dy[M],du[M]{},dv[M]{};
-        if constexpr(jac)for(int j=0;j<M;j++){dx[j]=rad.d[j]*p[0];dy[j]=rad.d[j]*p[1]-ep.d[j]*p[4];}
+        double dx[K],dy[K],du[K]{},dv[K]{};
+        if constexpr(jac){
+            for(int j=0;j<(spectral?19:M);j++){
+                dx[j]=rad.d[j]*p[0];dy[j]=rad.d[j]*p[1]-ep.d[j]*p[4];
+            }
+            if constexpr(spectral){
+                for(int j=19;j<M;j++)dx[j]=dy[j]=0.;
+                dx[M]=std::copysign(.5/fn,f.a)*p[0];dy[M]=std::copysign(.5/fn,f.a)*p[1];
+                dx[M+1]=0.;dy[M+1]=-p[4];
+            }
+        }
         double previous=0.;
         for(int i=0;i<N;i++){
             const double c=ic[i]>=0?.01*x[ic[i]]:0.,d=x[i+8];
@@ -89,7 +101,7 @@ template<bool jac> int scan(const double*x,double fn,const double*px,int count,d
                 const double s0=1./w,s1=1./wn;
                 const double step=d-z;
                 // Keep the common update free of a square root or division per parameter.
-                for(int j=0;j<M;j++){
+                for(int j=0;j<K;j++){
                     const double dc=j==ic[i]?.01:0.;
                     const double dw=(j==old?n*s0:0.)-U*du[j]-Vv*dv[j];
                     const double ex=dx[j]+z*s0*(du[j]-U*dw);
@@ -115,22 +127,23 @@ template<bool jac> int scan(const double*x,double fn,const double*px,int count,d
         }
         minstep=std::min(minstep,-previous);
         if(!std::isfinite(X)||!std::isfinite(Y))return 99;
-        double *pout=out+2*k*(jac?26:1);
-        *pout=X;pout[jac?26:1]=Y;
+        double *pout=out+2*k*(jac?K+1:1);
+        *pout=X;pout[jac?K+1:1]=Y;
         if constexpr(jac){
-            for(int j=0;j<M;j++){pout[j+1]=dx[j];pout[j+27]=dy[j];}
+            for(int j=0;j<K;j++){pout[j+1]=dx[j];pout[j+K+2]=dy[j];}
         }
     }
     diag[104]=minstep;diag[105]=mincos;
     for(int i=0;i<N;i++){
-        diag[106+i*26]=std::sqrt(maxrad[i]);
-        for(int j=0;j<M;j++)diag[107+i*26+j]=maxrad[i]>0.?aperture[i][j]/(2.*std::sqrt(maxrad[i])):0.;
+        diag[106+i*(K+1)]=std::sqrt(maxrad[i]);
+        for(int j=0;j<K;j++)diag[107+i*(K+1)+j]=maxrad[i]>0.?aperture[i][j]/(2.*std::sqrt(maxrad[i])):0.;
     }
     return 0;
 }
 }
 extern "C" int six_trace(const double*x,double fn,const double*px,int count,int derivatives,
         double*out,double*diag,const double*wave){
+    if(derivatives && wave)return scan<true,true>(x,fn,px,count,out,diag,wave);
     if(derivatives)return scan<true>(x,fn,px,count,out,diag,wave);
     return scan<false>(x,fn,px,count,out,diag,wave);
 }

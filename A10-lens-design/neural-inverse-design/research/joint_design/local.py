@@ -52,7 +52,8 @@ LABEL=np.array([0,0,1,1,1,2,3,3,3,4,4])
 IDX=np.r_[0,1,2,-1,3,-1,4,-1,5,6,7]
 def gaps(x,info,buff=.0,jac=True):
     c,d,n=parameters(x)
-    f=info[106:].reshape(11,26)
+    f=info[106:].reshape(11,-1)
+    eye=EYE if f.shape[1]==26 else np.eye(f.shape[1]-1)
     r=f[:,0]
     # A common ease radius for each physical cell. The stop is a plane of zero sag.
     owner=[int(I[np.argmax(r[I])]) for I in GROUPS]
@@ -69,11 +70,11 @@ def gaps(x,info,buff=.0,jac=True):
         u=k*radius/root
         z=(val**2+radius**2)/(2.*root)
         mat=u[:,None]*f[loc,1:]*(1.+buff)
-        mat+=(.01*z*(ir>=0))[:,None]*EYE[ir]
+        mat+=(.01*z*(ir>=0))[:,None]*eye[ir]
         return val,mat
     y,D=sag(c[:-1],IDX[:-1]);v,F=sag(c[1:],IDX[1:])
     g=d[:-1]+np.minimum(0.,v-y)
-    J=EYE[8:18]+(v<y)[:,None]*(F-D) if jac else None
+    J=eye[8:18]+(v<y)[:,None]*(F-D) if jac else None
     return g,J,r[h]*(1.+buff)
 GROUPS=[np.flatnonzero(LABEL==i) for i in range(5)]
 

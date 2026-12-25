@@ -145,10 +145,38 @@ def native():
             result=OptimizeResult(x=np.array(r['q']),fun=r['J'],nfev=r['nfev'],success=r['success'],status=r['status'])
         else:
             t=perf_counter();previous=totals[0]
-            result=original_opt(*args,**kw)
+            # A protection stop inside scipy may be resumed by replaying its
+            # exact deterministic (point, merit) prefix. No approximate cache.
+            prefix=out/'interrupted.tmp'
+            prior=read(prefix) if prefix.exists() else dict(trial=i,glasses=g,points=[],seconds=0.)
+            require(prior['trial']==i and prior['glasses']==g,'active trial mismatch')
+            history=prior['points'];idx=0
+            true_fun=optimizer._fun
+            def logged(x):
+                nonlocal idx
+                key=hashlib.sha256(np.asarray(x,dtype='<f8').tobytes()).hexdigest()
+                if idx<len(history):
+                    rec=history[idx];idx+=1
+                    require(rec[0]==key,'exact point replay diverged')
+                    totals[0]+=1
+                    return float.fromhex(rec[1])
+                y=true_fun(x)
+                history.append((key,float(y).hex()));idx+=1
+                return y
+            optimizer._fun=logged
+            try:
+                result=original_opt(*args,**kw)
+            except SystemExit:
+                prior['seconds']+=perf_counter()-t
+                save(out/'active.json',prior)
+                (out/'active.json').replace(prefix)
+                raise
+            finally:optimizer._fun=true_fun
+            if prefix.exists():prefix.unlink()
+            require(idx==result.nfev and idx==len(history),'native cost')
             r=dict(i=i,glasses=g,before=x0,q=result.x,J=float(result.fun),nfev=int(result.nfev),nit=int(result.nit),
                    counted=totals[0]-previous,success=bool(result.success),status=int(result.status),
-                   seconds=perf_counter()-t)
+                   seconds=perf_counter()-t+prior['seconds'])
             if not np.isfinite(r['J']):raise ArithmeticError('invalid native trial')
             save(entry,r)
             print('J01',i,r['nfev'],r['J'],round(r['seconds'],2),flush=True)

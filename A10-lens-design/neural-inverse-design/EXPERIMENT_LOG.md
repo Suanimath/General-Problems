@@ -42,3 +42,7 @@ C13（aa223cd）均匀圆瞳七阶最少 13 节点，有理消元加区间上界
 
 冻结 d0e8b1d、aa223cd。同族外推与分布内各 2048 例，各两轮，CPU 盲测结果保存在 research/cooke/data/C11、C14。C14 预定轻量方法同时改善 0.1% 达标与预热时间。C16（d99dc34）证明联合九条光线的最小性，C17（cffa71b）在公开处方名义损失容差内求物理折中。C18 对真实孔径积分作连续全视场计算机辅助证明。详见 [协议与日志](research/cooke/PROTOCOL.md)、[全视场比较](research/cooke/CONTINUOUS.md)。
 
+
+## J06–J15　2026-12-25
+
+以 af420fa 为光学输入基准。目录、协议范围和负例见 [J 系列实验记录](research/joint_design/STATUS.md)。光阑两侧四曲面的有理参数化、九维三色差和连续消元推导见 [联合设计理论](research/joint_design/THEORY.md)。J15 真实目录单例原分 0.000880283427985798 由 Optiland 0.7.1 直接重建。消融显示受益主要来自求解器和同时选材，三阶修正的独立收益尚未确认。

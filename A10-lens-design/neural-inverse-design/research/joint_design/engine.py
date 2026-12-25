@@ -26,9 +26,10 @@ def trace(x,bundle,fn=5.,grad=True,wave=None):
     require(x.shape==(25,) and bundle.ndim==2 and bundle.shape[1]==5,'shape')
     if wave is not None:
         wave=np.ascontiguousarray(wave,dtype=float)
-        require(wave.shape==(6,) and not grad,'spectrum')
-    info=np.empty(106+26*11)
-    out=np.empty((len(bundle),2,26 if grad else 1))
+        require(wave.shape==(6,),'spectrum')
+    width=28 if wave is not None and grad else 26
+    info=np.empty(106+width*11)
+    out=np.empty((len(bundle),2,width if grad else 1))
     code=lib.six_trace(x,fn,bundle,len(bundle),int(grad),out,info,None if wave is None else wave.ctypes.data)
     if code:raise ArithmeticError(f'ray event {code}')
     if not np.isfinite(out).all():raise ArithmeticError('nonfinite trace')
