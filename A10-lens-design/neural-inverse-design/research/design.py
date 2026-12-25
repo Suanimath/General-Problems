@@ -6,15 +6,15 @@ import json,time
 ref=np.array(states()[0]['lens'])
 efl=geometry(ref)['efl_mm']
 
-def chart(x,contact,power):
-    a=ref.copy()
+def chart(x,contact,power,origin=ref,gap=0.):
+    a=origin.copy()
     free=[i for i in range(len(a)) if not (contact and i in (5,7,9) or power and i==11)]
     a[free,0]+=1e-4*np.asarray(x)
     if contact:
         for i in [4,6,8]:
             c,d,_,r=a[i]
             r=min(r,a[i+1,3])
-            s=c*r*r/(1+np.sqrt(1-(c*r)**2))-d
+            s=c*r*r/(1+np.sqrt(1-(c*r)**2))-d+gap
             if abs(s)>=r: raise ValueError('sag branch')
             a[i+1,0]=2*s/(s*s+r*r)
     if power:
@@ -26,20 +26,20 @@ def chart(x,contact,power):
         a[-1,0]=(u+1/efl)/(y*(a[-1,2]-n0))
     return a
 
-def solve(contact,power):
+def solve(contact,power,origin=ref,gap=0.,minimum=0.):
     history=[]
     t=time.perf_counter()
     def obj(x):
-        a=chart(x,contact,power)
+        a=chart(x,contact,power,origin,gap)
         g=geometry(a)
-        violation=max(0,-1e-8-g['min_edge_mm'],abs(g['efl_mm']-efl)-.05,g['max_curvature']-.08)
+        violation=max(0,minimum-1e-8-g['min_edge_mm'],abs(g['efl_mm']-efl)-.05,g['max_curvature']-.08)
         j=100+violation if violation else score(a,ref,fold=True)['loss']
         history.append(dict(x=x.tolist(),j=j,violation=violation))
         return j
     n=12-3*contact-power
     res=minimize(obj,np.zeros(n),method='COBYQA',bounds=[(-10,10)]*n,
                  options=dict(maxfev=120,initial_tr_radius=1.,final_tr_radius=.001))
-    a=chart(res.x,contact,power)
+    a=chart(res.x,contact,power,origin,gap)
     return a,dict(history=history,seconds=time.perf_counter()-t,message=res.message)
 
 if __name__=='__main__':
