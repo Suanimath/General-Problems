@@ -11,3 +11,6 @@
 2026-12-25　首读 research/cooke/THEORY.md 的最少光线定理和 PROTOCOL.md 的证据边界。C08 为独立 Optiland 版本，不能误混两套库。无 GPU 作业。
 
 C11 与 C12 全部运行结束。冻结方案见 research/cooke/HELD_OUT.md，统计见 data/C11/statistics/summary.json。不要在该组后验调参后继续作确认性声明。C12 的真实光阑口径检查见 PHYSICAL.md。
+
+2026-12-25 · 最新推进至 C18。按用户要求理论优先，暂停 GPU。先读 [物理折中](research/cooke/FRONTIER.md) 与 [连续证明](research/cooke/CONTINUOUS.md)。主数据在 research/cooke/data，两个 4096 规格测试分别为 C11 和 C14，不能作为新方法的未见测试。光阑证明为公开三片算例上的单对处方，仅三谱线理想几何光学。
+
