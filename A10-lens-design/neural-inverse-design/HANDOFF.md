@@ -1,4 +1,6 @@
 # 接手说明
+**2026-12-25 新指令优先**　暂停 GPU 实验。先读 [T01–T08 理论结果](research/theory/THEORY.md)。后续优先分析切锥边界、间距方向的近似下界和非光滑可见性。以下旧 GPU 计划留作历史，暂不执行。
+
 
 先读 RESEARCH_STATUS.md、EXPERIMENT_LOG.md、NEGATIVE_RESULTS.md、NEXT_STEPS.md 与 research/README.md。协议和原始数据分别在 research/PROTOCOL.md、research/results。项目起始提交 57e700d。先核对本地 Git 日志，未推送时保留本地提交。若仅有 Git bundle，可在新目录 git clone 该完整包。远端为 https://github.com/Suanimath/General-Problems.git ，先检查远端变化，仅作普通非强制推送。
 
