@@ -1,0 +1,12 @@
+# 可比性审查 · 2026-12-25
+
+|来源|本轮确认或待核范围|
+|---|---|
+|[RESTORE](https://arxiv.org/abs/2509.23572) · [代码](https://github.com/ArjunTeh/automated_lens_design/tree/16c6dd6c0db7067120a92a368df47be5459c7331)|50 mm 起点和原目标可重跑。四焦距原始输入与统一预算仍不齐。|
+|[Aperture-Aware](https://imaging.cs.cmu.edu/aperture_aware_lens_design/index_files/paper.pdf) · [高斯瞳积分](https://ansyshelp.ansys.com/public/Views/Secured/Zemax/v252/en/OpticStudio_User_Guide/OpticStudio_Help/topics/Gaussian_Quadrature.html) · [厚度约束](https://ansyshelp.ansys.com/public/Views/Secured/Zemax/v26101/en/OpticStudio_User_Guide/OpticStudio_Help/topics/Thickness_Solves.html)|孔径边界、瞳积分和边厚求解均有先例。Q01 是对现有离散网格的等价实现。D01 联合消元是候选组合，未证明首创。|
+|[ProtoLens](https://github.com/optiland/protolens/tree/a7a303804272d386d70a15f0f32aebf2dc8b6ae8) · [模型](https://huggingface.co/optiland/protolens/tree/0c46ad4f2ec66a04c68dac2394c63d6009da241d)|本轮取 1.2.0，MIT 代码，核对 8 文件固定哈希。CPU 快速模式实测另列，不继承旧版本计时。|
+|[LensDesigner / LensArena](https://insait-institute.github.io/LensDesigner/) · [LensNet](https://lvsn.github.io/lensnet/)|项目页仍标注任务文件待发布。检索加精修与条件生成可参考，不能用成功子集 RMS 比单镜头。|
+|[HyperLens](https://arxiv.org/abs/2612.13732) · [QGSO](https://github.com/LiGpy/QGSO)|像差引导多样性搜索和多物距联合成像分别需要独立任务。|
+|[DeepLens](https://github.com/vccimaging/DeepLens) · [课程学习](https://www.nature.com/articles/s41467-024-50835-7) · [DiffOptics](https://github.com/vccimaging/DiffOptics) · [Optiland](https://github.com/optiland/optiland)|可作工程和交叉追迹参照，尚未做等价玻璃、光阑和波长映射。|
+
+首轮为定向检索。未穷尽期刊、专利、博士论文与技术报告。旧文献数值见同目录 README。暂无跨这些任务的统一冠军证据。

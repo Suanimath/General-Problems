@@ -1,8 +1,11 @@
+import os
 from pathlib import Path
 import numpy as np,json
 from scipy.stats import binomtest
-out=Path(__file__).parent/'results/D02'
-pairs=[json.loads((out/f'{s}.json').read_text()) for s in range(101,131)]
+stress=os.getenv('RUN')=='D03'
+lo=201 if stress else 101
+out=Path(__file__).parent/'results'/('D03' if stress else 'D02')
+pairs=[json.loads((out/f'{s}.json').read_text()) for s in range(lo,lo+30)]
 replay=json.loads((out/'archive.replay.json').read_text())
 assert len(replay)==61 and max(r['error'] for r in replay)<1e-8
 def table(name,v):

@@ -1,10 +1,14 @@
+from robust import robust
+import os
 from design import ref,efl,chart,solve,here,check,geometry,score,dense,np,json,time
-out=here/'results/D02'
+stress=os.getenv('RUN')=='D03'
+lo=201 if stress else 101
+out=here/'results'/('D03' if stress else 'D02')
 out.mkdir(exist_ok=True)
 start=time.perf_counter()
 rows=[dict(lens=ref.tolist(),loss=score(ref,ref)['loss'])]
-for seed in range(101,131):
-    check(out,seed-101,30,time.perf_counter()-start)
+for seed in range(lo,lo+30):
+    check(out,seed-lo,30,time.perf_counter()-start)
     path=out/f'{seed}.json'
     if not path.exists():
         rng=np.random.default_rng(seed)
@@ -12,7 +16,7 @@ for seed in range(101,131):
         assert geometry(origin)['min_edge_mm']>=.02
         pair=dict(seed=seed,origin=origin.tolist())
         for k in ([0,1] if seed%2 else [1,0]):
-            a,info=solve(k,k,origin,.03,.02)
+            a,info=robust(k,origin) if stress else solve(k,k,origin,.03,.02)
             g=geometry(a)
             assert g['min_edge_mm']>=.02-1e-8 and abs(g['efl_mm']-efl)<=.05
             s=score(a,ref)
