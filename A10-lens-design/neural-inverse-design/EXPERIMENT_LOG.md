@@ -24,3 +24,5 @@ D 组耗时含两档 NumPy 审核、不含额外 JAX 重放、依赖安装和文
 ### C00 · pyoptics 412，2026-12-25，89cf889
 
 [方案与偏差](research/cooke/PROTOCOL.md) · [逐次原始记录](research/cooke/data/C00) 。按上游 notebook 重现 42/200 命中及 11 个内部簇，累计耗时约 172 秒。统计单位是起点，重排不是独立样本。工作转到核实精确导数、驻点、可比计算预算和新规格泛化。沿用 CPU 限制。
+
+C01（2cafd3a）401/401 处方交叉验证通过。C02（109ac53）与 C02b（d2a5f84）给出 10 个严格局部极小值盒，1 个非平稳代表。负例保留于 research/cooke/data/C02/cluster10.json。原评分器的球面选支判定在 C02b 得到复核。详见 research/cooke/PROTOCOL.md。

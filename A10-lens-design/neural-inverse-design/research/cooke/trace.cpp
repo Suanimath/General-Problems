@@ -88,13 +88,18 @@ template<class T> int run(const double *x,const double *spec,const double *nodes
         }
         T X=rad*p[5],Y=rad*p[6]-ep*(p[3]/p[4]);
         T U=0,V=p[3],W=p[4];
+        double prev=std::min(0.,val(ep))-.1*(t[0]+t[1]+t[2]+t[3]+t[4]+std::abs(val(image)));
         for(int i=0;i<6;i++){
             T S=X*X+Y*Y, B=W-c[i]*(X*U+Y*V);
             double n2=nk[i]*nk[i],delta=nk[i+1]*nk[i+1]-n2;
             T disc=B*B-c[i]*c[i]*n2*S;
             if(!(val(disc)>0 && val(disc)+delta>0 && val(B)>0)) return 2;
             T root=sqrt(disc),tau=c[i]*S/(B+root);
+            // Ensure the root selected at the previous physical point also
+            // lies on this branch. The alternative root may be on the same cap.
+            if(val(B)-val(c[i])*n2*prev/val(W)<=0 && val(W)*(val(B)+val(root))<=n2) return 6;
             T h=X+tau*U,k=Y+tau*V,z=tau*W;
+            if(i<5) prev=(i==3?-spec[6]:val(z)-t[i]);
             if(!(val(c[i]*z)<1.)) return 3;
             T mu=delta/(root+sqrt(disc+delta));
             U=U-mu*c[i]*h; V=V-mu*c[i]*k; W=W+mu*(1.-c[i]*z);
