@@ -60,10 +60,19 @@ struct Path {
 };
 } // namespace
 
+// C19 also requests the two image derivatives already present in Path.
+// The C12 public entry keeps its original stride and outputs.
+#ifdef STORE_IMAGE_JACOBIAN
+constexpr int stride=26;
+#define AIM_NAME physical26
+#else
+constexpr int stride=22;
+#define AIM_NAME physical
+#endif
 // rows of normalized stop coordinates. h in radians. Output has one row per ray:
 // status, image x,y, Jacobian determinant, min dz, aiming error, iterations,
 // entry x,y, radii[7], stop x,y, Jacobian a,b,c,d.  Status 8 flags backward travel.
-extern "C" void physical(const double*c,const double*t,const double*n,double h,double aperture,
+extern "C" void AIM_NAME(const double*c,const double*t,const double*n,double h,double aperture,
                          const double*uv,int count,double*out){
     double a=1,b=0,p=0,q=1;
     for(int i=0;i<4;i++){
@@ -72,7 +81,7 @@ extern "C" void physical(const double*c,const double*t,const double*n,double h,d
         a+=t[i]*p/n[i+1];b+=t[i]*q/n[i+1];
     }
     for(int i=0;i<count;i++){
-        double* res=out+22*i; res[0]=7.;
+        double* res=out+stride*i; res[0]=7.;
         double u=aperture*uv[i*2],v=aperture*uv[i*2+1];
         double x=u/a,y=(v-b*std::tan(h))/a;
         for(int it=0;it<16;it++){
@@ -93,6 +102,9 @@ extern "C" void physical(const double*c,const double*t,const double*n,double h,d
                 std::copy(z.radius,z.radius+7,res+9);
                 res[16]=z.stop[0];res[17]=z.stop[1];
                 res[18]=m.x.x;res[19]=m.x.y;res[20]=m.y.x;res[21]=m.y.y;
+#ifdef STORE_IMAGE_JACOBIAN
+                res[22]=z.x.x;res[23]=z.x.y;res[24]=z.y.x;res[25]=z.y.y;
+#endif
                 break;
             }
             x-=(ex*m.y.y-ey*m.x.y)/det;
