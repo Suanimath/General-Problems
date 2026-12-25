@@ -12,11 +12,12 @@ def display(x,d=116):
     return x.mid().str(d,radius=False)
 class MomentSystem:
     """Parameters: s values, t=y^2 for nonzero orbits (or y for free nodes), weights."""
-    def __init__(self,d,n,k,paired):
+    def __init__(self,d,n,k,paired,measure=disk):
         self.d,self.n,self.k,self.paired=d,n,k,paired
         step=2 if paired else 1
         self.orders=[(i,j//step) for j in range(0,d+1,step) for i in range(d+1-j)]
-        self.mu=[A(disk(i,step*j)) for i,j in self.orders]
+        self.measure=measure
+        self.mu=[A(measure(i,step*j)) for i,j in self.orders]
         self.ndim=3*n-k
     def split(self,x):
         return x[:self.n],[A(0)]*self.k+x[self.n:-self.n],x[-self.n:]
@@ -81,15 +82,15 @@ class MomentSystem:
         xyw=self.real_grid(center)
         X,Y,P=xyw.T
         S=X*X+Y*Y
-        err=max(abs(P@(S**i*Y**j)-asfloat(disk(i,j))) for j in range(self.d+1) for i in range(self.d+1-j))
+        err=max(abs(P@(S**i*Y**j)-asfloat(self.measure(i,j))) for j in range(self.d+1) for i in range(self.d+1-j))
         return dict(d=self.d,n=self.n,k=self.k,paired=self.paired,xyw=xyw,rays=len(P),precision=ctx.prec,
           center=center,active=active,radius=rad,eta=eta.str(10),q=q.str(10),ratio=ratio.str(10),max_float_error=err)
 
-def use(seed):
+def use(seed,measure=disk):
     x=read(seed)
     paired='t' in x
     k=x.get('k',0)
-    m=MomentSystem(x['d'],x['n'],k,paired)
+    m=MomentSystem(x['d'],x['n'],k,paired,measure)
     initial=x['radial']+(x['t'][k:] if paired else x['y'])+x['weight']
     center,active=m.center(initial)
     return m.certify(center,active)
