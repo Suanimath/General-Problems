@@ -57,16 +57,18 @@ class Model:
         self.nmain=len(d)
         heights=np.unique(h)
         index=np.searchsorted(heights,h)
-        assert heights[0]==0
-        self.ref=self.nmain-1+index
-        self.n=len(d)+len(heights)-1
+        has_axis=bool(heights[0]==0)
+        first=int(has_axis)
+        self.ref=self.nmain-first+index
+        self.n=len(d)+len(heights)-first
         self.scale=(100*np.sqrt(w))[:,None,None]
-        theta=np.deg2rad(np.r_[h,heights[1:]]*spec.field)
-        extra=np.zeros(len(heights)-1)
+        theta=np.deg2rad(np.r_[h,heights[first:]]*spec.field)
+        extra=np.zeros(len(heights)-first)
         self.nodes=np.ascontiguousarray(np.column_stack((spec.n(np.r_[d,extra]),np.sin(theta),
                                    np.cos(theta),np.r_[x,extra],np.r_[y,extra])))
         # Use an extra zero row for the axial chief without tracing it.
-        self.ref[index==0]=self.n
+        if has_axis:self.ref[index==0]=self.n
+        assert self.n==len(self.nodes) and np.all(self.ref<=self.n)
     def raw(self,x,jac=False):
         c=np.ascontiguousarray(x,dtype=float)
         if c.shape!=(5,) or not np.isfinite(c).all(): raise ValueError('five finite curvatures')
