@@ -9,3 +9,5 @@
 2026-12-25　新增 research/cooke，冻结 C00 的公开算例，C01–C02 对独立引擎和内部簇做交叉检验。见该目录 PROTOCOL.md。暂停 GPU 的约束保持。
 
 2026-12-25　首读 research/cooke/THEORY.md 的最少光线定理和 PROTOCOL.md 的证据边界。C08 为独立 Optiland 版本，不能误混两套库。无 GPU 作业。
+
+C11 与 C12 全部运行结束。冻结方案见 research/cooke/HELD_OUT.md，统计见 data/C11/statistics/summary.json。不要在该组后验调参后继续作确认性声明。C12 的真实光阑口径检查见 PHYSICAL.md。
