@@ -10,3 +10,7 @@
 |[DeepLens](https://github.com/vccimaging/DeepLens) · [课程学习](https://www.nature.com/articles/s41467-024-50835-7) · [DiffOptics](https://github.com/vccimaging/DiffOptics) · [Optiland](https://github.com/optiland/optiland)|可作工程和交叉追迹参照，尚未做等价玻璃、光阑和波长映射。|
 
 首轮为定向检索。未穷尽期刊、专利、博士论文与技术报告。旧文献数值见同目录 README。暂无跨这些任务的统一冠军证据。
+
+### 圆瞳求积与 Cooke 412
+
+[Forbes 的三乘三规则](https://www.montana.edu/jshaw/documents/13a%20Forbes%20-%20Gaussian%20quadrature%20pupil%20-%20JOSA%20A%201988.pdf) 是当前五阶代数精度的公开对照。C05、C06 给出 8 点构造和 7 点排除，C07 延伸到高阶。详见 [理论](research/cooke/THEORY.md)。[pyoptics 412](https://aeberspaecher.github.io/pyoptics/notebooks/412_global_optimization_saddle_points.html) 是固定处方的教学算例，和 [Delft 的极小值网络](https://opg.optica.org/ol/abstract.cfm?uri=ol-29-2-189)、[2021 年基于 OpticStudio 的进化搜索](https://arxiv.org/abs/2105.10541) 采用不同的系统和评分，不能合并排名。C08 用 [Optiland](https://github.com/optiland/optiland) 0.7.1 全部样例与额外四个样例进行外部积分复核。当前尚未确认文献中是否存在等价的非积式规则。
