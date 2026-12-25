@@ -6,26 +6,36 @@ original objective, with its own choice of sensor solve.
 """
 from kernel import *
 from boxls import sqp
+from cylinder import hinges
 
 EMPTY=np.zeros((0,5))
 def first(z):return trace(z,EMPTY,0,False)[1][:78]
 EYE=np.eye(37)
 PV=9
-def focus(z,target,defocus=0.,jac=False):
-    """Solve C=-1/f using the last curvature, then A+image*C=0 plus defocus."""
+def focus(z,target,defocus=0.,jac=False,pivot=PV):
+    """Solve C=-1/f using one free curvature, then A+image*C=0 plus defocus."""
     x=z.copy()
     a=first(x)
-    power=-1./a[0]
-    height=a[52]/a[0]
-    require(abs(height)>1.e-7 and abs(x[24]-1.)>.1,'pivot singular')
-    x[PV]+=100.*(power+1./target)/(height*(1.-x[24]))
-    x[18]=height*target+defocus
-    if not jac:return x,None
-    b=first(x)
+    if pivot==PV:
+        power=-1./a[0]
+        height=a[52]/a[0]
+        require(abs(height)>1.e-7 and abs(x[24]-1.)>.1,'pivot singular')
+        x[PV]+=100.*(power+1./target)/(height*(1.-x[24]))
+        x[18]=height*target+defocus
+        if not jac:return x,None
+        b=first(x)
+    else:
+        # The C-entry of the ray matrix is affine in any one surface power.
+        coeff=-a[1+pivot]/(a[0]*a[0])
+        require(abs(coeff)>1.e-10 and np.isfinite(coeff),'pivot singular')
+        x[pivot]+=(1./target-1./a[0])/coeff
+        b=first(x)
+        x[18]=b[52]+defocus
+        if not jac:return x,None
     F=b[1:26];L=b[53:78]
-    require(abs(b[0]-target)<5.e-9 and abs(F[PV])>1.e-9,'focal solve')
+    require(abs(b[0]-target)<5.e-9 and abs(F[pivot])>1.e-9,'focal solve')
     A=EYE.copy()
-    A[PV,:25]=-F/F[PV];A[PV,PV]=0.
+    A[pivot,:25]=-F/F[pivot];A[pivot,pivot]=0.
     A[18,:25]=L@A[:25,:25]
     A[18,18]=1.
     return x,A
@@ -91,16 +101,20 @@ def clearance(z,cover,grad,buff):
         J=EYE[DI[:-1]]*(DI[:-1]>=0)[:,None]+D[which,a]
     return gaps,J,r
 
-def metric(z,e,gradient=True,margin=.32,buff=.006,beta=.0,pivot_sign=-1.,probe=None):
+def metric(z,e,gradient=True,margin=.32,buff=.006,beta=.0,pivot_sign=-1.,probe=None,pivot=PV,cylinder=False):
     Y,clear,info=e.real(z,gradient,probe)
     main,v=e.channels(Y)
     poly,p=e.polychromatic(Y)
     g,G,heights=clearance(z,clear,gradient,buff)
     # Full-physics checks later use a denser rim. Minimum cap separation
     # is conservative for equal heights. Optical samples check forward steps.
-    h=np.r_[g-margin,z[18]-3.1,pivot_sign*z[PV]-.100001]
+    h=np.r_[g-margin,z[18]-3.1,pivot_sign*z[pivot]-.100001]
+    if cylinder:
+        extra,X=hinges(z,clear,gradient,buff,margin)
+        h=np.r_[h,extra]
     if gradient:
-        A=np.vstack((G,EYE[18],pivot_sign*EYE[PV]))
+        A=np.vstack((G,EYE[18],pivot_sign*EYE[pivot]))
+        if cylinder:A=np.vstack((A,X))
         H=np.column_stack((np.minimum(h,0.),(h<0.)[:,None]*A))
     else:H=np.minimum(h,0.)[:,None]
     parts=[main]
@@ -124,12 +138,13 @@ def straight(z,ids,f=CODE_F,free=False,k=0,full=False,rim=17,buff=.006):
              inside=inside(q,1.e-8),packet=e.packet,**m)
 
 class Parameterization:
-    def __init__(self,z0,f=CODE_F,free=False,dmax=2.,model=None):
+    def __init__(self,z0,f=CODE_F,free=False,dmax=2.,model=None,pivot=PV):
+        self.pivot=pivot
         self.f=f;self.free=free
         self.model=model
         self.z0=z0.copy()
         self.sign=np.where(z0[:10]>=0.,1.,-1.)
-        self.var=np.r_[np.arange(9),np.arange(10,19 if free else 18)]
+        self.var=np.r_[np.delete(np.arange(10),pivot),np.arange(10,19 if free else 18)]
         cap=np.array([5.55,5.8,6.8,7.8,8.,8.,7.8,6.8,5.8,5.55])
         lo=np.r_[np.where(self.sign>0.,.1,-cap),np.full(8,.251),-dmax]
         hi=np.r_[np.where(self.sign>0.,cap,-.1),[20.,50.,20.,20.,20.,20.,50.,20.],dmax]
@@ -146,7 +161,7 @@ class Parameterization:
         n=len(self.var)
         z=self.z0.copy();z[self.var]=x[:n]
         if self.model is not None:z[19:],B=self.model.decode(x[n:],gradient)
-        z,M=focus(z,self.f,z[18] if self.free else 0.,gradient)
+        z,M=focus(z,self.f,z[18] if self.free else 0.,gradient,self.pivot)
         if not gradient:return z,None
         D=M[:,self.var]
         if self.model is not None:D=np.c_[D,M[:,19:]@B]
@@ -176,12 +191,12 @@ class Probe:
         return np.clip(t,lo,hi)
 
 def solve(z0,f=CODE_F,free=False,k=5,maxcall=90,beta=.0,correction=True,margin=.32,buff=.006,
-          guard=None,mu=.008,model=None,history=False,rim=9,jac_limit=None):
+          guard=None,mu=.008,model=None,history=False,rim=9,jac_limit=None,pivot=PV,cylinder=False):
     """Bounds apply to actual lens geometry. Damped Gauss-Newton with actual
     acceptance; a measured small pencil error may correct the trial step."""
     t=perf_counter();cpu=process_time()
     e=rule(k,False,rim)
-    P=Parameterization(np.asarray(z0),f,free,model=model)
+    P=Parameterization(np.asarray(z0),f,free,model=model,pivot=pivot)
     probe=Probe(e)
     count=0;nj=0;invalid=0;accepted=0;logs=[]
     def cost():
@@ -191,7 +206,7 @@ def solve(z0,f=CODE_F,free=False,k=5,maxcall=90,beta=.0,correction=True,margin=.
     def tick():
         if guard is not None and (count+nj)%12==0:guard.tick(0,1)
     def work(q,grad):
-        return metric(q,e,grad,margin,buff,beta,P.sign[PV],probe if grad and correction else None)
+        return metric(q,e,grad,margin,buff,beta,P.sign[pivot],probe if grad and correction else None,pivot,cylinder)
     x=P.x0.copy();units=P.units
     try:
         z,_=P.decode(x,False)
