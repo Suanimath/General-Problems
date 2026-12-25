@@ -41,8 +41,19 @@ def newton_mask(x,v,c):
             t-=delta
         return (np.abs(delta)<=1e-5)&(t>=0)
 
-def field(lens,h,shift,rings,angles,phase,limit=False):
+def field(lens,h,shift,rings,angles,phase,limit=False,fold=False):
     pts,w=grid(rings,angles,phase)
+    if fold:
+        if angles<2 or phase not in (0,.5):
+            raise ValueError("need reflection-closed pupil")
+        j=np.arange(angles)
+        mirror=(-j-int(2*phase))%angles
+        keep=np.repeat(j<=mirror,rings)
+        mult=np.repeat(1+(j!=mirror).astype(int),rings)
+        if h==0:
+            keep=np.arange(len(w))<rings
+            mult.fill(angles)
+        pts,w,mult=pts[keep],w[keep]*mult[keep],mult[keep]
     theta=np.arctan(h/50)
     v=np.tile([np.cos(theta),-np.sin(theta),0.],(len(w),1))
     x=np.column_stack([np.zeros(len(w)),pts.real+shift*theta,pts.imag])-v
@@ -68,6 +79,7 @@ def field(lens,h,shift,rings,angles,phase,limit=False):
             return dict(h=h,count=0,area=0.,rms_um=None,center=[0.,0.])
         v=eta*v[ok]+(eta*cos[ok]-np.sqrt(k[ok]))[:,None]*normal[ok]
         v/=np.linalg.norm(v,axis=1)[:,None]
+        if fold: mult=mult[ok]
         x,w=x[ok],w[ok]
         x[:,0]+=z
         z+=d
@@ -79,12 +91,15 @@ def field(lens,h,shift,rings,angles,phase,limit=False):
     if not len(w):
         return dict(h=h,count=0,area=0.,rms_um=None,center=[0.,0.])
     center=np.average(y,axis=0,weights=w)
+    if fold:
+        center[1]=0
+        if h==0: center[0]=0
     rms=np.sqrt(np.average(dot(y-center,y-center),weights=w))
-    return dict(h=h,count=len(w),area=400*np.pi*w.sum(),rms_um=1000*rms,center=center.tolist())
+    return dict(h=h,count=int(mult[ok].sum()) if fold else len(w),area=400*np.pi*w.sum(),rms_um=1000*rms,center=center.tolist())
 
-def score(lens,ref,limit=False):
+def score(lens,ref,limit=False,fold=False):
     r,shift=pupil(ref)
-    fs=[field(lens,h,shift,50,25,0,limit) for h in (0,7,14,21)]
+    fs=[field(lens,h,shift,50,25,0,limit,fold) for h in (0,7,14,21)]
     thru=sum(f['area'] for f in fs)/4
     spot=sum(f['area']*((f['rms_um'] or 0)/1000)**2 for f in fs)/4/5000
     focal=sum((np.dot(f['center'],f['center'])-f['h']**2)**2 for f in fs[1:])/6
