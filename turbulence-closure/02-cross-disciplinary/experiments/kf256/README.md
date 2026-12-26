@@ -39,6 +39,7 @@
 
 ## 独立观测与误差来源
 
+- [全复数频谱独立复算](independent/README.md)在生成自己的结果后，逐项比对 6,036 个未来时刻和 1,493 项配对，三项预算达标判断全部一致。对首档相对降幅直接重采样得到 95% 区间 [18.42%, 20.85%]。独立复算包含 52 份预测缓存及其成员的校验，未独立复测 GPU 硬件时钟。
 - 首档[减半步长](data/refinement.csv)取编号 0、14、29 的两起点。band 的首档误差从 0.111318 变到 0.111333，NGM6 从 0.139788 变到 0.139797。六个起点中 band 的误差变化最大 $6.90\times10^{-5}$，两档预测场相对差最大 $8.08\times10^{-4}$。步长检查限最先约定的六法，未覆盖 fast。
 - 在完全相同的 60 张起点快照上，[局部能量传输](../public_dns/README.md)的空间 Pearson 相关在 $64^2$ 为 NGM6 0.89736、LL 0.93825、band 0.95356。band 高于 NGM6 0.05620，区间 [0.05219, 0.06007]。自建高成本控制 TV_matched 为 0.95422。$32^2$ 分别为 0.90162、0.94004、0.94268，TV 为 0.94484。快照相关、首档场误差和长时间均谱衡量不同目标。
 - [锁定记录](data/predictions.json)关联[代码与环境](data/run.json)、[调度与计时](data/short_times.csv)和[逐条输入、预测摘要及完成记录](data/short_tracks.csv)。[逐帧计分](data/horizons.csv)、[配对差](data/short_pairs.csv)、[快照明细](data/single.csv)、[快照汇总](data/single_summary.csv)和[快照配对](data/single_pairs.csv)均可离线检查。
