@@ -70,10 +70,22 @@ def run(root):
 
     for i,z in enumerate(X[:16]):
         grad=i%4==0
-        est=L.nominal(z,grad)
+        est=L.nominal(z,grad,profile=True)
         cpu=nominal.model(z,grad)
         for k in ['u','f','h','efl','bfl','value','min_forward','clearance']:
             check('nominal_'+k,np.asarray(est[k]),np.asarray(cpu[k]))
+        if grad:
+            d=est['u'][:,19]
+            b=est['u'][:,0]
+            check('sensor_jac',est['quadratics'][0],np.array([d@d,d@b,b@b]),1.e-11)
+        from focus_envelope import evaluate
+        moved=z.copy()
+        dt=(-1.)**i*(.01+i*.0015)
+        moved[18]+=dt
+        more=L.nominal(moved,False,profile=True)
+        check('plane_shift',evaluate(dt,est['quadratics']),more['quadratics'][:,2],1.e-11)
+        check('chief_shift',est['chief']+dt*est['slopes'],more['chief'],1.e-12)
+        check('last_step',np.array([est['last_forward']+dt]),np.array([more['last_forward']]),1.e-12)
     rng=np.random.default_rng(20260415)
     pairs=[]
     for m,n,d in [(3,2,9),(13,41,38),(107,107,253),(64,77,512)]:

@@ -64,7 +64,7 @@ class Graph:
         par=allocate(1,4,K)
         y=allocate(1,3,N,2,K)
         depth=allocate(1,3,N,11,K)
-        q=allocate(1,3,N,2)
+        q=allocate(1,3,N,5)
         cover=allocate(1,11,K)
         add('paraxial',K,points,1,K,par,err)
         add('propagate',3*N*K,points,par,rays,1,K,N,np.float64(EPD),y,depth,q,err)

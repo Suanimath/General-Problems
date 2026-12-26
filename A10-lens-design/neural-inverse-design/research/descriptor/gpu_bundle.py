@@ -72,7 +72,7 @@ class Accelerator:
         y=cp.empty((B,3,N,2,K),dtype=cp.float64)
         r=cp.empty((B,3,N,11,K),dtype=cp.float64)
         par=cp.empty((B,4,K),dtype=cp.float64)
-        q=cp.empty((B,3,N,2),dtype=cp.float64)
+        q=cp.empty((B,3,N,5),dtype=cp.float64)
         cover=cp.empty((B,11,K),dtype=cp.float64)
         self.run('paraxial',B*K,z,B,K,par,err)
         self.run('propagate',B*3*N*K,z,par,rays,B,K,N,np.float64(diameter),y,r,q,err)
@@ -156,7 +156,7 @@ class Accelerator:
         require(np.isfinite(values[valid]).all(),'non-finite optical output')
         return bad,values[:,nc:nc+nr],values[:,:nc,0],values[:,:nc,1:],values[:,nc+nr:] if want_sm else None
 
-    def nominal(self,z,e,grad=False):
+    def nominal(self,z,e,grad=False,profile=False):
         """Symmetry-reduced native grid + six auxiliary edges, only for feasible rays."""
         K=38 if grad else 1
         mark=self.mark('nominal_jac' if grad else 'nominal',1)
@@ -182,12 +182,24 @@ class Accelerator:
         f[0]-=CODE_F
         cost=cp.sum(u[:,0]**2)+f[0]**2+cp.sum(cp.minimum(h[:,0],0.)**2)
         step=cp.min(q[0,:,:,0])
+        audit={}
+        if profile:
+            require(not e.full and len(z)==37 and e.main==len(e.bun),'native mirror rule')
+            coef=cp.zeros((4,3),dtype=cp.float64)
+            self.run('focus_quadratics',3,y,q,a,cp.asarray(e.weights),len(e.bun),K,coef,err)
+            plane=cp.concatenate([coef.ravel(),y[0,0,1:3,1,0],q[0,0,1:3,3],
+                                 cp.min(q[0,:,:,4]).reshape(1)])
         self.end(mark,[y,par,cover,h,cost,u])
         if int(err.get()[0]):
             self.failed+=1
             raise ArithmeticError('native bundle invalid')
+        if profile:
+            flat=plane.get()
+            require(flat.shape==(17,) and np.isfinite(flat).all(),'projection shape')
+            audit=dict(quadratics=flat[:12].reshape(4,3),chief=flat[12:14],slopes=flat[14:16],
+                       last_forward=flat[16])
         a=par.get()[0]
-        return dict(u=u.get(),h=h.get(),f=f.get(),value=float(cost),efl=a[0,0],bfl=a[2,0],
+        return dict(**audit,u=u.get(),h=h.get(),f=f.get(),value=float(cost),efl=a[0,0],bfl=a[2,0],
                     dB=a[2,1:26],clearance=cover.get()[0],min_forward=float(step))
 
 
@@ -226,10 +238,10 @@ class DeviceSearch(Search):
         self.engine=DevicePacket
         self.accel=accel
 
-    def nominal(self,z,grad=False):
+    def nominal(self,z,grad=False,profile=False):
         m=self.meter;n,j=int(not grad),int(grad)
         m.use('nominal',n,n*nominal.COST,j,j*nominal.COST)
-        try:return self.accel.nominal(z,nominal.RULE,grad)
+        try:return self.accel.nominal(z,nominal.RULE,grad,profile)
         except ArithmeticError:
             m.failures[m.stage+'/nominal']+=1
             raise

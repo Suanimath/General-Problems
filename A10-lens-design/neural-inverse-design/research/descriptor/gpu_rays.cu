@@ -85,7 +85,11 @@ extern "C" __global__ void propagate(const double *Z,const double *par,const dou
     if(!isfinite(save(X,j))||!isfinite(save(A,j))){fail(err+b,70);return;}
     Y[2*t*K+j]=save(X,j);
     Y[(2*t+1)*K+j]=save(A,j);
-    if(!j){quality[2*t]=least;quality[2*t+1]=cosmin;}
+    if(!j){
+        quality[5*t]=least;quality[5*t+1]=cosmin;
+        quality[5*t+2]=u.a/w.a;quality[5*t+3]=v.a/w.a;
+        quality[5*t+4]=-previous;
+    }
 }
 
 extern "C" __global__ void footprint(const double *H,int B,int K,int N,double *cover) {
@@ -349,5 +353,41 @@ extern "C" __global__ void pair_metric(const double *A,const double *B,const dou
     #pragma unroll
     for(int d=16;d;d/=2)s+=__shfl_down_sync(0xffffffff,s,d);
     if(!lane)out[index]=s+pa[i]+pb[j];
+}
+
+
+// Exact in the shared plane shift while the exit bundles remain fixed.
+// One thread per field. The reduced disk merges sagittal reflections and
+// rotations on axis, therefore only the meridional centroid survives.
+extern "C" __global__ void focus_quadratics(const double *Y,const double *Q,const int *idx,
+                 const double *weight,int N,int K,double *out,const int *error){
+    int f=tid();
+    if(f>=3||error[0])return;
+    double mean=0.,rate=0.;
+    for(int k=0;k<3;++k)for(int i=3;i<N;++i)if(idx[i-3]==f){
+        int t=N*k+i;
+        mean+=weight[i-3]*Y[(2*t+1)*K]/3.;
+        rate+=weight[i-3]*Q[5*t+3]/3.;
+    }
+    double native[3]={},poly[3]={};
+    for(int k=0;k<3;++k)for(int i=3;i<N;++i)if(idx[i-3]==f){
+        int t=N*k+i,c=N*k+f;
+        for(int j=0;j<2;++j){
+            double wt=weight[i-3]/3.;
+            double x=Y[(2*t+j)*K],v=Q[5*t+2+j];
+            double a=v-Q[5*c+2+j],b=x-Y[(2*c+j)*K];
+            double e=v-(j?rate:0.),g=x-(j?mean:0.);
+            native[0]+=wt*a*a;native[1]+=wt*a*b;native[2]+=wt*b*b;
+            poly[0]+=wt*e*e;poly[1]+=wt*e*g;poly[2]+=wt*g*g;
+        }
+    }
+    // All three threads occupy the first warp. Fixed, deterministic order.
+    #pragma unroll
+    for(int j=0;j<3;++j){
+        double v=native[j];
+        double a=__shfl_sync(7u,v,1),b=__shfl_sync(7u,v,2);
+        if(f==0)out[j]=(v+a+b)/3.;
+        out[3*(1+f)+j]=poly[j];
+    }
 }
 

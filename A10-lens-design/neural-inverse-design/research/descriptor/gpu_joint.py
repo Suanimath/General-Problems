@@ -15,7 +15,7 @@ def arguments():
     p.add_argument('--method',default='left')
     p.add_argument('--cap',type=int,help='optional smaller Jacobian cap')
     p.add_argument('--resume',action='store_true',help='debug only, recovered runs require separate resource review')
-    p.add_argument('--version',choices=['v1'],default='v1')
+    p.add_argument('--version',choices=['v1','v1plane'],default='v1')
     a=p.parse_args()
     require(os.environ.get('DG_GUARDED')=='1','use gpu_guard')
     require(all(re.fullmatch('[A-Za-z0-9_-]+',v)for v in (a.prefix,a.out)) and a.out!=a.prefix,'groups')
@@ -56,7 +56,7 @@ def child_cpu():
     return process_time()+stat.ru_utime+stat.ru_stime
 
 def code_id():
-    names=['gpu_joint.py','gpu_graph.py','joint_ldg.py','gpu_bundle.py','gpu_rays.cu','gpu_score.py','gpu_runtime.py',
+    names=['gpu_joint.py','gpu_graph.py','focus_envelope.py','joint_ldg.py','gpu_bundle.py','gpu_rays.cu','gpu_score.py','gpu_runtime.py',
           'gpu_cohort.py','base_dg.py','ld_inputs.py','kernel.py','continuous.py','dgopt.py','half_pair.py',
           'half_map.py','shear.py','pairing.py','catalog_search.py','half_starts.py','search_cost.py',
           'fast_dg.py','pupil_test.py','libdg.so']
@@ -74,6 +74,7 @@ class GpuBranch(Continuation):
         self.conf=conf
         self.rc=rc
         self.start_phase=0
+        if conf['version']=='v1plane':self.phases+=('plane',)
         self.signature=digest(conf)
         super().__init__(source,rc.dir,conf['method'],conf['cap'],accel=accel,total=conf['total'])
         self.M.lanes=39
@@ -122,6 +123,13 @@ class GpuBranch(Continuation):
         self.save(reason)
         return reason
 
+    def plane(self):
+        from focus_envelope import project
+        self.M.mark('sensor')
+        log=project(self)
+        self.traces.append(dict(kind='sensor',detail=log))
+        self.checkpoint('sensor',self.selected)
+
     def scores(self):
         """Use exactly the author's scalar and full loss per charged nomination."""
         scalar=Scalar(self.rc)
@@ -138,8 +146,11 @@ class GpuBranch(Continuation):
             if result['F']<win['F']:
                 win={k:result[k] for k in ('q','ids','f','free','F')}
                 best=name
+        base={v['name'] for v in self.L.nomination if v['tag']!='common_plane'}
+        base_scores=[['common_'+str(common['index']),common['after']['F']]]+[
+                     [k,t] for k,t,_ in all_values if k in base]
         save(self.out/'champion.json',dict(joint=win))
-        return dict(scores=all_values,count=len(all_values),best=best,F=win['F'],
+        return dict(scores=all_values,count=len(all_values),base_best=min(base_scores,key=lambda v:v[1]),best=best,F=win['F'],
                 max_abs_difference=max([t[2]for t in all_values],default=0.))
 
 def main(a,access):
@@ -156,7 +167,7 @@ def main(a,access):
     else:save(out/'config.json',config)
     count=lock_host()
     acc=Accelerator(rc,graph=True)
-    require(a.version=='v1','unregistered algorithm')
+    require(a.version in {'v1','v1plane'},'unregistered algorithm')
     run=GpuBranch(config,rc,acc,src)
     if a.resume:run.restore()
     reason=run.perform()
