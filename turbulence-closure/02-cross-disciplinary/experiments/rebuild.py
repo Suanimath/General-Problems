@@ -145,12 +145,17 @@ def main(available=False,strict=False):
                     (dest/name).unlink()
                 run("high_re","score_extended.py",dest.parent,"--sizes",n)
                 compare(key,dest,names)
-        source=Path("mosaic/results")
-        if (HERE/source/"audit.json").is_file() or not available:
+        for campaign in ("mosaic","mosaic2"):
+            source=Path(campaign)/"results"
+            if available and not (HERE/source/"audit.json").is_file():
+                continue
             files=["metrics.json","audit.json",*(k+".csv" for k in
                      ("runs","grids","solver","matches","timing_repeats"))]
             dest=copy(source,files)
-            run("mosaic","ledger.py",dest)
+            if campaign=="mosaic":
+                run(campaign,"ledger.py",dest)
+            else:
+                run(campaign,"run.py","tables",dest)
             compare(source,dest,files)
         for key in ("extended","whole","viscous"):
             source=Path("transport/results")/key

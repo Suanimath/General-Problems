@@ -22,13 +22,26 @@ compile_shared kf256/flow.cpp "$KF_LIB"
 compile_shared climate/climate.cpp "$CLIMATE_LIB"
 for group in phase two_wave audit_dns public_dns rollout refine long_run symmetry \
              fused harmonic multirate kf256 climate climate/independent high_re sweep edge \
-             sweep/independent mosaic transport transport/ring_fit reliability \
+             sweep/independent mosaic mosaic2 transport transport/ring_fit reliability \
              reference50 reference50/rk reference50/rk/extra17
 do
     printf '\n%s\n' "$group"
     (cd "$group" && python -B -m pytest -p no:cacheprovider -q -rs test*.py)
 done
 python -B kf256/independent/selfcheck.py
+python -B transport/independent/test_archive.py -q
+python -B transport/independent/algebra.py > "$host/transposed.json"
+python -B -m reserve.source.selftest > "$host/member.json"
+python -B mosaic2/alternating/selection.py > "$host/selection-dyadic.json"
+"${SYMPY_PYTHON:-python}" -B mosaic2/alternating/exact.py > "$host/rotation.json"
+cmp mosaic2/alternating/certificate.json "$host/rotation.json"
+python -B - "$host/selection-dyadic.json" <<'PY'
+import sys,json,math
+a,b=[json.load(open(p)) for p in [sys.argv[1],"mosaic2/alternating/selection.json"]]
+if (not math.isclose(a.pop("error_at_point_57"),b.pop("error_at_point_57"),abs_tol=1.e-13)
+        or a!=b):
+    raise ArithmeticError("coefficient design changed")
+PY
 "${SYMPY_PYTHON:-python}" -B sweep/proof.py
 "${SYMPY_PYTHON:-python}" -B mosaic/proof.py
 for name in proof envelope
