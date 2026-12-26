@@ -55,14 +55,14 @@ bash gpu_run.sh wave gpu_verify.py "$GG/fixture/candidates.json"
 bash gpu_run.sh full415 gpu_ldg.py --mode full --seed 20260415 --dispatch cohort
 "$LDGPY" gpu_records.py author "$GG/full415" data/MYORIG
 "$LDGPY" gpu_records.py split data/MYORIG data/MYPR
-bash gpu_run.sh alt415 gpu_joint.py MYJOINT MYPR --method left --version v1plane
+bash gpu_run.sh alt415 gpu_joint.py MYJOINT MYPR --method left --version v5risk
 bash gpu_run.sh audit415 gpu_verify.py data/MYORIG/champion.json data/MYJOINT/champion.json
 "$LDGPY" gpu_compare.py data/MYORIG data/MYPR data/MYJOINT "$GG/alt415" "$GG/audit415" data/MYPAIR
 ```
 
 短预算另用 `--mode full --gens 2 --cap 100000`。`--cap` 是每个固定描述符的搜索上限。`gpu_joint.py --cap` 则指自研分支的更小导数上限，两者含义不同。每个留出种子采用新的整套名称和自己的首代。任何一个种子的处方都不能复制到另一个种子。
 
-`gpu_guard.py` 使用项目内文件锁，仅暂停或终止本次命令启动的进程组。要主动停止，在日志目录建立名为 `STOP` 的空文件。中止不算正常结束。复核原版断点时在另一监督目录直接启动 `gpu_guard.py`，让 `gpu_ldg.py` 接收原数据目录，必须保留相同的版本、参数、精度、硬件和线程绑定。已完成的任务按摘要校验，当代从相同随机起点重建，每次重放逐批比对输入散列。标量回调或未落盘部分可能重做。联合分支用 `--resume` 恢复已完成阶段。恢复实验需另外结清所有分段费用。正式的配对汇总拒绝含未结算复用或恢复的记录。
+`gpu_guard.py` 使用项目内文件锁，仅暂停或终止本次命令启动的进程组。要主动停止，在日志目录建立名为 `STOP` 的空文件。中止不算正常结束。开发原版于持久化机制实现前跑完。正式留出须打开 `--journal`。只有同版本、同参数、同设备与绑定的完整合作退出，才可用 `--continue-from` 指向该任务的日志目录，向一个**新的**监督目录写入。先核实上一个任务 `usage.json` 的状态 75 和 `journal_stop.json`，排除停止信号及设备问题后，沿用原参数，追加 `--continue-from "$GG/full416"` 并更换标签，例如 `full416r`。收据以最终正常退出的一段为入口，依赖所有之前的日志。通过 `gpu_records.py author` 检查跨段计数与输入输出的一一对应关系后再做切分。无证明的回放不能进入正式对照。联合分支的 `--resume` 只用于调试。
 
 
 ## 同一作者轨迹的较小截点
@@ -72,7 +72,7 @@ bash gpu_run.sh audit415 gpu_verify.py data/MYORIG/champion.json data/MYJOINT/ch
 ```bash
 "$LDGPY" gpu_prefix.py data/MYORIG data/MYCUT2 2
 "$LDGPY" gpu_records.py split data/MYCUT2 data/MYPR2
-bash gpu_run.sh alt2 gpu_joint.py MYJOINT2 MYPR2 --method left --version v1plane
+bash gpu_run.sh alt2 gpu_joint.py MYJOINT2 MYPR2 --method left --version v5risk
 bash gpu_run.sh audit2 gpu_verify.py data/MYCUT2/champion.json data/MYJOINT2/champion.json
 "$LDGPY" gpu_compare.py data/MYCUT2 data/MYPR2 data/MYJOINT2 "$GG/alt2" "$GG/audit2" data/MYPAIR2
 ```
@@ -101,7 +101,7 @@ bash gpu_run.sh arch_control gpu_archive.py --fixture "$GG/fixture/candidates.js
 winners=(data/MYORIG/champion.json data/MYJOINT/champion.json)
 bash gpu_run.sh image415 gpu_psf.py "${winners[@]}" --fields 21
 "$LDGPY" gpu_post.py psf "$GG/image415" data/PSF415 "${winners[@]}"
-bash gpu_run.sh enclosure415 gpu_enclose.py "${winners[@]}"
+bash gpu_run.sh enclosure415 gpu_enclose.py "${winners[@]}" --max-cells 12000000
 "$LDGPY" gpu_post.py interval "$GG/enclosure415" data/BOX415 "${winners[@]}"
 bash gpu_run.sh census415 gpu_archive.py --pair data/MYPAIR
 "$LDGPY" gpu_post.py archive "$GG/census415" data/ALL415 data/MYPAIR/paired.json
@@ -159,4 +159,33 @@ bash gpu_run.sh swap_control gpu_swap.py data/MYPAIR
 
 
 运行 `"$LDGPY" gpu_lengths.py data/MYPAIR data/ALL415 data/TRACK415`，对档案全检中的双方施加相同的总长上限。每份总长都用各段长度之和重建，核对两份原冠军的传感器位置，不查询额外处方。
+
+
+## 正式留出命令
+
+本机在开发完成后，把三个预算的 `left / v5risk` 同时锁定在 [GLOCK](data/GLOCK.json)。冻结摘要覆盖算法、编译库、资格与评分，另将设备、开发记录和首代绑定。其他设备复跑需要在自己的代码检出目录和硬件上完成开发验证并按上节另存锁。各预算开发命令沿用上面的整代截取，换成相应代数和新的名称，冻结时一并列出。短预算主表均从完整原版轨迹截取。500 万的额外种子使用独立两代原版搜索。
+
+```bash
+# 先完成 415 以及两个截点，再执行冻结。这里示范完整规模。
+export DG_POST_DEVICE=data/MYORIG/receipt.json
+bash gpu_run.sh ref1 gpu_reference.py
+"$LDGPY" gpu_reference.py "$GG/ref1" --publish data/MYREF
+"$LDGPY" gpu_panel.py freeze data/MYLOCK.json data/MYPAIR data/MYPAIR5 data/MYPAIR2
+bash gpu_run.sh full416 gpu_ldg.py --mode full --seed 20260416 --dispatch cohort --journal
+"$LDGPY" gpu_records.py author "$GG/full416" data/OR416
+"$LDGPY" gpu_records.py split data/OR416 data/PR416
+"$LDGPY" gpu_panel.py gate data/MYLOCK.json data/PR416
+bash gpu_run.sh j416 gpu_joint.py JO416 PR416 --method left --version v5risk
+bash gpu_run.sh av416 gpu_verify.py data/OR416/champion.json data/JO416/champion.json
+"$LDGPY" gpu_compare.py data/OR416 data/PR416 data/JO416 "$GG/j416" "$GG/av416" data/PA416
+bash gpu_run.sh ar416 gpu_archive.py --pair data/PA416
+"$LDGPY" gpu_post.py archive "$GG/ar416" data/AR416 data/PA416/paired.json
+"$LDGPY" gpu_lengths.py data/PA416 data/AR416 data/L416
+"$LDGPY" gpu_volume.py data/PA416 data/AR416 data/V416
+"$LDGPY" gpu_richness.py data/R416 data/PA416
+```
+
+最后两条命令只读已成交的处方、GPU 原分及高度，不调用优化器或实光线。`gpu_richness.py` 使用本研究公开的 `GD00ref` 全精度阈值。每次复现另查 `MYREF`，若与之有出入须披露，不对已登记的阈值静默取整。完整的质量与多样性口径以及尺寸门槛见[预先写下的补充说明](gpu_supplements.md)。同一预算可按种子顺序传入多份配对。`expected_unique` 是在现有提交中均匀无放回抽取较小一侧的提交数时，达标描述符个数的期望。一个类别有 m 份达标样本，从 N 份中抽 K 份，其出现概率为 $1-\binom{N-m}K/\binom NK$。这是解释提交数差异的附表，不用于正式胜负，也不视作一次真实的新搜索。
+
+开发期早期 `GARCH15` 等档案使用提交 `5f0545e` 中的 `gpu_archive.py` 和相应的严格归档检查。增加逐面高度输出后，`gpu_post.py` 仍要求代码摘要精确一致。旧归档没有逐面高度，请用旧版核验或在新版中单独重跑归档，不可把两份收据混合。`CUDA_VISIBLE_DEVICES="" "$LDGPY" check_supplements.py` 检验开发冠军的联合外径、空集、阈值边界和多样性计算。
 

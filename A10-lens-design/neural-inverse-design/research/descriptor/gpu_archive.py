@@ -122,7 +122,7 @@ class Audit:
                 _,c,d,*_=proj[k]
                 geom=summaries(c,d,H[i])
                 good=bool(geom['min_gap']>0. and geom['common_gap'] is not None and geom['common_gap']>0. and fd[i]>0.)
-                out[k]=dict(poly_um=m[i],max_poly_um=max(m[i]),avg_poly_um=float(np.sqrt(np.mean(m[i]**2))),
+                out[k]=dict(h_max=H[i],poly_um=m[i],max_poly_um=max(m[i]),avg_poly_um=float(np.sqrt(np.mean(m[i]**2))),
                   min_forward=fd[i],min_gap=geom['min_gap'],common_gap=geom['common_gap'],valid_geometry=good,
                   projected_flux=float(np.min(flux[i]*np.cos(np.deg2rad(fields))/flux[i,0])))
             except ArithmeticError as ex:out[k]=dict(issue=str(ex))
@@ -136,7 +136,7 @@ def match(row,record):
         if 'issue'in y or 'issue'in x:
             require('issue'in x and 'issue'in y,'inconsistent audit status')
             continue
-        for k in ('poly_um','max_poly_um','avg_poly_um','common_gap','min_forward','min_gap'):
+        for k in ('h_max','poly_um','max_poly_um','avg_poly_um','common_gap','min_forward','min_gap'):
             a=x[k];b=y[k]
             if a is None or b is None:require(a is None and b is None,'missing dimension')
             else:gaps[key+'_'+k]=np.max(np.abs(np.array(a)-b))
