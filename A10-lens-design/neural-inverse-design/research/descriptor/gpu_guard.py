@@ -27,6 +27,15 @@ def affinity_temperatures():
     tt=psutil.sensors_temperatures().get('coretemp',[])
     return max((t.current for t in tt if t.label in allowed),default=None)
 
+def pressure(row):
+    """Extra headroom before a new job or during a transient memory spike."""
+    return row['ram_GiB']<4.75 or row['free_MiB']<4608 or row['gpu_C']>=79
+
+def recovered(row):
+    return ((row['CPU_C']or 0.)<=80 and (row['pinned_C']or row['CPU_C']or 0.)<=76
+        and row['gpu_W']<185 and row['gpu_C']<76 and not row['thermal']
+        and row['ram_GiB']>5.5 and row['free_MiB']>=5120)
+
 def snapshot(h,pid,t0,storage):
     memory=nv.nvmlDeviceGetMemoryInfo(h)
     util=nv.nvmlDeviceGetUtilizationRates(h)
@@ -81,6 +90,7 @@ def main():
             while True:
                 last=snapshot(h,proc.pid if proc else None,t0,dest)
                 if original:last.update(isolated=True,system_GiB=psutil.disk_usage(original).free/2**30)
+                last.update(pressure=pressure(last))
                 last["cooling"]=cooling is not None
                 print(json.dumps(last),file=log,flush=True)
                 temp=last['CPU_C'] or 0.
@@ -88,10 +98,10 @@ def main():
                 hot=(hot+1 if temp>=85 or pin>=82 or last['gpu_W']>195 else 0)
                 high=(high+1 if last['other'] and (last['own_sm_pct'] or 0)>60 and last['gpu_busy']>96 else 0)
                 if last['gpu_C']>=80 or last['thermal']:fail='GPU temperature'
-                pause=temp>=90 or hot>=2
+                pause=temp>=90 or hot>=2 or last['pressure'] or (proc is None and last['ram_GiB']<5.5)
                 if cooling is not None:
                     if last['elapsed']-cooling>900:fail='cooling timeout'
-                    if temp<=80 and pin<=76 and last['gpu_W']<185 and last['gpu_C']<76 and last['ram_GiB']>5:
+                    if not fail and recovered(last):
                         if proc:os.killpg(proc.pid,signal.SIGCONT)
                         if cool_start is not None:
                             periods.append([cool_start,time.monotonic()])
@@ -103,7 +113,9 @@ def main():
                     if proc:
                         cool_start=time.monotonic()
                         os.killpg(proc.pid,signal.SIGSTOP)
-                if last['free_MiB']<4096 or last['ram_GiB']<4:fail='memory'
+                # A stopped process still holds its working set. Discard
+                # only this child on critical memory pressure or timeout.
+                if last['free_MiB']<4096 or last['ram_GiB']<3.:fail='memory'
                 if min(last['disk_GiB'],last['data_disk_GiB'])<(6 if original else 5):fail='experiment storage'
                 if original and last['system_GiB']<2.5:fail='system storage'
                 if high>=10:fail='sustained shared high GPU load'
