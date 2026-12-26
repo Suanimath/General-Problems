@@ -7,6 +7,18 @@ must be nominated before the audits, even if a different lens images better.
 from gpu_records import *
 from collections import Counter
 from gpu_prefix import audit_packets
+import os
+
+def compiler_charge(training):
+    """Charge every branch for the complete CPU-native build, paid once on this host."""
+    file=Path(os.getenv('DG_BUILD_CHARGE',str(DATA/'LD01m/build.json')))
+    record=read(file)
+    keys=['build.sh','bundle.cpp','aimed_rim.hpp','catalog_tree.cpp','../joint_design/rays.cpp',
+          'libdg.so','libbundle.so','libcatalog.so']
+    require(set(keys)==set(record['hashes']) and len(record['commands'])==3,'build inventory')
+    require(all(record['hashes'][k]==training[Path(k).name]for k in keys),'host libraries changed')
+    require(min(record['wall'],record['cpu'])>0.,'positive host compilation')
+    return dict(wall=record['wall'],cpu=record['cpu'],sha256=sha(file),compiler=record['compiler'])
 
 def optical_descriptor(t,physical):
     signs=tuple(int(x>0.) for x in t['q'][:10])
@@ -107,14 +119,20 @@ def compare(root,prefix,branch,guard,verify_log,target):
           detail['cooling_s']==paused and detail['active_wall']==detail['wall']-paused,'measured group times')
     hw=resources(guard)
     rc=read(branch/'gpu.json')
-    validate(rc,hw);same_device(rc,device)
+    if used['count']==0:
+        # No scored nomination. Require actual CUDA training evidence below.
+        # The only eligible winner is the fully billed common prefix.
+        require(not rc['counts'] and hw['active'] and hw['used']['status']==0 and hw['used']['pid']==rc['pid']
+                and all(rc[k]==hw['hardware'][k]for k in ['uuid','model','driver','sm']),'empty-submission receipt')
+    else:validate(rc,hw)
+    same_device(rc,device)
     require(hw['hardware']['affinity']==origin['affinity']==read(root/'hardware_cost.json')['hardware']['affinity'],'host affinity')
     require(used['previous']==[] and not used['recovered'],'resume must be separately charged')
     cuda=read(branch/'cuda.json')
     require(cuda['device']==device['uuid'] and cuda['pid']==rc['pid'] and
             all(x['dtype']=='float64' and x['cuda_id']==0 for x in cuda['counts'].values()),'kernel receipt')
     require(cuda['kernels']['propagate']>0 and cuda['kernels']['slacks']>0,'training rays on GPU')
-    if cfg['method'] in ('left','both','full'):require(cuda['kernels'].get('pair_metric',0)>0,'material score on GPU')
+    if used['count'] and cfg['method'] in ('left','both','full'):require(cuda['kernels'].get('pair_metric',0)>0,'material score on GPU')
     M=used['spent']
     bill=M['spent']
     sums=Counter()
@@ -128,10 +146,13 @@ def compare(root,prefix,branch,guard,verify_log,target):
     require(used['lanes_per_tangent']==39 and used['tangent_lane_bound']==lanes,'tangent charge')
     common=p['n']
     n=bill['calls']+bill['gradients']+bill['algebraic']
+    build=compiler_charge(cfg['code'])
     tests=dict(calls=[n,q['n']],value_and_jac_rays=[bill['rays']+bill['derivative_rays'],q['n']*FWD_RAYS],
               gradients=[bill['gradients'],q['g']],derivative_rays=[bill['derivative_rays'],q['g']*FWD_RAYS],
               tangent_bound=[lanes,q['g']*FWD_RAYS],combined_bound=[lanes+bill['rays'],q['n']*FWD_RAYS],
-              wall=[hw['used']['elapsed'],q['active_wall']],cpu=[hw['used']['cpu'],q['cpu']])
+              wall=[hw['used']['elapsed'],q['active_wall']],cpu=[hw['used']['cpu'],q['cpu']],
+              wall_with_build=[hw['used']['elapsed']+build['wall'],q['active_wall']],
+              cpu_with_build=[hw['used']['cpu']+build['cpu'],q['cpu']])
     passed=all(0<=x<=y for x,y in tests.values()) and used['within_time']
     require(q['n']==sum(v['n']for v in receipt['bills'][26:]) and q['g']==sum(v['grad']for v in receipt['bills'][26:]),
             'branch budget from underlying jobs')
@@ -189,7 +210,7 @@ def compare(root,prefix,branch,guard,verify_log,target):
         ('joint_source_reads',branch/'reads.json'),('joint_device',branch/'cuda.json'))}
     out['accounting']=dict(shared=p,suffix=q,author_cpu_by_group=p['cpu']+q['cpu'],
           author_wall_by_group=p['wall']+q['wall'],joint_supervised_wall=hw['used']['elapsed'],joint_cpu=hw['used']['cpu'],
-          joint_cooling=hw['cooling_s'],joint_by_group_with_common_wall=p['wall']+hw['used']['elapsed'],
+          charged_build=build,joint_cooling=hw['cooling_s'],joint_by_group_with_common_wall=p['wall']+hw['used']['elapsed'],
           joint_by_group_with_common_cpu=p['cpu']+hw['used']['cpu'],independent_wall=ars['used']['elapsed'],
           independent_cpu=ars['used']['cpu'])
     save(target/'paired.json',out)
