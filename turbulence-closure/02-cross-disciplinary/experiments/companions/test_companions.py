@@ -44,6 +44,9 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(jobs["lc"].work(64,499),rules.Interpolation().work(64,499))
         self.assertAlmostEqual(jobs["epd"].work(64,499),1000*(64/96)**2*np.log(64)/np.log(96))
         self.assertLess(jobs["epd"].work(64,499),jobs["ladder"].work(64,499))
+        self.assertAlmostEqual(field.actual(jobs["epd"],0,6,4),50*(12+2+8)*rules.PRICE)
+        with self.assertRaises(ValueError):
+            field.actual(jobs["band"],0,6,1)
 
     def test_projection(self):
         x=np.zeros((2,1,64,33),"<c8")
@@ -82,7 +85,7 @@ class Fixtures(unittest.TestCase):
             p=Path(t)/"epd-000.npz"
             np.savez(p,trace=trace,monitor=v,raw=x,alive=alive,over=over)
             q=dict(first=field.array_id(start),last=field.array_id(z[-1]),reduced=field.digest(p),
-                   forecast=field.array_id(np.concatenate([start[None],z])),exceedances=1)
+                   forecast=field.array_id(np.concatenate([start[None],z])),exceedances=1,extra_batches=0)
             details=[]
             actual,_=judge.audit_blocks(case,Network("epd"),rows,[q],Path(t),start,details)
             np.testing.assert_array_equal(actual,over)

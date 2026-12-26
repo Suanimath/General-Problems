@@ -111,7 +111,7 @@ def pins():
     paths.extend(HERE/p for p in ("field.py","deploy.py","judge.py","REGISTER.md","native.py",
              "reporting.py","bindings.py","objects.py","manifest.json","calibrate.py",
              "validation/gpu32.json","validation/cpu32.json","parity.py","independent/oracle.py",
-             "validation/oracle-host.json","validation/oracle-device.json"))
+             "validation/oracle-host.json","validation/oracle-device.json","OVERHEAD.md"))
     stamp.update({os.path.relpath(f,paired50.MATCH):digest(f) for f in paths})
     return stamp
 
@@ -120,7 +120,13 @@ def extra(tag,v):
     is_ai=tag in PINS
     return dict(peak_is_bound=is_ai,max_speed_squared=v[11] if is_ai else None,
         roundoff=v[12] if is_ai else None,checked_steps=int(v[13]) if is_ai else None,
-        nonfinite=int(v[14]) if is_ai else None)
+        nonfinite=int(v[14]) if is_ai else None,extra_batches=int(v[15]) if is_ai else 0)
+
+
+def actual(j,t,n,extra):
+    if (extra<0 or extra>j.steps(t+n)-j.steps(t) or extra and j.tag not in PINS):
+        raise ValueError("invalid diagnostic batch count")
+    return (j.charge(C.n,t,n)+2*extra*rules.PRICE)*C.count
 
 
 if __name__=="__main__":

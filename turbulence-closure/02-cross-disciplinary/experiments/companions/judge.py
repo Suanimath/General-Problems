@@ -5,7 +5,7 @@ import json
 import sys
 import numpy as np
 from field import (PINS,C,H,DT,SEED,HERE,BASE,paired50,common,records,order,conservative,
-                   extra,rules,blind,inputs,bind,run_tail,grade,step_count,pins,required,
+                   extra,actual,rules,blind,inputs,bind,run_tail,grade,step_count,pins,required,
                    digest,array_id,LAYERS,conv_macs)
 from reporting import checked_canonical
 from records import require
@@ -61,7 +61,12 @@ def ledger(out,jobs,cfg):
             j=jobs[k]
             r=times[b*len(jobs)+slot]
             done=j.steps(t+n)
+            count=int(r["extra_batches"])
+            before=int(clocks[k][-1]["extra_batches"]) if b else 0
+            if t+n==C.horizon:
+                require(all(int(v["extra_batches"])==count for v in rows[k]),"final checks")
             expect=dict(tag=k,slot=slot,batch=C.count,block=b,start=t,frames=n,k=j.rate(t),
+                   measured_fft=actual(j,t,n,count-before),
                    dt=DT if k in PINS else H/j.rate(t),steps_done=done,
                    failed=sum(0<int(v["failed_step"])<=done for v in rows[k]),
                    fft_units=j.charge(C.n,t,n)*C.count,full_charge=conservative(j,C.n,t,n)*C.count)
@@ -101,6 +106,7 @@ def audit_blocks(c,j,rows,blocks,cache,init,details):
     last=init
     worst=0.
     checks=0
+    previous_count=0
     for b,r in enumerate(blocks):
         t,n=C.blocks()[b]
         p=cache/f"{j.tag}-{b:03d}.npz"
@@ -121,6 +127,11 @@ def audit_blocks(c,j,rows,blocks,cache,init,details):
                np.all((q[...,0]>=0)&(q[...,0]<=1.0001))
                and np.all(q[...,1]>=0) and np.all(q[...,2]**2+q[...,3]**2<=q[...,1]*1.0001+1.e-10)
                and not np.any(q[~mask]) and not np.any(a[~mask]),"velocity diagnostic")
+            count=int(r["extra_batches"])
+            change=mon[:,13]-checks
+            require(np.all(mon[:,15]==count) and change.max()<=count-previous_count<=change.sum(),
+                    "conditional FFT ledger")
+            previous_count=count
             checks=mon[:,13]
             require(int(r["exceedances"])==int(data["over"].sum()),"envelope flags")
             if b==len(blocks)-1:
@@ -185,6 +196,8 @@ def judge(dst,jobs,cfg,rows,prices,clocks):
               all((r["success"]=="True")==bool(~fail[key][i]) for i,r in enumerate(v)),
               "different velocity survivors")
         native.append(dict(tag=key,mac=conv_macs(key)*step_count(C.horizon)*C.count,
+            extra_batches=int(clocks[key][-1]["extra_batches"]),
+            measured_fft=sum(float(t["measured_fft"]) for t in clocks[key]),
             successful=len(ok),div_mean=np.mean([float(r["div_mean"]) for r in ok]) if ok else None,
             div_peak=max((float(r["div_peak"]) for r in ok),default=None),
             checked_steps=sum(int(r["checked_steps"]) for r in rows[key]),

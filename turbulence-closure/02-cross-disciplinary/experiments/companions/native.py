@@ -13,7 +13,8 @@ from learned import li
 
 SPEC_LIMIT=1.e4
 SPEED_CHECK=4.e5
-MONITOR=("frames","steps","first_bad","peak_speed2","checks","peak_upper","invalid_speed")
+MONITOR=("frames","steps","first_bad","peak_speed2","checks","peak_upper","invalid_speed",
+         "extra_batches")
 
 
 def space(uv):
@@ -34,6 +35,7 @@ def start(uv):
     a["checks"]=jnp.zeros_like(a["first_bad"])
     a["peak_upper"]=jnp.zeros_like(a["peak_speed2"])
     a["invalid_speed"]=jnp.zeros_like(a["first_bad"])
+    a["extra_batches"]=jnp.int32(0)
     return a
 
 
@@ -48,13 +50,15 @@ def health(uv,stats):
     def measured(uv):
         p=jnp.max(jnp.abs(li.observe(uv)),axis=(-1,-2))
         return jnp.where(high,p,bound)
-    peak=jax.lax.cond(jnp.any(high),measured,lambda _:bound,uv)
+    need=jnp.any(high)
+    peak=jax.lax.cond(need,measured,lambda _:bound,uv)
     ok=live&finite&jnp.isfinite(peak)&(peak<=SPEC_LIMIT)
     record=jnp.where(live&~ok,k,stats["first_bad"])
     stat=dict(frames=stats["frames"],steps=k,first_bad=record,
               peak_speed2=jnp.maximum(stats["peak_speed2"],jnp.where(live&finite,v,0.)),
               peak_upper=jnp.maximum(stats["peak_upper"],jnp.where(ok,peak,0.)),
               checks=stats["checks"]+high.astype(jnp.int32),
+              extra_batches=stats["extra_batches"]+need.astype(jnp.int32),
               invalid_speed=stats["invalid_speed"]+(live&~finite).astype(jnp.int32))
     return jnp.where(ok[:,None,None,None],uv,0.),stat
 
@@ -175,6 +179,7 @@ class Native:
         o[:,8]=1.
         o[:,11],o[:,12]=stats["peak_speed2"],delta
         o[:,13],o[:,14]=stats["checks"],stats["invalid_speed"]
+        o[:,15]=stats["extra_batches"]
         return y,o,timer,dict(raw=raw,trace=trace)
 
     def dump(self,path):

@@ -7,7 +7,7 @@ import json
 import numpy as np
 import sys
 from field import (PINS,C,DT,H,SEED,required,inputs,pins,physical,engines,digest,array_id,
-                   order,common,conservative,extra,paired50)
+                   order,common,conservative,extra,actual,paired50)
 sys.path.insert(0,str(paired50.MATCH))
 from backend import (after_recovery,save_state,restore,publish,device_info,cp)
 sys.path.insert(0,str(paired50.MATCH))
@@ -64,7 +64,7 @@ def setup(work,jobs):
     return models,records,seconds
 
 
-def observe(b,j,x,aux,timer,features,previous,cache,w,ids,base,full,slot):
+def observe(b,j,x,aux,timer,features,previous,cache,w,ids,base,full,slot,before):
     t,n=C.blocks()[b]
     if (b and previous[j.tag]!=array_id(x[0]) or
             not b and np.linalg.norm(x[0]-w)>1.e-14*np.linalg.norm(w)):
@@ -76,10 +76,14 @@ def observe(b,j,x,aux,timer,features,previous,cache,w,ids,base,full,slot):
     check=data["checks"].max(axis=0)
     ix=save_fields(cache,b,j,x,data)
     previous[j.tag]=ix["last"]
+    count=int(aux[0,15]) if j.tag in PINS else 0
+    if j.tag in PINS and not np.all(aux[:,15]==count):
+        raise ArithmeticError("mismatched timing counters")
     report=dict(tag=j.tag,block=b,slot=slot,start=t,frames=n,batch=C.count,k=j.rate(t),
             dt=DT if j.tag in PINS else H/j.rate(t),steps_done=j.steps(t+n),
             failed=int(np.count_nonzero(aux[:,5])),projects=int(aux[:,7].sum()),
             exceedances=int(data["over"].sum()),**timer,fft_units=j.charge(C.n,t,n)*C.count,
+            extra_batches=count,measured_fft=actual(j,t,n,count-before),
             full_charge=conservative(j,C.n,t,n)*C.count,spectrum_check=check[0],
             moments_check=check[1],peak_sample=check[2],hermitian=check[3],**ix)
     return tracks,report
@@ -126,6 +130,7 @@ def run(work,folder,out,cache,resume):
         done,times=0,[]
     common.save(out/("setup.csv" if not (out/"setup.csv").exists() else f"resume-{done}.csv"),first)
     previous={r["tag"]:r["last"] for r in times}
+    counters={r["tag"]:int(r["extra_batches"]) for r in times}
     full=FullGrid(C.n,C.cells)
     _,base,_=summarize_native(w,np.ones(C.count,bool),full)
     print("begin",done,host["device"],flush=True)
@@ -142,7 +147,8 @@ def run(work,folder,out,cache,resume):
             raise ArithmeticError("input mutation")
         tracks=[]
         for slot,(tag,data) in enumerate(outputs.items()):
-            current,timing=observe(b,jobs[tag],*data,previous,cache,w,ids,base,full,slot)
+            current,timing=observe(b,jobs[tag],*data,previous,cache,w,ids,base,full,slot,counters.get(tag,0))
+            counters[tag]=timing["extra_batches"]
             tracks.extend(current)
             times.append(timing)
         common.save(out/"times.csv",times)

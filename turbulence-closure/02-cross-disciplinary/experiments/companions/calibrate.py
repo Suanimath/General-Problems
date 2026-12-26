@@ -33,7 +33,7 @@ def stress():
     uv=jnp.asarray(u)
     y,stats=jax.device_get(jax.jit(health)(uv,start(uv)))
     if (stats["first_bad"].tolist()!=[0,0,1,1] or stats["checks"].tolist()!=[0,1,1,0]
-            or stats["invalid_speed"].tolist()!=[0,0,0,1] or np.any(y[2:])
+            or stats["invalid_speed"].tolist()!=[0,0,0,1] or int(stats["extra_batches"])!=1 or np.any(y[2:])
             or not np.array_equal(y[:2],u[:2])):
         raise ArithmeticError(stats)
     q=jax.device_get(jax.jit(space)(uv[:1]))
@@ -58,7 +58,7 @@ def sample(work,cpu):
             c,r,_,w=e.block(None,1,1)
         if (not np.array_equal(b,c) or not np.array_equal(a[-1],b[0]) or
              not np.array_equal(q,r) or any(not np.array_equal(v[k],w[k]) for k in v)
-             or int(q[0,4])!=285 or np.any(q[:,5]) or q[0,13]!=0):
+             or int(q[0,4])!=285 or np.any(q[:,5]) or q[0,13]!=0 or q[0,15]!=0):
             raise ValueError("unrepeatable state")
         np.testing.assert_allclose(v["trace"][0],host_metrics(top),rtol=1.e-4,atol=2.e-6)
         z=np.stack([a[1,0],b[1,0]])
