@@ -32,9 +32,11 @@ def fake(root, distort=False):
     side = 64
     out = root/"results"/case.name
     cache = root/"reduced"
-    lock = root/"locked"/"reserve.json"
-    for folder in (out, cache, lock.parent):
+    lock = root/"reserve"/"locked"/"reserve.json"
+    for folder in (out, cache, lock.parent, root/"transport"):
         folder.mkdir(parents=True)
+    shared = root/"transport"/"check.py"
+    shared.write_text("pass\n")
     rng = np.random.default_rng(103)
     nr = case.count
     grid = Physical(case.n)
@@ -61,7 +63,7 @@ def fake(root, distort=False):
     lock.write_text(json.dumps(cfg))
     run = dict(ids=ids, source=seal["npy_sha256"], input=array_id(initial), config=cfg,
                seed=SEED, step_duration=570*(2*np.pi/256)*.5/7,
-               code={"locked/reserve.json": digest(lock)})
+               code={"../reserve/locked/reserve.json": digest(lock), "check.py": digest(shared)})
     (out/"run.json").write_text(json.dumps(run))
     early = {"strip", "twin"}
 

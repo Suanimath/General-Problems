@@ -68,9 +68,12 @@ def inspect_seal(folder, lock, case, pinned=None):
           and hash_text(spec["input"]) and hash_text(spec["source"]), "missing input identity")
     code = spec["code"]
     checked = []
+    # All paths in a march.run seal are relative to the common transport code,
+    # including the ../reserve/... path of this group's own lock.
+    root = lock.resolve().parents[2]
     for rel, value in code.items():
-        dest = (lock.parent.parent/rel).resolve()
-        check(dest.is_relative_to(lock.parent.parent.parent.resolve()) and dest.is_file()
+        dest = (root/"transport"/rel).resolve()
+        check(not Path(rel).is_absolute() and dest.is_relative_to(root) and dest.is_file()
               and digest(dest) == value, ("registered code differs", rel))
         checked.append(dest)
     check(lock.resolve() in checked, "missing schedule digest")
