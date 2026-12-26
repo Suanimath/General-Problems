@@ -139,6 +139,12 @@ def main(available=False,strict=False):
             dest=copy(key,files)
             run("high_re","score_re.py",dest.parent,"--sizes",n)
             compare(key,dest,files)
+            if (HERE/key/"expanded.json").is_file() or not available:
+                names=["expanded_"+s+".csv" for s in ("scores","means","pooled","pairs","blocks")]
+                for name in names:
+                    (dest/name).unlink()
+                run("high_re","score_extended.py",dest.parent,"--sizes",n)
+                compare(key,dest,names)
     print("Total",count,"files checked",exact,"byte exact",flush=True)
 
 
