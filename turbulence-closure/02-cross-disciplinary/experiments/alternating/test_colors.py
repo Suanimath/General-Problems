@@ -48,6 +48,15 @@ def params(rule,**kwargs):
 
 
 class Colors(unittest.TestCase):
+    def test_proved_formula(self):
+        from taps.formulas import METHODS
+        for key,proof in (("cancel","cancel"),("second","double6"),
+                          ("third","triple7"),("low","low9")):
+            a,b=FORMULAS[key]
+            for left,right in zip((a,b,-np.cumsum(a[:0:-1])[::-1]),
+                                  METHODS[proof].floats(),strict=True):
+                np.testing.assert_array_equal(left,right)
+
     def test_fft_maps(self):
         for rule in PADS:
             for aligned in (False,True):

@@ -36,6 +36,7 @@ python -B -m reserve.source.selftest > "$host/member.json"
 python -B reserve/independent/test_reserve.py -q
 python -B match/independent/test_match.py -q
 python -B temporal/selftest.py -q
+python -B alternating/taps/verify.py
 for name in identities lattice checker
 do
     python -B "alternating/precedents/$name.py" > "$host/tiles-$name.json"
