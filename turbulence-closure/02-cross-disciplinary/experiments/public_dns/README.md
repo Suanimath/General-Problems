@@ -135,3 +135,18 @@ python challengers.py "$RUN/diagnostics" "$RUN/tables/challengers.csv" --dns "$D
 ```
 
 在其他机器上换成可用的单个逻辑核。`crosscheck.py` 默认核对这里生成的分数与已归档的独立复算。若需连另一套也从头计算，见[独立复算步骤](../audit_dns/HOLDOUT.md)。
+
+### 6.1　作者程序与计时内核的交叉检查
+
+- 逐帧调用作者 [py2d 的 Gaussian 梯度模型](https://github.com/envfluids/py2d/blob/443b30833babd852add00ddba269eeade3b6dc07/py2d/gradient_model.py) `TauGM4/6`、`SigmaGM4/6` 和 [局部传输函数](https://github.com/envfluids/py2d/blob/443b30833babd852add00ddba269eeade3b6dc07/py2d/apriori_analysis.py)。用未经改写的 NumPy 分支、`spectral=False` 的场输入、`dealias=False`。四例等权下 $P_\tau$ 相关为 0.762637822723 和 0.786754098239，逐帧与本项目之差均小于 $8\times10^{-16}$，预测功率场的相对差不超过 $2.46\times10^{-14}$。[160 条记录](tables/test/py2d.csv)。该检验沿用我们的输入、滤波、参考和打分，可排查梯度公式与局部收缩的实现差异，原图的样本、处理与汇总方法仍待确认。
+- 在 80 个真实输入上逐一比对单线程 C++ 与 Python 的 17 种模型及离散组合。6800 个分量场中最大相对二范数差为 $2.03\times10^{-13}$ 以内，8 项评分最大绝对差为 $1.04\times10^{-11}$ 以内。计时用的输入谱没有发生改变。[1360 条核对记录](tables/test/validate_cpp.csv)
+
+重做作者程序核查需额外安装 CPU 版 JAX（上游模块导入依赖）。脚本启动时核对 [8 个上游文件](py2d.sha256)。在上一节的同一终端和 Python 环境继续。
+
+```bash
+python -m pip install 'jax[cpu]==0.12.2'
+SRC="$RUN/py2d"
+git clone https://github.com/envfluids/py2d.git "$SRC"
+git -C "$SRC" checkout --detach 443b30833babd852add00ddba269eeade3b6dc07
+python upstream.py "$SRC" "$DNS" "$RUN/tables/py2d.csv" --raw "$RUN/test"
+```
