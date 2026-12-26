@@ -92,9 +92,21 @@ def sentinel_inputs():
     return np.vstack([x,[[1.,2.**-53],[-1.,-2.**-53],[1.,3.],[-7.,-5.],[0.,.1],[1.e-152,-2.e-154]]])
 
 class Encloser:
+    def module(self,code,stem):
+        # CuPy's generic code cache unconditionally adds -ftz=true. Direct
+        # NVRTC keeps explicit directed rounding options exactly once.
+        from cupy.cuda.compiler import compile_using_nvrtc
+        obj,_=compile_using_nvrtc(code,options=OPTIONS,filename=stem+'.cu')
+        target=Path(self.temp.name)/(stem+('.cubin' if obj.startswith(b'\x7fELF') else '.ptx'))
+        target.write_bytes(obj)
+        self.images[stem]=digest(target)
+        return cp.RawModule(path=str(target))
     def __init__(self):
+        from tempfile import TemporaryDirectory
+        self.temp=TemporaryDirectory(prefix='dg_interval_')
+        self.images={}
         src=ROOT/'gpu_enclose.cu'
-        self.mod=cp.RawModule(code=src.read_text(),options=OPTIONS)
+        self.mod=self.module(src.read_text(),'interval')
         self.calls=Counter()
         self.events=Counter()
         self.devices=set()
@@ -113,7 +125,7 @@ class Encloser:
         self.events[name]+=float(cp.cuda.get_elapsed_time(start,end))
     def ledger(self):
         return dict(devices=sorted(self.devices),events_ms=self.events,threads=self.calls,
-            precise_type='float64',source=self.code,options=OPTIONS)
+            precise_type='float64',source=self.code,options=OPTIONS,binaries=self.images)
     def sentinels(self):
         p=sentinel_inputs()
         n=len(p)
@@ -169,7 +181,7 @@ class Encloser:
         derivatives=cp.empty((n,18),dtype=cp.float64)
         code=differential_source()
         self.call('differential',n,cp.asarray(vectors(v,angles)[0]),cp.asarray(p),n,len(p),derivatives,status,
-                  module=cp.RawModule(code=code,options=OPTIONS))
+                  module=self.module(code,'differential'))
         require(int(cp.max(cp.abs(status)))==0,'Cartesian derivatives')
         ref=cp.concatenate((base,derivatives),axis=1)
         require(bool(cp.isfinite(ref).all()),'Cartesian values')

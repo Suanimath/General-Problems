@@ -33,7 +33,9 @@ def describe(items,threshold):
             d=optical_descriptor(x,physical)
             rows[d]=min(x['F'],rows.get(d,np.inf))
         return dict(size=len(rows),below_template=sum(f<threshold for f in rows.values()),
-                    below_local_context=sum(f<.00007274623520824257 for f in rows.values()))
+                    # Fixed after the separate supervised four-template
+                    # GPU replay in GD00ref. Does not enter the score.
+                    below_local_context=sum(f<.00007274623520826801 for f in rows.values()))
     return dict(submissions=len(items),by_label=level(False),by_ior=level(True))
 
 def same_device(rc,device):

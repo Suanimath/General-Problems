@@ -79,8 +79,8 @@ def metrics(energy,dx=DELTA):
     power=cp.bincount(inv.ravel(),weights=energy.ravel(),minlength=len(r))
     cdf=cp.cumsum(power)
     radii=[]
-    for level in (.5,.8):
-        i=int(cp.searchsorted(cdf,level))
+    for i in cp.searchsorted(cdf,cp.asarray([.5,.8],dtype=cp.float64)).get():
+        i=int(i)
         radius=float(r[i]) if i<len(r) else np.inf
         radii.append(radius if radius<=(n//2-1)*dx*1.e3 else None)
     return dict(energy=total,ee=ee.get(),radii_um=RADIUS,peak_per_um2=float(cp.max(energy))/(1.e3*dx)**2,
