@@ -41,7 +41,20 @@ def status(where):
         if 'job' in part and not list(where.rglob('job_%05d.receipt.json'%part['job'])):
             spent+=part['n']
     result.update(dispatch=rec['dispatch'],complete_groups=len(groups),observed_n=spent,limit=n)
+    stamp=peek(where/'gpu.json',{})
+    if stamp.get('utc') is not None:
+        result['last_receipt_s']=round(time.time()-stamp['utc'],1)
     wall=result['elapsed']
+    if reports and all(g.get('progress')for g in reports):
+        values=sum(g['progress']['batch_values']for g in reports)
+        measured=sum(g['wall']for g in reports)
+        result['measured_generation_wall_s']=measured/len(reports)
+        if values>0:result['projected_remaining_h']=max(0.,measured*n/values-wall)/3600
+    if rec.get('dispatch')=='cohort' and live and len(live)>len(groups):
+        result['batch_record_age_s']=max(0.,time.time()-live[-1].stat().st_mtime)
+        if result.get('group_eta_s') is not None and result['group_eta_s']<10:
+            result['stage']='final_packets_or_polish'
+            result.pop('group_eta_s')
     if spent>0 and wall>0:
         result.update(mean_n_s=spent/wall,linear_eta_h=(n-spent)*wall/spent/3600.)
     return result
