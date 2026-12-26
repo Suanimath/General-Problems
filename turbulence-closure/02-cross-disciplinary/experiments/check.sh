@@ -52,6 +52,7 @@ python -B cascade/prior/verify.py > "$host/triads.txt"
 python -B cascade/independent/selftest.py -q
 python -B li50/independent/selftest.py -q
 python -B companions/reaudit/test_audit.py -q
+python -B feedback/independent/selftest40.py -q
 python -B feedback/strain/verify.py > "$host/strain.txt"
 grep -qx PASS "$host/strain.txt"
 for name in coefficients certificate starter start_certificate verify
