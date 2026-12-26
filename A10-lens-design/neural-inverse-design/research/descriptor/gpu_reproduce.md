@@ -133,3 +133,4 @@ bash gpu_run.sh cross_control check_cross.py
 
 开发变体采用相同的 `gpu_joint.py`、`gpu_verify.py` 和 `gpu_compare.py` 命令链，各自更换目录名和 `--version`，`v2sec`、`v2chord`、`v3cross` 和 `v3zero` 均配 `--method left`。采用何种留出配置以冻结清单为准。
 
+若外层监督器停止，先检查该运行的进程状态。仅在能够确认仍是本项目原始求解器、已暂停且脱离原父进程时，才可在相同环境及 CPU 绑定下使用 `gpu_rewatch.py`，参数依次为原版运行目录及其 PID。它不创建求解任务，也不会从旧记录生成模拟结果。监测交接情况按[预算协议](gpu_protocol.md)单列。研究总账涉及该例时使用固定依赖的 `"$LDGPY"`。

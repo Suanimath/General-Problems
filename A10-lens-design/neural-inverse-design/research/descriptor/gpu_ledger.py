@@ -26,10 +26,16 @@ def one(path,category):
         vals=[x[k]for x in data if x.get(k) is not None]
         return method(vals) if vals else None
     pause=sum(b['elapsed']-a['elapsed'] for a,b in zip(data,data[1:]) if b.get('cooling'))
-    exact='cooling_s'in run
+    exact='cooling_s'in run and not run.get('reconstructed')
+    recovered=run.get('reconstructed',False)
+    gaps=[]
+    if recovered:
+        from gpu_records import check_observer
+        gaps=check_observer(path,data,run)['gaps']
     return dict(job=path.name,kind=category,start_utc=datetime.fromtimestamp(data[0]['utc'],timezone.utc).isoformat(),
         code=run['status'],reason=run.get('reason'),measured_wall_s=run['elapsed'],measured_cpu_s=run['cpu'],
         cooling_s=run.get('cooling_s',pause),exact_cooling=exact,
+        cpu_source=run.get('cpu_kind','supervisor'),deducted_observation_gaps_s=sum(b-a for a,b in (q['deducted']for q in gaps)),
         max_gpu_C=metric('gpu_C'),peak_board_W=metric('gpu_W'),max_cpu_C=metric('CPU_C'),max_bound_core_C=metric('pinned_C'),
         max_sample_MiB=metric('own_MiB'),min_free_ram_GiB=metric('ram_GiB',min),
         min_free_project_GiB=metric('disk_GiB',min),min_free_log_GiB=metric('data_disk_GiB',min),
@@ -57,7 +63,7 @@ def run(logs,mapping,where,complete=False):
     rows.sort(key=lambda r:r['start_utc'])
     sums={}
     for v in rows:
-        require((v['code']==0)==(v['kind']!='failed'),'separate failed attempts')
+        require((v['code'] in (0,'completed_by_worker'))==(v['kind']!='failed'),'separate failed attempts')
         k=v['kind']
         if k not in sums:sums[k]=Counter()
         for category in (k,'all'):

@@ -4,6 +4,32 @@ from ldg_split import stage,encode_hash
 from gpu_ldg import hashfile
 import statistics
 
+def check_observer(where,rows,used):
+    """Only LDG can finish by independently verified, same-process completion."""
+    require(used['status']=='completed_by_worker' and used['reconstructed'] and used['reason'] is None,'observer stop')
+    sup=read(where/'supervision.json')
+    require(sha(where/'supervision.json')==used['supervision_sha'],'observer hash')
+    stamp=read(where/'launch.json')
+    ident=hashfile(stamp)
+    require(sup['id']==ident and stamp['dispatch']=='cohort' and
+           read(where/'finished.json')==dict(id=ident,complete=True),'worker completion')
+    rc=read(where/'gpu.json')
+    require(rc['pid']==sup['pid']==used['pid'] and all(rc[k]==v for k,v in stamp['device'].items()),'observer process')
+    require(sup['exclusions']==used['cooling_periods'] and sup['origin']==used['start_monotonic'],'excluded intervals')
+    require(sup['gaps'] and sup['gaps'][0]['after']==sup['previous_samples'],'first gap')
+    lines=(where/'telemetry.jsonl').read_bytes().splitlines(keepends=True)
+    require(hashlib.sha256(b''.join(lines[:sup['previous_samples']])).hexdigest()==sup['previous_sha'],'initial telemetry')
+    for entry in sup['gaps']:
+        i=entry['after'];a,b=entry['deducted']
+        require(0<i<len(rows) and rows[i]['reattached'] and rows[i-1]['utc']==entry['last'] and
+               entry['observer']==sha(ROOT/'gpu_rewatch.py') and
+               [a,b]in sup['exclusions'] and a<=sup['origin']+rows[i-1]['elapsed'] and
+               b-a>=entry['resumed_at']-entry['last'] and rc['utc']>=entry['resumed_at'],'uncovered gap')
+    require(all(a<b for a,b in sup['exclusions']) and
+            all(b<=c for (_,b),(c,_) in zip(sup['exclusions'],sup['exclusions'][1:])),'nonoverlapping exclusions')
+    require(all(t['elapsed']<=u['elapsed']for t,u in zip(rows,rows[1:])),'monotone readings')
+    return sup
+
 def resources(where):
     rows=[json.loads(t) for t in (where/'telemetry.jsonl').read_text().splitlines()]
     require(rows,'no telemetry')
@@ -13,7 +39,8 @@ def resources(where):
         a=[float(r[k]) for r in act if r.get(k) is not None]
         return dict(n=len(a),minimum=min(a),median=statistics.median(a),maximum=max(a)) if a else dict(n=0)
     pause=sum(b['elapsed']-a['elapsed'] for a,b in zip(rows,rows[1:]) if b.get('cooling'))
-    return dict(hardware=read(where/'hardware.json'),used=used,sampled=len(rows),active=len(act),
+    sup=check_observer(where,rows,used) if used.get('reconstructed') else None
+    return dict(hardware=read(where/'hardware.json'),used=used,sampled=len(rows),active=len(act),observer=sup,
            shared_samples=sum(1 for t in act if t['other']),cooling_s=used.get('cooling_s',pause),
            cooling_estimate_s=pause,
            metrics={k:summary(k)for k in ['CPU_C','pinned_C','gpu_C','gpu_W','gpu_busy','own_MiB','own_sm_pct',
@@ -23,7 +50,9 @@ def validate(rc,rs):
     hw=rs['hardware']
     require(rc['backend']=='gpu' and rc['x64'] and rc['matmul']=='highest' and rc['tf32_override']=='0','device mode')
     require(all(rc[k]==hw[k] for k in ['uuid','model','driver','sm']),'hardware match')
-    require(rs['active'] and rs['used']['status']==0 and rs['used']['pid']==rc['pid'],'GPU process')
+    finished=rs['used']['status']==0 or (rs['used']['status']=='completed_by_worker' and
+           rs.get('observer',{}).get('pid')==rc['pid'] and rs['used'].get('reconstructed'))
+    require(rs['active'] and finished and rs['used']['pid']==rc['pid'],'GPU process')
     require(rc['counts'] and all(t['dtype']=='float64' and t['device']==rc['device'] for t in rc['counts'].values()),'receipt dtype')
 
 def redact_de(dest,raw):
