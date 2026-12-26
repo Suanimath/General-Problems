@@ -96,6 +96,14 @@ def check(root):
             require(all(y[a]==v[a]for a in ['f','q','ids','free']),'replay identity')
             ds.append(abs(y['F']-v['F']))
         result['replay']=dict(n=len(ds),max_abs=max(ds))
+    if 'paraxial_sensor' in x['records'][0]:
+        ratios=[];changed=[]
+        for r in x['records']:
+            delta=r['conversion_delta']
+            predicted=min(0.,r['paraxial_sensor']-.1)**2 if r['param']['enable_post_optimization'] else 0.
+            if abs(delta)>1.e-8:changed.append([r['index'],r['paraxial_sensor'],delta,predicted])
+            ratios.append(abs(delta-predicted)/max(1.,r['before']['F']))
+        result['conversion']=dict(max_scaled_error=max(ratios),changes=changed)
     save(root/'checked.json',result)
     print(root.name,len(result['generations']),result['cost']['calls'],result['after'],result.get('replay','-'))
 

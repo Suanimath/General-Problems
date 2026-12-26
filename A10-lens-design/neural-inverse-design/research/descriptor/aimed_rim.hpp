@@ -27,7 +27,7 @@ constexpr int curvature[]={0,1,2,3,4,-1,5,6,7,8,9};
 constexpr int gap[]={10,11,12,13,-1,-1,14,15,16,17,18};
 constexpr int glass[]={0,-1,1,2,-1,-1,3,4,-1,5,-1};
 inline double fixed_d(int i){return i==4?14.2530593:12.4281291;}
-template<int N> int ray(const double* z,int l,double angle,double y0,V<N>* Y,bool partial){
+template<int N> int ray(const double* z,int l,double angle,double y0,V<N>* Y,bool partial,V<N>* edges=nullptr){
     using J=V<N>;
     J y=val<N>(y0,37),u=val<N>(std::sin(angle)),w=val<N>(std::cos(angle));
     J t,one=val<N>(1.),n=one;
@@ -39,6 +39,7 @@ template<int N> int ray(const double* z,int l,double angle,double y0,V<N>* Y,boo
         if(!(disc.val()>0.))return 310+i;
         const J root=positive_root(disc);
         J h=B.val()>=0.?C/(B+root):(B-root)/c;
+        if(edges && i>0)edges[i-1]=h*w;
         y=y+h*u;t=t+h*w;
         Y[i]=y;
         if(partial && i==5)return 0;
@@ -54,6 +55,7 @@ template<int N> int ray(const double* z,int l,double angle,double y0,V<N>* Y,boo
         n=next;
         const int k=gap[i];
         t=t-val<N>(k<0?fixed_d(i):z[k],k);
+        if(edges && i==10)edges[10]=t*(-1.);
     }
     return 0;
 }
@@ -127,3 +129,36 @@ extern "C" int meridional_stop(int grad,const double* z,double* envelope,int* co
     count[0]=count[1]=0;
     return grad?meridian::aperture<39>(z,envelope,count):meridian::aperture<1>(z,envelope,count);
 }
+
+namespace {
+template<int W> int nominal_edges(const double* z,double* out){
+    // d-line only, original six auxiliary rays. Keep one row per ray so the
+    // caller can distinguish a unique minimum from a tie.
+    V f,e,b,s;
+    first_order(z,f,e,b,s);
+    constexpr int D=W>1?38:1;
+    int index=0;
+    for(int j:{-1,0,1}){
+        double h=j*(14.*std::acos(-1.)/180.);
+        for(int k:{-1,1}){
+            double launch=k*(.5*33.33)-e.a*std::tan(h);
+            Jet<W> y[11],g[11];
+            int rc=meridian::ray(z,0,h,launch,y,false,g);
+            if(rc)return rc;
+            for(int i=0;i<11;++i){
+                double* t=out+index*D;
+                std::copy(g[i].a,g[i].a+D,t);
+                if constexpr(W>1){
+                    for(int l=0;l<25;++l)t[l+1]-=g[i][38]*std::tan(h)*e.d[l];
+                }
+                ++index;
+            }
+        }
+    }
+    return 0;
+}
+}
+extern "C" int dg_edges(int grad,const double* z,double* out){
+    return grad?nominal_edges<39>(z,out):nominal_edges<1>(z,out);
+}
+

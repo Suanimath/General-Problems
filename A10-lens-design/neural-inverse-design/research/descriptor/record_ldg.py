@@ -24,12 +24,16 @@ def read_one(ip):
     b=packed(v['bipop_result']);t=packed(v)
     require(not b['free'] and b['F']==v['bipop_objective_value'],'bipop result')
     require(b['ids']==t['ids'] and b['q'][10:18]==t['q'][10:18],'fixed thickness and catalog')
-    require(t['F']<=b['F']+1.e-9*max(1.,b['F']),'post degradation')
+    # A free sensor adds a vertex to the axis-thickness test. In particular
+    # negative paraxial distances can make the two objective spaces differ.
+    initial=v['initial_post_optimization_objective_value']
+    require(t['F']<=initial+1.e-9*max(1.,initial),'degradation within post mode')
     keys=('evaluations_used','random_seed','internal_optimization_space','descriptor','objective_eval_time_seconds',
           'post_optimization_gradient_evaluations_used','post_optimization_time_seconds','total_runtime_seconds',
           'post_optimization_applied','initial_post_optimization_objective_value','algorithm_time_seconds')
     return dict(index=int(ip.name.split('.')[0].split('_')[1]),input_sha256=sha(ip),output_sha256=sha(op),
-                param=q,before=b,after=t,**{k:v[k] for k in keys})
+                param=q,before=b,after=t,paraxial_sensor=v['bipop_result']['detector_distance'],
+                conversion_delta=initial-b['F'],**{k:v[k] for k in keys})
 def locate(p,name):
     paths=list(Path(p).rglob(name));require(len(paths)==1,f'expected one {name}')
     return paths[0]
