@@ -22,7 +22,8 @@ def modes():
 class Sweep(Batch):
     """law='none' permits a direct comparison with first-round Wave."""
     def __init__(self,n,model,batch,k,interval=H,cells=2.,nu=.001,axis=1,tail=.5,
-                 capture=True,reach=3.5,law="gaussian",semi=True,damp=.025,protect=True):
+                 capture=True,reach=3.5,law="gaussian",semi=True,damp=.025,protect=True,
+                 restart=0):
         if (k%4 or model not in ("fast","line","balance","jh","leith","visible","ngm6","ngm4")
                 or not 0.<damp<=.05 or not 0.<reach<=16.):
             raise ValueError("unsupported sweep parameters")
@@ -31,6 +32,9 @@ class Sweep(Batch):
         self.semi=int(bool(semi))
         self.damp=damp
         self.protect=int(bool(protect))
+        if restart<0 or restart%k:
+            raise ValueError("restart must occur on a full output interval")
+        self.restart=int(restart)
         self.slot=0
         self.recorded=False
         super().__init__(n,model,batch,k,interval,cells,nu,axis,tail,capture)
@@ -73,7 +77,7 @@ class Sweep(Batch):
             self.launch("coefficients",b*256,c,n,u,p,r,D(self.nu),D(self.tail),self.w,
                         self.info,self.offset,self.out,self.phase,self.obs)
         self.launch("march",b*u,b,c,s,u,p,r,D(self.dt),D(self.damp),D(self.nu),
-                    self.semi,self.law,self.offset,self.out,self.phase,self.info,self.obs,
+                    self.semi,self.law,self.restart,self.offset,self.out,self.phase,self.info,self.obs,
                     self.force,self.w,self.acc,self.probe,self.coef)
 
     def advance(self):

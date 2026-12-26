@@ -30,7 +30,7 @@ extern "C" __global__ void adjoint(
 // Diagonal negative closure frequencies can join linear CN dissipation.
 extern "C" __global__ void march(
         int B,int code,int stage,int U,int P,int R,double dt,double delta,double nu,
-        int semi,int law,const int *offset,const Z *spectrum,const Z *phase,
+        int semi,int law,int restart,const int *offset,const Z *spectrum,const Z *phase,
         const double *info,const double *obs,const double *force,
         Z *w,Z *acc,Z *probe,const double2 *coef) {
     int i=blockIdx.x*blockDim.x+threadIdx.x;
@@ -52,7 +52,7 @@ extern "C" __global__ void march(
     double loss=semi?fmax(-l,0.):0.;
     Z rhs=add(p,times(u,l+loss));
     rhs.x+=force[j];
-    bool first=o[NSTEP]==0.;
+    bool first=o[NSTEP]==0. || o[NSTEP]==restart;
     Z x=first?u:acc[i];
     double h=first?.5*dt:dt,r=h*(nu*q+.1+loss);
     Z y=times(add(times(x,1.-r),times(rhs,2*h)),1./(1.+r));
@@ -65,8 +65,8 @@ extern "C" __global__ void march(
 
 
 // Always retain the *unfiltered* energy for the next mode multiplier.
-// Slots 19 and 20 record hypothetical and actually applied interventions separately
-// from the peak-based and sampled-norm failure criteria.
+// Slots 19 and 20 give count and maximum size of hypothetical interventions.
+// PROJECTS and FACTOR refer only to actually applied contractions.
 extern "C" __global__ void watch(
         int code,int U,int k,double fade,double load,const double *info,
         Z *w,double *obs,int protect) {

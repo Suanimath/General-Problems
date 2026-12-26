@@ -1,0 +1,88 @@
+"""Schedule and transform accounting. Safe to import without a GPU."""
+from dataclasses import dataclass
+from pathlib import Path
+import sys
+import numpy as np
+LOCAL=Path(__file__).resolve().parent
+CLIMATE=LOCAL.parent/"climate"
+sys.path.insert(0,str(CLIMATE))
+from protocol import H,Case,Job,units
+from run_kf import digest,array_id,save,read,lowpass,grid
+
+
+@dataclass(frozen=True)
+class Trial:
+    tag:str
+    model:str
+    k:int
+    family:str="sweep"
+    pulse:int=0
+    tail:float=.5
+    reach:float=3.5
+    law:str="gaussian"
+    semi:bool=True
+    damp:float=.025
+    protect:bool=True
+
+    def __post_init__(self):
+        if (self.family not in ("sweep","wave","cn","guard","plain")
+                or self.pulse<0 or self.pulse%3 or self.k<=0
+                or self.family in ("sweep","wave") and self.k%4
+                or self.family=="wave" and self.pulse):
+            raise ValueError("unsupported step schedule")
+
+    def rate(self,t):
+        return self.k*(2 if t<self.pulse else 1)
+
+    def steps(self,t):
+        return self.k*(t+min(t,self.pulse))
+
+    def first_time(self,failed):
+        if not failed:
+            return None
+        initial=2*self.pulse*self.k
+        return (failed/(2*self.k) if failed<=initial else
+                self.pulse+(failed-initial)/self.k)*H
+
+    def fft(self,n):
+        if self.model=="smag":
+            return 45.
+        c=Case("query",n,2,0,1,0,1,1)
+        mode="wave" if self.family in ("wave","sweep") else "cn"
+        return units(c,Job(self.tag,self.model,1,mode=mode))
+
+    def work(self,n,t):
+        return self.fft(n)*self.steps(t)
+
+
+def development():
+    """Strong same-time controls plus a priori ranges from the development record."""
+    plans=[]
+    def add(*args,**kw):
+        plans.append(Trial(*args,**kw))
+    for k in (96,128,160):
+        for a in (2.8,3.5,4.2,5.):
+            add(f"fast_{k}_{a}","fast",k,reach=a)
+        for model in ("line","balance","jh","ngm6"):
+            add(f"{model}_{k}",model,k)
+    for k in (88,112,144):
+        for model in ("fast","line","balance","jh"):
+            add(f"pulse_{model}_{k}",model,k,pulse=6)
+    for k in (96,128):
+        add(f"cap_{k}","fast",k,law="cap")
+        add(f"half_{k}","fast",k,damp=.05)
+        add(f"light_{k}","fast",k,damp=.01)
+        add(f"tail_{k}","fast",k,tail=.75)
+        add(f"explicit_{k}","fast",k,semi=False)
+        add(f"unguarded_{k}","fast",k,protect=False)
+        add(f"implicit_{k}","fast",k,law="none")
+        add(f"wave_{k}","fast",k,"wave")
+        add(f"implicit_jh_{k}","jh",k,law="none")
+    for m in ("fast","jh","ngm6","smag"):
+        for k in (32,48,64):
+            add(f"cn_{m}_{k}",m,k,"cn")
+            if k==48:
+                add(f"head_{m}_{k}",m,k,"cn",pulse=6)
+    if len(set(j.tag for j in plans))!=len(plans):
+        raise ValueError("repeated trial")
+    return plans
