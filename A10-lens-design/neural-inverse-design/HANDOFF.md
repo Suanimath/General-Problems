@@ -1,5 +1,7 @@
 # 接手说明
 
+**2026-12-27 · 已暂停**　按用户要求暂停，未启动后续计算。20260416 的正式 GPU 原版保存在[恢复点](research/descriptor/data/GSTOP/README.md)，已支付 2,581,900 次搜索。恢复只能使用同卡及原输入日志。CPU 文件另存。 见[GPU 研究快照](GPU-2026-12-26.md)。
+
 **2026-12-26 新指令**　用户已要求作者复现和联合优化都在同一 GPU、同一精度及预算上运行。先读[双高斯 GPU 研究记录](GPU-2026-12-26.md)和[当前实测](research/descriptor/gpu_findings.md)。历史 CPU 进度已封存。下文早期暂停指令只作历史。
 
 **2026-12-25 停止点**　所有本轮计算会话已关闭。先读[2026-12-25 研究进度与结果](PROGRESS-2026-12-25.md)与 [DG 审计](research/descriptor/STATUS.md)。旧计划保留作历史，等待明确恢复指令。数据截至 00f07bb。核对汇总只需在 research/descriptor 中执行 `python summarize.py`，无需启动追迹。

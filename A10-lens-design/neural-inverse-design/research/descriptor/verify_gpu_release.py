@@ -277,6 +277,71 @@ def verify_raw(path, receipt=None):
           counts['search_scalar'],'scalar search values')
 
 
+def verify_checkpoint(path):
+    """Read only. This study stopped just after the first generation."""
+    cfg = read(path/'launch.json')
+    launch = sha(path/'launch.json')
+    stop = read(path/'journal_stop.json')
+    usage = read(path/'usage.json')
+    expect(stop['launch'] == launch and stop['parent_hash'] == sha(path/'journal_begin.json')
+           and usage['status'] == 75 and usage['pid'] == stop['pid']
+           and stop['reason'] == 'supervisor' and not (path/'finished.json').exists(), 'checkpoint exit')
+    worker = read(path/'gpu.json')
+    same_platform(worker,cfg['device'])
+    work, = list(path.glob('logs/*/*/*/subprocess_io'))
+    total = Counter()
+    packet = 0
+    for group in (0,1):
+        stream = iter(())
+        if group:
+            stream = batch_values(work/'group_00001.bin', read(work/'group_00001.done.json'),digest(cfg))
+        vals,pkt,mark = verify_payments(path,group,launch,stream)
+        expect(all(sha(work/k)==v for k,v in mark['files'].items()), 'completed jobs intact')
+        for (pid,k),v in vals.items():
+            expect(pid == stop['pid'], 'origin')
+            total[k] += v
+        packet += sum(pkt.values())
+    expect(total['search_scalar']+total['search_vmap']==2500000, 'complete first generation')
+    cur = stop['current']
+    rolling = path/'values_00026.part'
+    expect(cur['index']==26 and sha(rolling)==cur['sha'], 'partial generation hash')
+    partial = 0
+    # A cooperative exit flushes the recovery journal. Secondary live text
+    # and candidate tapes can trail the last completed device call.
+    logged = [json.loads(x) for x in (path/'paid_00026.jsonl').read_text().splitlines()]
+    vectors = 0
+    with rolling.open('rb') as tape, (work/'group_00026.bin').open('rb') as batch:
+        expect(batch.readline()==b'LDG-CUDA-v1\n' and batch.readline().strip()==digest(cfg).encode(),
+               'partial tape identity')
+        ordinal = 0
+        while True:
+            word = tape.read(4)
+            if not word:
+                break
+            size, = struct.unpack('<I',word)
+            expect(0 < size <= 8192, 'journal size')
+            body = tape.read(size)
+            expect(len(body)==size and hashlib.sha256(body).digest()==tape.read(32), 'partial packet values')
+            pid,n,rank = struct.unpack_from('<iii',body,32)
+            expect(pid==stop['pid'] and rank==1 and n==300 and size==44+8*n,'partial packet')
+            if ordinal < len(logged):
+                expect(logged[ordinal]==[pid,'search_vmap',n,body[:32].hex(),
+                       hashlib.sha256(body[44:]).hexdigest(),None], 'partial dispatch prefix')
+            packet_size = batch.read(4)
+            if packet_size:
+                payload = batch.read(32+8*n)
+                expect(int.from_bytes(packet_size,'little')==n and payload[32:]==body[44:]
+                       and hashlib.sha256(packet_size+payload).digest()==batch.read(32),'partial vector prefix')
+                vectors += 1
+            ordinal += 1
+            total['search_vmap'] += n
+            partial += n
+            packet += 1
+        expect(not batch.read(1) and (len(logged),vectors,ordinal)==(250,272,273), 'all paused records')
+    expect(total == stop['issued'] and packet == stop['physical_packets'] and partial==81900,'paused totals')
+    print('20260416 paused, 2500000 +',partial,'search values,',total['gradient_free'],'gradients')
+
+
 def audit_release(raw=None, cases=()):
     lock = read(DATA/'GLOCK.json')
     if not cases:
@@ -296,7 +361,13 @@ def audit_release(raw=None, cases=()):
         key = digest(full['config'])
         expect(receipts.setdefault(key,full) == full, 'one full job per set of cuts')
     totals = DATA/'GCOST/totals.json'
+    paused = DATA/'GSTOP/full416'
+    if paused.is_dir():
+        verify_checkpoint(paused)
     if raw is not None:
+        if paused.is_dir():
+            expect(all(sha(f) == sha(raw/'full416'/f.relative_to(paused))
+                       for f in paused.rglob('*') if f.is_file()),'duplicate checkpoint identity')
         if totals.exists():
             cost = read(totals)
             expect(cost['complete'], 'unfinished global ledger')

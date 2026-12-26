@@ -1,5 +1,7 @@
 # 神经网络与镜头逆向设计 · 调研记录
 
+**2026-12-27 · 已暂停**　双高斯离散玻璃与连续几何的同卡对照已保存。[GPU 研究快照](GPU-2026-12-26.md) · [原始分数](research/descriptor/data/GVIEW/scores.csv) · [暂停点](research/descriptor/data/GSTOP/README.md)
+
 **已暂停**　[2026-12-25 研究进度与结果](PROGRESS-2026-12-25.md) · [180 条原评分与独立成像记录](research/descriptor/scores.csv) · [代表处方](research/descriptor/selected.json)
 
 研究进展见 [RESEARCH_STATUS.md](RESEARCH_STATUS.md) · [复现命令](research/README.md) · [交接](HANDOFF.md)

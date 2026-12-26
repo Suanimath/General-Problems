@@ -1,5 +1,7 @@
 # 2026-12-25 研究日志
 
+**2026-12-27 · 已暂停**　已归档 56 个 GPU 监督作业，含 7 次失败和 2 个检查点。[总账](research/descriptor/data/GCOST/ledger.csv)与[18 组开发配对](research/descriptor/data/GVIEW/scores.csv)分开，原版 20260416 第二代触发温度保护。 见[GPU 研究快照](GPU-2026-12-26.md)。
+
 **2026-12-26 实验更新**　GD01、GD00q、GD00s/c、GD02first 和 GD00m 的设置、结果、原始数据及未完成边界见[双高斯 GPU 研究记录](GPU-2026-12-26.md)。正式 CUDA 实验不复用中止的 CPU 计分缓存。
 
 ## J01、J16–17 与 DG00–06 · 2026-12-25

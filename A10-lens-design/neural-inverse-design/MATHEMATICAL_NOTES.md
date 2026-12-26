@@ -1,5 +1,7 @@
 # 光线对称性和局部约束消元
 
+**2026-12-27 · 已暂停**　[两侧有限选材](research/descriptor/half_theory.md)、[统一像面](research/descriptor/focus_envelope.md)和[分场精修](research/descriptor/field_profile.md)已配套 GPU 开发数据，算法上限及对偶间隙详见各页。 见[GPU 研究快照](GPU-2026-12-26.md)。
+
 **2026-12-26**　[统一像面消元](research/descriptor/focus_envelope.md)、[换材后的多割线拟合](research/descriptor/secant_exchange.md)、[连续光瞳检查](research/descriptor/continuous_aperture.md)。三项均须区分模型命题、计算验证和原始基准的改进。
 
 ## 2026-12-25 · 材料与几何耦合
