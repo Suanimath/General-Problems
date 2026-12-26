@@ -34,3 +34,8 @@
 ## 证据与复现
 
 仓库内 A10-lens-design/neural-inverse-design 下的 research/PROTOCOL.md 为分阶段冻结协议，research/README.md 为复现命令，research/results 保存原始值、各场指标、资源记录与重放结果。MATHEMATICAL_NOTES.md 给出推导。EXPERIMENT_LOG.md、NEGATIVE_RESULTS.md 和 HANDOFF.md 记录反证、异常及下一步。
+
+## 2026-12-26　双高斯联合优化主线
+
+公开 LDG-EA 复现使用作者仓库默认的 99.5 mm 版本。入口和来源见[复现账本](research/descriptor/reproduction.md)，评价边界见[配对协议](research/descriptor/ldg_protocol.md)。正式版摘要提到 403 个设计，现有资料没有足够的阈值和全精度成绩，不能将本地计数与之等同。LD01 是数学和核验工具的检查，LD03a 是原版运行中的成像反例。均未作为全额对照成绩。以 LD02 各种子下的 `records.json` 与 `limits.json` 同时存在并通过复核作为完成标志。后续优化只能使用共同首代和资源量，禁止跨种子泄露。
+
