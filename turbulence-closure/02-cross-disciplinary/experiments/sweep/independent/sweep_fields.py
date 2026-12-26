@@ -209,7 +209,10 @@ def summarize(w, g, s, m, one, truth, failed):
             for j,(a,b) in enumerate(((w.burn,w.horizon),(w.burn,mid),(mid,w.horizon))):
                 weights = np.ones(b+1-a)
                 weights[[0,-1]] = .5
-                result[keep,j] = np.tensordot(weights, v[a:b+1,keep], axes=1)/(b-a)
+                # Reduce contiguous time vectors. A GEMV on the whole batch can
+                # change summation order when other trajectories are censored.
+                series = np.ascontiguousarray(np.moveaxis(v[a:b+1,keep], 0, -1))
+                result[keep,j] = np.sum(series * weights, axis=-1)/(b-a)
         return result
     first = np.full((w.count, 3), np.nan)
     if count:

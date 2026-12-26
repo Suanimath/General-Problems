@@ -103,6 +103,21 @@ def test_time_drift_and_missing_track():
     np.testing.assert_allclose(pred["moments"][0,1:].mean(0),pred["moments"][0,0])
 
 
+def test_missing_peers_cannot_change_a_tie():
+    w = Window("pressure","validate",1,39,0,60,10,8,2)
+    g = Harmonics(8)
+    rng = np.random.default_rng(6)
+    s = rng.uniform(.001,1.,(61,39,2,g.count))
+    m = rng.uniform(2.,8.,(61,39,6))
+    x = np.ones((39,7,7),complex)
+    all_ok = summarize(w,g,s,m,x,x,np.zeros(39,bool))
+    for n in (1,3,13,34):
+        keep = rng.permutation(39) < n
+        some_ok = summarize(w,g,s,m,x,x,~keep)
+        for q in ("moments","spectrum"):
+            assert np.array_equal(all_ok[q][keep],some_ok[q][keep])
+
+
 def test_paired_bootstrap_and_clocks():
     v = np.array([.3,.5,-.3,.4,.2])
     oracle = np.random.default_rng(251226).choice(v,size=(300,len(v))).mean(axis=1)
