@@ -1,0 +1,153 @@
+"""Join one sealed prefix, the original search, its continuation and two audits.
+
+No optimizer or optical kernel here. Rebuild the archive and hard resource
+comparisons before examining independent image quality. The two F champions
+must be nominated before the audits, even if a different lens images better.
+"""
+from gpu_records import *
+from collections import Counter
+
+def optical_descriptor(t,physical):
+    signs=tuple(int(x>0.) for x in t['q'][:10])
+    ids=tuple(t['ids'])
+    if physical:ids=tuple(tuple(k)for k in catalog()[0][list(ids)])
+    return signs+ids
+
+def describe(items,threshold):
+    def level(physical):
+        rows={}
+        for x in items:
+            d=optical_descriptor(x,physical)
+            rows[d]=min(x['F'],rows.get(d,np.inf))
+        return dict(size=len(rows),below_template=sum(f<threshold for f in rows.values()),
+                    below_local_context=sum(f<.00007274623520824257 for f in rows.values()))
+    return dict(submissions=len(items),by_label=level(False),by_ior=level(True))
+
+def same_device(rc,device):
+    require(all(rc[k]==x for k,x in device.items()),'GPU, precision, release or package mismatch')
+
+def audit(where,champion,label):
+    d=where/'gpu_audit'/label
+    score=read(d/'author.json')
+    rec=read(d/'verification.json')
+    require(all(score[key]==champion[key]for key in ('q','f','ids','free','F')),'audit not on the winner')
+    require(score['F']==rec['F'] and score['delta']==0.,'non-reproducible final scalar')
+    for stage in rec['receipts']:
+        require(stage['dtype']=='float64' and stage['cuda_id']==0,'independent GPU mode')
+    if rec.get('valid',False):
+        require(rec['dropped']==0 and abs(rec['independent_F_error'])<1.e-10*max(1.,rec['F']),'independent reconstruction')
+        require(len(rec['grid41']['angles'])==41 and rec['grid41']['ntrace']==168510,'shared aperture grid')
+    result={k:v for k,v in rec.items()if not isinstance(v,(dict,list))}
+    result.update(six=score['terms'],efl=score['efl'],sensor=score['sensor'],epd=score['epd'],
+               q=champion['q'],ids=champion['ids'],audit_sha=sha(d/'verification.json'),
+               replay_sha=sha(d/'author.json'),winner_sha=sha(where/'champion.json'))
+    if 'max_poly_um'in rec['grid81']:result['fine_um']=rec['grid81']['max_poly_um']
+    result['issues']={k:v['issue'] for k,v in rec.items() if isinstance(v,dict) and 'issue'in v}
+    if 'quadrature'in rec:result['max_mtf_change']=np.max(rec['quadrature'])
+    return result
+
+def compare(root,prefix,branch,guard,verify_log,target):
+    receipt=read(root/'receipt.json')
+    orig=read(root/'records.json')
+    before=verify(orig,tables(root/'history.csv'),template_tol=1.e-13)
+    prefix_state=read(prefix/'first.json')
+    caps=read(prefix/'limits.json')
+    origin=read(prefix/'gpu_origin.json')
+    seed=before['seed']
+    cfg=read(branch/'config.json')
+    require(prefix_state==stage(orig['records'],seed) and cfg['origin']==origin,'prefix content')
+    require(caps['first_sha256']==origin['input']==encode_hash(prefix_state) and
+                  encode_hash(caps)==origin['limits'],'prefix hash')
+    used=read(branch/'original.json')
+    part=read(root/'portions.json')
+    p,q=part['parts']
+    device=origin['device']
+    require(receipt['config']['device']==device and device['upstream']==UPSTREAM,'baseline device')
+    require(used['seed']==seed and used['algorithm']==cfg['method'],'matched seed')
+    require(q['n']==caps['calls'] and q['g']==caps['gradients'] and q['active_wall']==caps['wall_cap'] and
+             q['cpu']==caps['cpu_cap'],'recomputed resource matching')
+    require(before['cost']['calls']==part['full']==origin['total']==p['n']+q['n'] and
+            before['cost']['jac']==p['g']+q['g'],'baseline counts')
+    full_budget=bool(part['full']==25000000 and not receipt['config']['shortened'] and
+                 int(orig['summary']['descriptor_optimizer_max_evals_per_descriptor'])==100000)
+    hw=resources(guard)
+    rc=read(branch/'gpu.json')
+    validate(rc,hw);same_device(rc,device)
+    require(hw['hardware']['affinity']==origin['affinity']==read(root/'hardware_cost.json')['hardware']['affinity'],'host affinity')
+    require(used['previous']==[] and not used['recovered'],'resume must be separately charged')
+    cuda=read(branch/'cuda.json')
+    require(cuda['device']==device['uuid'] and cuda['pid']==rc['pid'] and
+            all(x['dtype']=='float64' and x['cuda_id']==0 for x in cuda['counts'].values()),'kernel receipt')
+    require(cuda['kernels']['propagate']>0 and cuda['kernels']['slacks']>0,'training rays on GPU')
+    if cfg['method'] in ('left','both','full'):require(cuda['kernels'].get('pair_metric',0)>0,'material score on GPU')
+    M=used['spent']
+    bill=M['spent']
+    sums=Counter()
+    for k,v in M['by_stage'].items():sums.update(v)
+    require(M['limits']==caps and all(sums[k]==bill[k]for k in ['calls','gradients','algebraic','rays','derivative_rays']),'stage ledger')
+    paid=2*used['count']
+    require(sum(x['designs']for x in rc['counts'].values())==paid,'unbilled or missing nominees')
+    require(paid==sum(x.get('calls',0)for k,x in M['by_stage'].items()if k.endswith('/author_reserve')),'reservations')
+    require(cuda['rays']+paid*FWD_RAYS==bill['rays'] and cuda['derivative_rays']==bill['derivative_rays'],'paid GPU rays')
+    lanes=39*bill['derivative_rays']
+    require(used['lanes_per_tangent']==39 and used['tangent_lane_bound']==lanes,'tangent charge')
+    common=p['n']
+    n=bill['calls']+bill['gradients']+bill['algebraic']
+    tests=dict(calls=[n,q['n']],value_and_jac_rays=[bill['rays']+bill['derivative_rays'],q['n']*FWD_RAYS],
+              gradients=[bill['gradients'],q['g']],derivative_rays=[bill['derivative_rays'],q['g']*FWD_RAYS],
+              tangent_bound=[lanes,q['g']*FWD_RAYS],combined_bound=[lanes+bill['rays'],q['n']*FWD_RAYS],
+              wall=[hw['used']['elapsed'],q['active_wall']],cpu=[hw['used']['cpu'],q['cpu']])
+    passed=all(x<=y for x,y in tests.values()) and used['within_time']
+    reads=read(branch/'reads.json')
+    require(all(('LD01m/catalog.json'==k or k in {f'DG08/order_{t}.json'for t in [4,5,7]} or
+            k in {prefix.name+'/'+t+'.json'for t in ['first','gpu_origin','limits']}) for k in reads),'outside data')
+    require(all(prefix.name+'/'+t+'.json' in reads for t in ['first','limits','gpu_origin']),'unobserved reads')
+    orig_candidates=[v['after']for v in orig['records']]
+    original=read(root/'champion.json')['original']
+    require(original['F']==before['after']==min(t['F']for t in orig_candidates) and original in orig_candidates,'archived F')
+    proposals=read(branch/'candidates.json')
+    more=[v['after']for v in prefix_state['first']]
+    require(len(proposals)==len(used['scores'])==used['count'] and set(proposals)=={s[0] for s in used['scores']},'submissions')
+    for name,value,err in used['scores']:
+        t=proposals[name]
+        f=read(branch/'author'/(name+'.json'))
+        require(all(t[k]==f[k]for k in ['q','ids','free','f']) and f['F']==value and abs(value-t['F'])==err,'submission replay')
+        more.append(dict(t,F=value))
+    joint=read(branch/'champion.json')['joint']
+    require(joint==min(more,key=lambda p:p['F']) and joint['F']==used['F'],'joint F champion')
+    threshold=orig['meta']['baseline_loss']
+    diversity=dict(original=describe(orig_candidates,threshold),joint=describe(more,threshold))
+    # No optical score enters the checks above except the upstream scalar.
+    ars=resources(verify_log)
+    ar=read(verify_log/'gpu.json')
+    validate(ar,ars);same_device(ar,device)
+    require(sum(t['designs'] for t in ar['counts'].values())>=4,'audit scalar replay')
+    ref=audit(root,original,'original')
+    alt=audit(branch,joint,'joint')
+    require(ref['source_sha256']==alt['source_sha256'],'independent code changed')
+    ratios={k:alt[k]/ref[k]for k in ['F','max_poly_um','fine_um','avg_poly_um','real_max_poly_um','mtf50','mtf100']
+             if ref.get(k) and alt.get(k) is not None}
+    lower=ratios['F']<1.
+    sharper=ratios.get('max_poly_um',np.inf)<1.
+    # If the baseline has an unsupported field we do not divide by a failure.
+    optical=bool(ref.get('max_poly_um') and alt.get('valid',False) and lower and sharper)
+    win=bool(optical and passed)
+    strict=bool(win and alt.get('real_valid',False) and ratios.get('fine_um',np.inf)<1.)
+    out=dict(seed=seed,full=full_budget,development=seed==20260415,training_caps_pass=passed,
+          source=UPSTREAM,settings=dict(version=cfg['version'],method=cfg['method'],cap=cfg['cap'],hash=encode_hash(cfg['code'])),
+          uuid=device['uuid'],prefix_sha=origin['input'],budget=part['full'],tests=tests,
+          actual=dict(original=before['cost'],original_f=1+p['f']+q['f'],shared_charged=common,alternative_n=common+n,
+                    branch=bill,reason=used['reason'],submissions=len(proposals),max_replay_gap=used['max_abs_difference']),
+          diversity=diversity,original=ref,joint=alt,ratio=ratios,F_improved=lower,sharpness_improved=sharper,
+          paired_win=win,with_stop_and_fine=strict)
+    save(target/'paired.json',out)
+    save(branch/'hardware_cost.json',hw)
+    save(target/'verification_cost.json',dict(resources=ars,device=ar))
+    print(seed,full_budget,passed,win,strict,ratios)
+    return out
+
+if __name__=='__main__':
+    p=ArgumentParser()
+    for k in ('root','prefix','branch','guard','verify_log','target'):p.add_argument(k,type=Path)
+    compare(**vars(p.parse_args()))
+

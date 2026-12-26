@@ -51,6 +51,8 @@ def main():
     proc=None
     hot=high=0
     cooling=None
+    cool_start=None
+    periods=[]
     fail=None
     last=None
     def abort(signum,frame):
@@ -73,11 +75,16 @@ def main():
                     if last['elapsed']-cooling>900:fail='cooling timeout'
                     if temp<=80 and pin<=76 and last['gpu_W']<185 and last['gpu_C']<76 and last['ram_GiB']>5:
                         if proc:os.killpg(proc.pid,signal.SIGCONT)
+                        if cool_start is not None:
+                            periods.append([cool_start,time.monotonic()])
+                            cool_start=None
                         cooling=None
                         hot=0
                 elif pause:
                     cooling=last['elapsed']
-                    if proc:os.killpg(proc.pid,signal.SIGSTOP)
+                    if proc:
+                        cool_start=time.monotonic()
+                        os.killpg(proc.pid,signal.SIGSTOP)
                 if last['free_MiB']<4096 or last['ram_GiB']<4 or last['disk_GiB']<5:fail='memory or disk'
                 if high>=10:fail='sustained shared high GPU load'
                 if any((d/'STOP').exists() for d in (dest,ROOT,ROOT.parent,ROOT.parent/'cooke')):fail='STOP'
@@ -102,7 +109,9 @@ def main():
                 proc.wait()
         import resource
         tt=resource.getrusage(resource.RUSAGE_CHILDREN)
-        save(dest/'usage.json',dict(status=proc.returncode if proc else None,reason=fail,
+        if cool_start is not None:periods.append([cool_start,time.monotonic()])
+        save(dest/'usage.json',dict(cooling_periods=periods,cooling_s=sum(b-a for a,b in periods),
+            start_monotonic=t0,status=proc.returncode if proc else None,reason=fail,
             elapsed=time.monotonic()-t0,cpu=tt.ru_utime+tt.ru_stime,maxrss_MiB=tt.ru_maxrss/1024,
             pid=proc.pid if proc else None))
     if fail:raise SystemExit(fail)

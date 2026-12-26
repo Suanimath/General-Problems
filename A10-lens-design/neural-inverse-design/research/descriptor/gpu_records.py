@@ -14,7 +14,8 @@ def resources(where):
         return dict(n=len(a),minimum=min(a),median=statistics.median(a),maximum=max(a)) if a else dict(n=0)
     pause=sum(b['elapsed']-a['elapsed'] for a,b in zip(rows,rows[1:]) if b.get('cooling'))
     return dict(hardware=read(where/'hardware.json'),used=used,sampled=len(rows),active=len(act),
-           shared_samples=sum(1 for t in act if t['other']),cooling_s=pause,
+           shared_samples=sum(1 for t in act if t['other']),cooling_s=used.get('cooling_s',pause),
+           cooling_estimate_s=pause,
            metrics={k:summary(k)for k in ['CPU_C','pinned_C','gpu_C','gpu_W','gpu_busy','own_MiB','own_sm_pct',
                   'other','sm_MHz','rss_MiB','ram_GiB','disk_GiB','cpu_busy']})
 
@@ -122,17 +123,20 @@ def split_gpu(root,dest):
     first=stage(records,int(table['summary']['seed']))
     suffix=job_cost(records[25:])
     require(first['budget']['calls']+suffix['calls']==full,'segmentation error')
+    pauses=read(root/'hardware_cost.json')['used']['cooling_periods']
     cuts=[]
     for name,l in [('common',groups[:1]),('remaining',groups[1:])]:
         u=sum(g['cpu'] for g in l);w=sum(g['wall'] for g in l)
+        paused=sum(max(0.,min(g['end'],b)-max(g['start'],a))for g in l for a,b in pauses)
+        require(w>paused,'group times')
         js=[j for g in l for j in g['indices']]
-        cuts.append(dict(name=name,cpu=u,wall=w,batch_wall=sum(g['progress']['batch_wall'] for g in l),
+        cuts.append(dict(name=name,cpu=u,wall=w,cooling_s=paused,active_wall=w-paused,batch_wall=sum(g['progress']['batch_wall'] for g in l),
                     first_job=min(js),last_job=max(js),f=sum(bills[i]['forward'] for i in js),
                     n=sum(bills[i]['n'] for i in js),g=sum(bills[i]['grad'] for i in js)))
     detail=cuts[1]
     require(detail['n']==suffix['calls'] and detail['g']==suffix['jac'],'segmentation costs')
     limits=dict(first_sha256=encode_hash(first),calls=detail['n'],gradients=detail['g'],
-                cpu_cap=detail['cpu'],wall_cap=detail['wall'])
+                cpu_cap=detail['cpu'],wall_cap=detail['active_wall'])
     save(dest/'first.json',first);save(dest/'limits.json',limits)
     save(dest/'gpu_origin.json',dict(input=encode_hash(first),limits=encode_hash(limits),total=full,
                device=launch['device'],affinity=launch['affinity'],dispatch=launch['dispatch'],upstream=launch['upstream']))

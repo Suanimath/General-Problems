@@ -1,0 +1,66 @@
+# 复跑双高斯 GPU 对照
+
+从 `descriptor` 目录执行。先读[原版账本](reproduction.md)、[比较协议](gpu_protocol.md)和[像面扩展](focus_envelope.md)。仅此目录的双高斯算例属于这轮复现。研究期间的 CPU 检查点和开发演算不用于初始化正式 GPU 搜索。
+
+## 运行环境
+
+使用全新的 Linux 单卡环境。上游采用[作者公开版本](https://github.com/AntKirill/CameraLensSimulation/tree/9cf0d2594c870baa43856a856d46bbc146c2ce12)，只读。下面的 `RUN` 使用绝对路径，目录内避免空格。`DG_CPUS` 换成该机器可以使用的两个 CPU 编号，原版与自研必须一样。两个程序按先后次序在同卡执行。
+
+```bash
+export RUN="$(mktemp -d)"
+export LDG="$RUN/CameraLensSimulation" GG="$RUN/jobs" DG_CPUS=20,21 DG_GPU_INDEX=0
+git clone https://github.com/AntKirill/CameraLensSimulation.git "$LDG"
+git -C "$LDG" checkout --detach 9cf0d2594c870baa43856a856d46bbc146c2ce12
+python3.12 -m venv "$RUN/venv"
+export LDGPY="$RUN/venv/bin/python"
+"$LDGPY" -m pip install -r "$LDG/requirements.txt" -r gpu_requirements.txt
+export PYTHONPATH="$PWD:$PWD/../joint_design:$PWD/../cooke:$LDG"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+sh build.sh
+"$LDGPY" ld_inputs.py
+"$LDGPY" check_scheduler.py
+mkdir -p "$GG"
+```
+
+实际运行使用已有的作者 Python 3.12.3 环境，用独立的包目录加入 CUDA 插件、CuPy、NVML 和 greenlet。驱动库与 CUDA 12.8 动态库复用本机安装的同版本，通过 `LD_LIBRARY_PATH` 载入。`gpu_requirements.txt` 和 `gpu_run.sh` 给出合并安装时的相同版本与启动方式。`libdg.so`、`libbundle.so` 等为本仓库 C++ 库，主要用于独立单测和小型近轴计算。自研正式光学搜索启用 `lock_host`，会拒绝 CPU 的实光线入口。CPU 仍负责随机数、pycma、SciPy、几何参数转换、近轴矩阵、排序、SVD 和小型约束二次规划。
+
+## 单卡资格测试
+
+每行是独立的前台实验，先等待上一行正常完成。任意一行失败都应保留其日志，排查后在新的运行目录重试。生产实验的输入与输出使用新名称，避免覆写存档。只有 `gpu_run.sh` 的第一个参数是监督日志名称。除 `gpu_joint.py` 自行接收输入输出组外，其余由启动器自动传入同名输出目录。
+
+```bash
+bash gpu_run.sh de de_reference.py
+"$LDGPY" gpu_records.py de "$GG/de" data/MYDE "$GG/de"
+bash gpu_run.sh pairS gpu_ldg.py --mode pair --dispatch serial --tape
+bash gpu_run.sh pairC gpu_ldg.py --mode pair --dispatch cohort --tape
+"$LDGPY" gpu_records.py author "$GG/pairS" data/MYS
+"$LDGPY" gpu_records.py author "$GG/pairC" data/MYC
+"$LDGPY" gpu_records.py compare "$GG/pairS" data/MYC "$GG/pairC"
+bash gpu_run.sh q check_gpu.py
+bash gpu_run.sh trace gpu_diagnostic.py data/MYDE
+"$LDGPY" - <<'PY'
+from base_dg import *
+ref=read(DATA/'DG32/subset.json')
+save(Path(os.environ['GG'])/'fixture/candidates.json',{k:ref[k] for k in ['DG06_35','DG31_38']})
+PY
+bash gpu_run.sh wave gpu_verify.py "$GG/fixture/candidates.json"
+"$LDGPY" gpu_qualification.py "$GG/q" "$GG/trace" "$GG/wave" "$GG/fixture" data/MYQ
+```
+
+`--tape` 仅在短试保留每个候选向量。大规模 `cohort` 自动存储每一批输入的摘要与所付分数。程序读取 CUDA 数组的设备和 dtype 并做同步，运行中 `gpu.json` 保存分段计数，最终计数在 `finished.json` 正常生成后使用。禁止将 CPU 的 `LD01/cache.npz` 或任何未经核验的付费记录用于新实验。与历史数值的一致性检验由运行结束后的独立脚本完成。
+
+## 作者基准与联合分支
+
+```bash
+bash gpu_run.sh full415 gpu_ldg.py --mode full --seed 20260415 --dispatch cohort
+"$LDGPY" gpu_records.py author "$GG/full415" data/MYORIG
+"$LDGPY" gpu_records.py split data/MYORIG data/MYPR
+bash gpu_run.sh alt415 gpu_joint.py MYJOINT MYPR --method left --version v1plane
+bash gpu_run.sh audit415 gpu_verify.py data/MYORIG/champion.json data/MYJOINT/champion.json
+"$LDGPY" gpu_compare.py data/MYORIG data/MYPR data/MYJOINT "$GG/alt415" "$GG/audit415" data/MYPAIR
+```
+
+短预算另用 `--mode full --gens 2 --cap 100000`。`--cap` 是每个固定描述符的搜索上限。`gpu_joint.py --cap` 则指自研分支的更小导数上限，两者含义不同。每个留出种子采用新的整套名称和自己的首代。任何一个种子的处方都不能复制到另一个种子。
+
+`gpu_guard.py` 使用项目内文件锁，仅暂停或终止本次命令启动的进程组。要主动停止，在日志目录建立名为 `STOP` 的空文件。中止不算正常结束。复核原版断点时在另一监督目录直接启动 `gpu_guard.py`，让 `gpu_ldg.py` 接收原数据目录，必须保留相同的版本、参数、精度、硬件和线程绑定。已完成的任务按摘要校验，当代从相同随机起点重建，每次重放逐批比对输入散列。标量回调或未落盘部分可能重做。联合分支用 `--resume` 恢复已完成阶段。恢复实验需另外结清所有分段费用。正式的配对汇总拒绝含未结算复用或恢复的记录。
+

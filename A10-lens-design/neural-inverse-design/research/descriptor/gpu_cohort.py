@@ -148,8 +148,12 @@ def launch(engine,slots,tape,path):
             if slot.i==len(slot.x):advance(slot,slot.delta)
         now=time.perf_counter()
         if now-last>30 or not pending:
+            eta=None
+            if all(hasattr(s,'budget') for s in slots):
+                target=sum(s.budget for s in slots)
+                eta=(now-t)*max(0.,target-count)/max(count,1)
             progress=dict(batch_values=count,queued=len(pending),new=tape.paid,reused=tape.reused,shapes=batches,
-                       wall=now-t,cpu=time.process_time()-u,batch_wall=gpu)
+                       wall=now-t,cpu=time.process_time()-u,batch_wall=gpu,estimated_remaining_group_s=eta)
             save(path,progress)
             last=now
     require(count==tape.paid+tape.reused and count==sum(s.counts.get('search_shared',{}).get('designs',0)
@@ -177,10 +181,13 @@ def cohort(executor,jobs,engine,ident):
     ledger=path.with_suffix('.done.json')
     complete=ledger.exists()
     if not complete:
+        begin_monotonic=time.monotonic()
         t=time.perf_counter();u=time.process_time()
         before={k:v['designs'] for k,v in engine.rc.counts.items()}
         tape=Tape(path.with_suffix('.bin'),ident)
         slots=[Slot(engine,lambda j=j,p=p,k=k:engine.call(k,j,p),k) for k,j,p,_ in todo]
+        for s,(_,job,_,_) in zip(slots,todo,strict=True):
+            s.budget=int(job['payload']['maxfevals'])
         report=launch(engine,slots,tape,path.with_suffix('.live.json'))
         actual={k:v['designs']-before.get(k,0) for k,v in engine.rc.counts.items()}
         require(actual.get('search_vmap',0)==tape.paid,'vmap executions')
@@ -194,7 +201,7 @@ def cohort(executor,jobs,engine,ident):
                           controller_cpu=slot.cpu,controller_wall=slot.wall)
             save(ticket,bill)
         engine.rc.sync()
-        save(ledger,dict(id=ident,indices=indices,tape_hash=digest(tape.path),actual=actual,progress=report,
+        save(ledger,dict(id=ident,indices=indices,start=begin_monotonic,end=time.monotonic(),tape_hash=digest(tape.path),actual=actual,progress=report,
                            wall=time.perf_counter()-t,cpu=time.process_time()-u))
     stamp=read(ledger)
     require(stamp['id']==ident and stamp['indices']==indices,'group identity')
