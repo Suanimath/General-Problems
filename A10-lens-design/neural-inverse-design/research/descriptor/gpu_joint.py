@@ -7,7 +7,7 @@ from argparse import ArgumentParser
 from ld_inputs import watch,ROOT,DATA,require,read,save
 import sys,os,re,hashlib,json,resource
 from collections import Counter
-VERSIONS=('v1','v1plane','v2sec','v2chord','v3cross','v3zero')
+VERSIONS=('v1','v1plane','v2sec','v2chord','v3cross','v3zero','v4cone','v4add')
 
 def arguments():
     p=ArgumentParser(description=__doc__)
@@ -65,7 +65,8 @@ def code_id():
           'lattice_fit.py','ldg_cli.py','ledger.py','lift.py','mechanical.py','media.py','moves.py',
           'nominal.py','path_dg.py','pivot.py','quality_dg.py','../cooke/common.py',
           '../joint_design/box_price.py','../joint_design/boxls.py','../joint_design/rays.cpp',
-          'secant_fit.py','cross_fit.py','gpu_cross.cu','bundle.cpp','catalog_tree.cpp','aimed_rim.hpp','build.sh']
+          'secant_fit.py','cross_fit.py','gpu_cross.cu','cone_fit.py','gpu_cone.cu',
+          'bundle.cpp','catalog_tree.cpp','aimed_rim.hpp','build.sh']
     return fingerprint(names)
 
 def arrays(rows):
@@ -85,6 +86,9 @@ class GpuBranch(Continuation):
         super().__init__(source,rc.dir,conf['method'],conf['cap'],accel=accel,total=conf['total'])
         self.L.interaction={'v3cross':'mixed','v3zero':'zero'}.get(conf['version'])
         self.L.calibration={'v2sec':'secant','v2chord':'chord','v3cross':'secant','v3zero':'secant'}.get(conf['version'])
+        if conf['version'].startswith('v4'):
+            self.L.calibration='secant'
+            self.L.adaptive_price=conf['version']=='v4cone'
         self.M.lanes=39
         self.M.cpu=0.
         self.M.wall=T0
@@ -177,6 +181,7 @@ def main(a,access):
     acc=Accelerator(rc,graph=True)
     require(a.version in VERSIONS,'unregistered algorithm')
     require(not a.version.startswith('v3') or a.method in ('left','both','full'),'mixed model needs two half groups')
+    require(not a.version.startswith('v4') or a.method in ('left','both','full'),'adaptive dual needs two half groups')
     run=GpuBranch(config,rc,acc,src)
     if a.resume:run.restore()
     reason=run.perform()

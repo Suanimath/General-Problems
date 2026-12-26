@@ -153,7 +153,12 @@ class Plane:
             import cross_fit
             model=cross_fit.measured(self,a,b,mode)
         self.meter.algebra('pairs',m*n)
-        if model is not None:
+        adaptive=getattr(self.L,'adaptive_price',None)
+        if adaptive is not None:
+            import cone_fit
+            require(model is None and rule=='vector' and not single,'adaptive envelope setup')
+            low,I,J,record=cone_fit.shortlist(self,a,b,limit,pa,pb,refine=adaptive)
+        elif model is not None:
             low,I,J,record=cross_fit.shortlist(self,model,a,b,limit,pa,pb)
             record['calibration']=model.report
         elif rule=='scalar':
@@ -201,11 +206,12 @@ class Plane:
                   z=hm.join(a.half[i],b.half[j],self.z[18]),score=pred,qp=value,
                   lower=d,step=step['step'],slack=step['elastic']))
         rows=sorted(rows,key=lambda q:q['score'])[:keep]
+        frontier=record['adaptive']['lower_frontier'] if adaptive is not None else low[-1]
         proof=(rule in ('vector','unpriced')and fail==0 and len(rows)>0 and
-               (len(I)==m*n or (len(rows)==keep and rows[-1]['qp']<low[-1]-1.e-12)))
+               (len(I)==m*n or (len(rows)==keep and rows[-1]['qp']<frontier-1.e-12)))
         note=dict(a=a.stats,b=b.stats,rank=rule,profile=record,success=len(rows),
             rejected=fail,valid=hit,qp=self.nqp,verified_model_topk=bool(proof),
-            last=float(low[-1]),price=float(self.origin['y'].sum()),mu=self.mu,tau=self.tau)
+            last=float(frontier),price=float(self.origin['y'].sum()),mu=self.mu,tau=self.tau)
         return rows,note
 
     def measure(self,t):

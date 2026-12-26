@@ -143,6 +143,10 @@ def compare(root,prefix,branch,guard,verify_log,target):
     dispatched=sum(cuda['counts'].get(k,{}).get('designs',0)for k in ('glass_pairs','mixed_pairs'))
     if cfg['method'] in ('left','both','full','single','nearest','direct','matrix','uncompensated'):
         require(paired==dispatched,'Cartesian pairs charged at actual size')
+    cone_cost=sum(v.get('algebraic',0)for k,v in M['by_stage'].items() if k.endswith('/cone_passes'))
+    require(cone_cost==cuda['counts'].get('cone_passes',{}).get('designs',0),'adaptive price cost')
+    if cone_cost:
+        require(cfg['version'].startswith('v4') and cuda['kernels'].get('cone_bound',0)>0,'CUDA dual bound')
     require(M['limits']==caps and all(sums[k]==bill[k]for k in ['calls','gradients','algebraic','rays','derivative_rays']),'stage ledger')
     paid=2*used['count']
     require(sum(x['designs']for x in rc['counts'].values())==paid,'unbilled or missing nominees')
