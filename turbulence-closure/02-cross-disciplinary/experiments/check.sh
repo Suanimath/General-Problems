@@ -23,7 +23,7 @@ compile_shared climate/climate.cpp "$CLIMATE_LIB"
 for group in phase two_wave audit_dns public_dns rollout refine long_run symmetry \
              fused harmonic multirate kf256 climate climate/independent high_re sweep edge \
              sweep/independent mosaic mosaic2 mosaic3 transport transport/ring_fit reliability \
-             reserve match deviator alternating halo cascade \
+             reserve match deviator alternating halo cascade li50 companions feedback \
              reference50 reference50/rk reference50/rk/extra17
 do
     printf '\n%s\n' "$group"
@@ -49,6 +49,11 @@ python -B alternating/independent/selftest.py
 python -B halo/independent/selftest.py
 python -B -m cascade.blind.selftest -q
 python -B cascade/prior/verify.py > "$host/triads.txt"
+python -B cascade/independent/selftest.py -q
+python -B li50/independent/selftest.py -q
+python -B companions/reaudit/test_audit.py -q
+python -B feedback/strain/verify.py > "$host/strain.txt"
+grep -qx PASS "$host/strain.txt"
 for name in coefficients certificate starter start_certificate verify
 do
     python -B "mosaic2/twostage/$name.py" > "$host/duo-$name.txt"

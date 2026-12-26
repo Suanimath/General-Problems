@@ -167,7 +167,10 @@ def main(available=False,strict=False):
             run("transport","tally.py",dest.parent,"--keys",key)
             compare(source,dest,files)
         studies={"reserve":("reserve",),"deviator":("reserve",),"alternating":("reserve",),
-                 "match":("stationary","reserve","stationary64","reserve64")}
+                 "halo":("reserve",),
+                 "match":("stationary","reserve","stationary64","reserve64"),
+                 "cascade":("next50",),"li50":("next50",),"companions":("next50",),
+                 "feedback":("next50",)}
         temporal=["transport/extended","transport/whole"]
         for kind,groups in studies.items():
             for key in groups:
@@ -177,18 +180,27 @@ def main(available=False,strict=False):
                 if not (HERE/source/"decision.csv").is_file() and available:
                     continue
                 names=[*TABLES,"decision","amortized","frontier","bands"]
-                if kind=="match":
+                if kind in ("match","li50","companions"):
                     names.extend(("effective","even","even_pairs"))
+                if kind=="companions":
+                    names.append("native")
+                if kind=="halo":
+                    names.append("memory")
                 files=[n+".csv" for n in names]
                 dest=copy(source,files)
                 if kind=="match":
                     run(kind,"grade.py","--out",dest.parent,"--cases",key)
+                elif kind=="companions":
+                    run(kind,"judge.py","--out",dest.parent)
                 else:
                     script={"reserve":"study.py","deviator":"experiment.py",
-                            "alternating":"campaign_color.py"}[kind]
+                            "alternating":"campaign_color.py","halo":"run_memory.py",
+                            "cascade":"run_tail.py","li50":"paired50.py",
+                            "feedback":"study_response.py"}[kind]
                     run(kind,script,"tables","--out",dest.parent)
                 compare(source,dest,files)
-                temporal.append(kind+"/"+key)
+                if kind not in ("companions","feedback"):
+                    temporal.append(kind+"/"+key)
         for key in temporal:
             folder=HERE/"temporal/results"/key/"summary"
             if not (folder/"integrity.json").exists() and available:
