@@ -26,7 +26,7 @@ export CUPY_CACHE_DIR="$GG/cupy-cache"
 mkdir -p "$GG" "$CUPY_CACHE_DIR" "$JAX_COMPILATION_CACHE_DIR"
 case "${1:-}" in
     de_reference.py) export DG_DE_GPU="$GG/$label" ;;
-    gpu_ldg.py|gpu_score.py|gpu_verify.py|gpu_diagnostic.py|gpu_psf.py|gpu_derivatives.py|gpu_enclose.py|gpu_archive.py|check_gpu.py)
+    gpu_ldg.py|gpu_score.py|gpu_verify.py|gpu_diagnostic.py|gpu_psf.py|gpu_derivatives.py|check_cross.py|gpu_enclose.py|gpu_archive.py|check_gpu.py)
         script="$1"
         shift
         set -- "$script" "$GG/$label" "$@" ;;

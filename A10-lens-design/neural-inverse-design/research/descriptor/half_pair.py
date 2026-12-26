@@ -146,9 +146,17 @@ class Plane:
         'bound' concerns the selected linearized model, never the true optics.
         """
         m,n=len(a.ids),len(b.ids)
-        self.meter.algebra('pairs',m*n)
         pa=a.distance*(self.tau**2);pb=b.distance*(self.tau**2)
-        if rule=='scalar':
+        model=None
+        mode=getattr(self.L,'interaction',None)
+        if mode is not None and rule=='vector' and not single:
+            import cross_fit
+            model=cross_fit.measured(self,a,b,mode)
+        self.meter.algebra('pairs',m*n)
+        if model is not None:
+            low,I,J,record=cross_fit.shortlist(self,model,a,b,limit,pa,pb)
+            record['calibration']=model.report
+        elif rule=='scalar':
             def part(x):
                 v=[]
                 for r,h in zip(x.residual,x.slack):
@@ -179,7 +187,9 @@ class Plane:
             if tuple(ids.tolist())in seen:continue
             hit+=1
             try:
-                step=self.step(a.residual[i]+b.residual[j],a.slack[i]+b.slack[j])
+                r=a.residual[i]+b.residual[j]
+                if model is not None:r+=model.correction(i,j)
+                step=self.step(r,a.slack[i]+b.slack[j])
             except (ValueError,np.linalg.LinAlgError):
                 fail+=1;continue
             value=step['value']+pa[i]+pb[j]

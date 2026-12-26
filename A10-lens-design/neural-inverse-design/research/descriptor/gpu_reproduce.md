@@ -122,3 +122,14 @@ bash gpu_run.sh census415 gpu_archive.py --pair data/MYPAIR
 
 复用同一开发基准进行消融时，每次仍在该次监督进程评分两侧的 F 冠军。`gpu_verify.py` 在该进程的 `audits` 下写入本次测量，在各冠军目录的 `gpu_audit` 下只保留首次完整验证。除进程耗时与 CUDA 事件耗时以外，重测结果要求逐项相同。`attest.json` 按组名、处方标签、输入摘要和进程号关联二者。`gpu_compare.py` 独立核对两份记录和本次实际调用总量。若某次一次性审计多组，同一个验证费只在总账中计一次。每份配对报告都会注明其所属整次审计的用量。
 对照程序会给每次联合分支加计实际使用的三份本地库的编译费。本机采用 `data/LD01m/build.json`，复跑机在执行 `sh build.sh` 后可用 `taskset -c "${DG_CPUS%%,*}" "$LDGPY" run_joint.py MYBUILD --build-only` 在临时目录重复编译及校验，并设 `export DG_BUILD_CHARGE=data/MYBUILD/build.json`。仅启动编译，不产生光学搜索。
+
+[两侧交互模型](cross_exchange.md)的校验命令如下。先作小矩阵检查，GPU 实验需在没有其他本项目 GPU 任务时单独执行。
+
+```bash
+"$LDGPY" check_cross.py data/MYCROSSALG --synthetic
+bash gpu_run.sh cross_control check_cross.py
+"$LDGPY" check_cross.py "$GG/cross_control" --publish data/MYCROSS
+```
+
+开发变体采用相同的 `gpu_joint.py`、`gpu_verify.py` 和 `gpu_compare.py` 命令链，各自更换目录名和 `--version`，`v2sec`、`v2chord`、`v3cross` 和 `v3zero` 均配 `--method left`。采用何种留出配置以冻结清单为准。
+

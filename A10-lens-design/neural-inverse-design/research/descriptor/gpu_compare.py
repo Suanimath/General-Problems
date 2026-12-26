@@ -132,11 +132,17 @@ def compare(root,prefix,branch,guard,verify_log,target):
     require(cuda['device']==device['uuid'] and cuda['pid']==rc['pid'] and
             all(x['dtype']=='float64' and x['cuda_id']==0 for x in cuda['counts'].values()),'kernel receipt')
     require(cuda['kernels']['propagate']>0 and cuda['kernels']['slacks']>0,'training rays on GPU')
-    if used['count'] and cfg['method'] in ('left','both','full'):require(cuda['kernels'].get('pair_metric',0)>0,'material score on GPU')
+    if used['count'] and cfg['method'] in ('left','both','full'):
+        key='mixed_metric' if cfg['version'].startswith('v3') else 'pair_metric'
+        require(cuda['kernels'].get(key,0)>0,'material score on GPU')
     M=used['spent']
     bill=M['spent']
     sums=Counter()
     for k,v in M['by_stage'].items():sums.update(v)
+    paired=sum(v.get('algebraic',0) for k,v in M['by_stage'].items() if k.endswith('/pairs'))
+    dispatched=sum(cuda['counts'].get(k,{}).get('designs',0)for k in ('glass_pairs','mixed_pairs'))
+    if cfg['method'] in ('left','both','full','single','nearest','direct','matrix','uncompensated'):
+        require(paired==dispatched,'Cartesian pairs charged at actual size')
     require(M['limits']==caps and all(sums[k]==bill[k]for k in ['calls','gradients','algebraic','rays','derivative_rays']),'stage ledger')
     paid=2*used['count']
     require(sum(x['designs']for x in rc['counts'].values())==paid,'unbilled or missing nominees')
