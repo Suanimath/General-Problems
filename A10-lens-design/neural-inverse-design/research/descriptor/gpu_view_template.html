@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>双高斯配对测量</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fcfdfd,#13181c);--ink:light-dark(#142431,#e7edf3);--dim:light-dark(#53646e,#b5c0c8);--hair:light-dark(#dbe3e6,#394348);--a:light-dark(#225e9a,#94c9ff);--b:light-dark(#ae4a13,#fbb47e);--ok:light-dark(#087251,#75e1b2);--bad:light-dark(#a72845,#ff99a3)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1024px;margin:auto;padding:28px clamp(12px,3.6vw,40px) 55px}
+h1,h2,h3,p{margin:0}h1{font-weight:620;font-size:clamp(23px,3vw,32px);letter-spacing:.02em}
+h2{font-weight:570;font-size:18px}h3{font-size:15px;font-weight:550}
+header,section,details{padding:18px 0;border-bottom:1px solid var(--hair)}
+header{padding-top:0}summary{font-weight:550}small,p,footer{color:var(--dim);font-size:13px}
+footer{padding-top:16px;overflow-wrap:anywhere}
+.toolbar,.key{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;justify-content:space-between}
+.key{justify-content:flex-start;margin:10px 0 5px;font-size:14px}
+label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;max-width:100%}
+select{font:inherit;color:inherit;background-color:var(--bg);border:1px solid var(--hair);border-radius:7px;min-height:40px;padding:6px 8px;max-width:100%}
+#picker{margin-top:15px}#scope{margin-top:9px}
+table{border-spacing:0;width:100%;font-size:14px;text-align:right;margin:10px 0 4px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--hair);font-weight:400}th{color:var(--dim)}
+td:first-child,th:first-child{text-align:left;padding-left:0}td:last-child,th:last-child{padding-right:0}tr:last-child td{border:0}
+td:not(:first-child){white-space:nowrap}
+.a{color:var(--a)}.b{color:var(--b)}.good{color:var(--ok)}.bad{color:var(--bad)}
+tr.primary{font-size:16px}tr.primary td{font-weight:560}
+.scroll{max-width:100%;overflow-x:auto}
+svg{display:block;width:100%;overflow:visible}svg text{font:12px system-ui;fill:var(--dim)}
+.twins{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:12px 0}
+figure{margin:0;min-width:0}figcaption{color:var(--dim);font-size:13px}
+.cross{fill:none;stroke:var(--hair);stroke-width:1.2;stroke-dasharray:4 4}
+.hint{font-size:14px;margin:5px 0 10px}#inspect{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:14px}input[type=range]{min-height:34px;min-width:110px;flex:1;accent-color:var(--ink)}
+[hidden]{display:none!important}#cursor{min-width:60px}
+@media(max-width:650px){main{padding-top:20px}.twins{grid-template-columns:1fr}th,td{padding:7px 4px}table{font-size:13px}tr.primary{font-size:14px}select{font-size:16px;min-height:44px}#inspect input{flex-basis:55%}}
+@media print{.scroll{overflow:visible}body{font-size:12px}.twins{break-inside:avoid}input[type=range]{display:none}}
+</style>
+<body>
+<main id="optical-comparison">
+<header>
+<p>离散玻璃与连续几何　/　双高斯　·　CUDA FP64</p>
+<h1>同一搜索预算下的成像表现</h1>
+<p>目标焦距 99.5 mm　·　入瞳直径 33.33 mm　·　半视场 14°　·　三波长</p>
+<label id="picker">实验配对 <select id="case"></select></label>
+<p id="scope" aria-live="polite"></p>
+</header>
+<section>
+<h2>按原版 F 选出的镜头</h2>
+<div class="scroll"><table><thead><tr><th>指标</th><th class="a">LDG-EA</th><th class="b">联合分支</th><th>相对变化</th></tr></thead><tbody id="values"></tbody></table></div>
+<p id="decision"></p>
+</section>
+<section>
+<div class="toolbar"><h2>视场表现</h2><label>量值 <select id="quantity"></select></label></div>
+<div class="key"><span class="a">●　LDG-EA</span><span class="b">◆　联合分支</span><span id="unit"></span></div>
+<div id="plot"></div>
+<div id="inspect"><output id="cursor"></output><input type="range" min="0" step="1" aria-label="视场采样点" id="pick">
+<span id="readA" class="a"></span><span id="readB" class="b"></span></div>
+<p id="model"></p>
+</section>
+<section>
+<h2>沿光轴的截面与玻璃选择</h2>
+<div class="twins">
+<figure><h3 class="a">LDG-EA</h3><div id="left"></div><figcaption id="capA"></figcaption></figure>
+<figure><h3 class="b">联合分支</h3><div id="right"></div><figcaption id="capB"></figcaption></figure>
+</div>
+<p>光从左侧入射，竖虚线为固定像面。每组外径按抽样包络放宽 0.6% 绘制。两幅图同一比例，空白位置留给空气间隙。</p>
+<div class="scroll"><table><thead><tr><th>玻璃序号</th><th class="a">LDG-EA</th><th class="b">联合分支</th></tr></thead><tbody id="names"></tbody></table></div>
+</section>
+<details><summary>11 个面与像距　·　mm</summary>
+<div class="scroll"><table><thead><tr><th>面</th><th class="a">半径 A</th><th class="a">间隔 A</th><th class="b">半径 B</th><th class="b">间隔 B</th></tr></thead><tbody id="surfaces"></tbody></table></div>
+<p>A 为 LDG-EA，B 为联合分支。间隔为从当前面顶点到下一面顶点的距离。最后一行的间隔为像距，正半径表示球心在右侧。</p></details>
+<details><summary>原分、约束和计算用量</summary>
+<div class="scroll"><table><thead><tr><th>原版损失项</th><th class="a">LDG-EA</th><th class="b">联合分支</th></tr></thead><tbody id="terms"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>扣除共同首代后</th><th>联合实耗</th><th>原版上限</th></tr></thead><tbody id="costs"></tbody></table></div>
+<p id="costnote"></p></details>
+<footer id="evidence"></footer>
+</main>
+<script id="observed" type="application/json">__PAIRED__</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id), rows=JSON.parse(el('observed').textContent);
+const colors=['var(--a)','var(--b)'],num=(v,n=3)=>Number.isFinite(v)?v.toFixed(n):'缺测',fmt=x=>x==null?'缺测':x===0?'0':x.toPrecision(7);
+const measures=[
+['原分 F ↓','F',-1],['最差 RMS · µm ↓','max_poly_um',-1],['加密 81 场 · µm ↓','fine_um',-1],
+['实体光阑 · µm ↓','real_max_poly_um',-1],['最低 MTF 50 ↑','mtf50',1],['最低 MTF 100 ↑','mtf100',1],
+['最大畸变 · % ↓','max_distortion',-1],['实体光阑间隙 · mm','real_common_gap',0]];
+const axes=[
+['三色共质心 RMS · 41 场','grid41','poly_um','µm ↓'],['三色共质心 RMS · 81 场','grid81','poly_um','µm ↓'],
+['实体光阑 RMS · 21 场','real21','poly_um','µm ↓'],['横向色差 · 41 场','grid41','lateral_um','µm ↓'],
+['有符号畸变 · 41 场','grid41','distortion','%'],['MTF · 50 lp/mm','otf','min50','↑'],
+['MTF · 100 lp/mm','otf','min100','↑']];
+const tests={calls:'总调用及代数筛选',gradients:'导数包',derivative_rays:'导数射线',tangent_bound:'导数通道上界',
+value_and_jac_rays:'原值及导数射线',combined_bound:'含导数通道的总射线',cpu:'进程 CPU · s',wall:'监督墙钟 · s',cpu_with_build:'加计构建 CPU · s',wall_with_build:'加计构建墙钟 · s'};
+const termNames={rms2:'几何均方',dropped_x10:'失光罚项',edge:'边厚',axis:'中心厚度',working:'工作距',efl:'有效焦距'};
+let pair,designs;
+const size=n=>(n/10000).toLocaleString('zh-CN')+' 万次';
+const txt=(id,v)=>{el(id).textContent=v};
+function add(id,arr,style=[],primary=false){
+  let tr=document.createElement('tr');if(primary)tr.className='primary';
+  arr.forEach((s,k)=>{let td=document.createElement('td');td.textContent=s;if(style[k])td.className=style[k];tr.append(td)});
+  el(id).append(tr);
+}
+function tag(x){return x.dev?'开发':'留出'}
+rows.forEach((q,i)=>el('case').add(new Option([tag(q),q.seed,size(q.budget),q.method,q.version,q.label].join('　'),i)));
+axes.forEach((q,i)=>el('quantity').add(new Option(q[0],i)));
+function frame(id,height,desc){
+  const host=el(id),W=Math.max(210,host.clientWidth),s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('width',W);s.setAttribute('height',height);s.setAttribute('role','img');s.setAttribute('aria-label',desc);
+  host.replaceChildren(s);
+  function draw(tag,attr,text){
+    const p=document.createElementNS(s.namespaceURI,tag);
+    Object.entries(attr).forEach(([k,v])=>p.setAttribute(k,v));if(text!=null)p.textContent=text;s.append(p);return p;
+  }
+  return {W,draw};
+}
+function paint(){
+  const [name,group,key,unit]=axes[+el('quantity').value];
+  txt('unit',unit);
+  let series=designs.map(y=>y.fields[group]),ref=series.find(Boolean);
+  el('inspect').hidden=!ref;
+  if(!ref){txt('plot','两份数据均缺测');txt('model','未通过该组独立光学检查。');return}
+  let arr=series.flatMap(v=>v?v[key]:[]),L=Math.min(...arr,0),U=Math.max(...arr,0);
+  if(U===L)U=L+1;
+  const gap=(U-L)/4,step=10**Math.floor(Math.log10(gap)),dy=[1,2,2.5,5,10].find(v=>v*step>=gap)*step;
+  L=dy*Math.floor(L/dy);U=dy*Math.ceil(U/dy);
+  const {W,draw}=frame('plot',256,name);let x=a=>54+(W-72)*a/14,y=b=>215-199*(b-L)/(U-L);
+  for(let i=0;i<=Math.round((U-L)/dy);i++){
+    let v=L+i*dy;
+    draw('line',{x1:x(0),x2:x(14),y1:y(v),y2:y(v),stroke:'var(--hair)'});
+    draw('text',{x:46,y:y(v)+4,'text-anchor':'end'},+v.toPrecision(4));
+  }
+  for(const a of (W>410?[0,2.8,5.6,8.4,11.2,14]:[0,3.5,7,10.5,14]))draw('text',{x:x(a),y:238,'text-anchor':'middle'},a+'°');
+  const sel=el('pick'),n=ref.angles.length;
+  let j=Math.min(n-1,Math.round((+sel.value/Math.max(1,+sel.max))*(n-1)));
+  sel.max=n-1;sel.value=j;
+  const a=ref.angles[j];
+  draw('line',{x1:x(a),x2:x(a),y1:7,y2:215,stroke:'var(--dim)','stroke-dasharray':'3 3'});
+  series.forEach((s,i)=>{
+    let v=null;
+    if(s){
+      const p=s[key].map((u,k)=>[x(s.angles[k]),y(u)]);v=s[key][j];
+      draw('polyline',{points:p.map(q=>q.join(',')).join(' '),stroke:colors[i],'stroke-width':2.3,fill:'none','stroke-dasharray':i?'':'6 4'});
+      const [px,py]=p[j];
+      if(i===0)draw('circle',{cx:px,cy:py,r:5,fill:colors[i]});
+      else draw('path',{d:'M'+px+' '+(py-5.5)+'l5.5 5.5 -5.5 5.5 -5.5 -5.5Z',fill:colors[i]});
+    }
+    txt(i?'readB':'readA',(i?'◆  ':'●  ')+num(v,group==='otf'?4:3));
+  });
+  txt('cursor',+a.toFixed(3)+'°');
+  txt('model',group==='otf'?'固定像面标量波动模型。每场取两正交方向中较低的调制传递值，使用名义入瞳。':
+    group==='real21'?'按实际孔径光阑反向瞄准，使用面积权重。机械间隙非正时，射线数值仅供诊断。':
+    '固定像面，名义入瞳。曲线只连接实际测点，最大值取自离散样本。');
+}
+function layout(){
+  let H=Math.max(15,...designs.flatMap(y=>y.lens.map(t=>t.envelope_semidiameter_mm||0)));
+  const extent=Math.max(...designs.map(y=>y.sensor))+2*H+2;
+  const scale=(Math.min(el('left').clientWidth,el('right').clientWidth)-8)/extent;
+  if(scale<=0)return;
+  const h=Math.ceil(2*H*scale+49),cy=14+H*scale;
+  designs.forEach((u,i)=>{
+    const id=i?'right':'left';
+    let valid=u.actual?'实体光阑通过':'实体光阑未通过或缺测';
+    txt(i?'capB':'capA',valid+'　·　像面 z = '+num(u.sensor,2)+' mm');
+    if(!u.lens[0].envelope_semidiameter_mm){txt(id,'等外径模型无有效截面');return}
+    const {draw}=frame(id,h,'镜组截面，'+valid);
+    const x=z=>4+scale*(H+z);
+    const line=(x1,y1,x2,y2,stroke,more={})=>draw('line',{x1,y1,x2,y2,stroke,...more});
+    line(x(-H),cy,x(u.sensor)+5,cy,'var(--dim)',{'stroke-dasharray':'4 4'});
+    line(x(u.sensor),cy-H*scale,x(u.sensor),cy+H*scale,'var(--dim)',{'stroke-dasharray':'2 2','stroke-width':2});
+    u.lens.forEach((p,k)=>{
+      if(p.stop){
+        const r=p.stop_clear_radius_mm||0;
+        for(const sig of [-1,1])line(x(p.z_mm),cy+sig*scale*r,x(p.z_mm),cy+sig*scale*.86*H,'var(--ink)',{'stroke-width':2});
+      }
+      if(p.glass_id==null)return;
+      const points=[];
+      for(let t of [p,u.lens[k+1]]){
+        let s=t===p?1:-1,R=t.radius_mm,a=t.envelope_semidiameter_mm;
+        for(let j=-60;j<=60;j++){
+          let v=s*a*j/60,d=(v*v/R)/(1+Math.sqrt(1-(v/R)**2));
+          points.push(x(t.z_mm+d)+','+(cy-scale*v));
+        }
+      }
+      draw('polygon',{points:points.join(' '),fill:colors[i],'fill-opacity':.12+.45*(p.n_d-1.4),stroke:colors[i],'stroke-width':1.25});
+    });
+    line(8,h-15,8+scale*10,h-15,'var(--ink)',{'stroke-width':2});
+    draw('text',{x:15+scale*10,y:h-11},'10 mm');
+  })
+}
+function update(){
+  pair=rows[+el('case').value];designs=pair.scores;
+  txt('scope',tag(pair)+'种子 '+pair.seed+'　·　'+(pair.full?'全额':'缩减')+'预算 '+size(pair.budget)+'　·　'+pair.method+' / '+pair.version+'　·　'+(pair.passed?'资源核验通过':'未通过资源核验'));
+  const [A,B]=designs;
+  for(let k of ['names','values','surfaces','costs','terms'])el(k).replaceChildren();
+  for(let [name,key,goal]of measures){
+    const a=A.metrics[key],b=B.metrics[key],ok=a>0&&Number.isFinite(b)&&goal!==0;
+    let diff=ok?(b/a-1)*100:null;
+    const format=key==='F'?fmt:v=>num(v,key.startsWith('mtf')?4:3);
+    const change=ok?(diff>0?'+':'')+num(diff,2)+'%':'—';
+    add('values',[name,format(a),format(b),change],['','','',ok&&diff!==0?diff*goal>0?'good':'bad':''],['F','max_poly_um'].includes(key));
+  }
+  const status=x=>x.valid?'通过':'未通过或缺测';
+  txt('decision','名义孔径核查　A '+status(A)+'　B '+status(B)+'。'+(pair.win?'同一个冠军的 F 和 41 场最差 RMS 均改善，满足主判据。':'本组未满足双胜判据。')+(pair.strict?'两侧实体光阑均通过，实际光阑 RMS 与加密 RMS 也下降。':''));
+  let j=0;
+  for(let i=0;i<11;i++){
+    const a=A.lens[i],b=B.lens[i];
+    if(a.glass_id!=null)add('names',[++j,a.glass+' · '+a.glass_id,b.glass+' · '+b.glass_id]);
+    const dim=r=>r===null?'平面':num(r,5);
+    add('surfaces',[a.stop?'6 · 光阑':i+1,dim(a.radius_mm),num(a.thickness_mm,5),dim(b.radius_mm),num(b.thickness_mm,5)]);
+  }
+  for(let k in A.terms)add('terms',[termNames[k]||k,fmt(A.terms[k]),fmt(B.terms[k])]);
+  for(let [k,t]of Object.entries(pair.tests)){
+    const cost=v=>Number.isInteger(v)?v.toLocaleString('zh-CN'):num(v,2);
+    add('costs',[tests[k]||k,cost(t[0]),cost(t[1])]);
+  }
+  txt('costnote','共同首代 '+size(pair.shared)+'，两边都计入。联合分支含共同首代实耗 '+pair.count.toLocaleString('zh-CN')+' 次。共享 GPU，时间不能作为独占卡加速比。'+(pair.observation_gap?'该配对的来源运行曾有监控中断，墙钟上限扣除相交的缺失区间。':''));
+  txt('evidence','配对记录 '+pair.label+'　·　SHA-256　'+pair.source);
+  paint();layout();
+}
+el('pick').max=40;el('pick').value=40;el('case').onchange=update;el('quantity').onchange=paint;el('pick').oninput=paint;
+update();
+new ResizeObserver(()=>{paint();layout()}).observe(el('optical-comparison'));
+</script>
+</body>
+</html>
+
