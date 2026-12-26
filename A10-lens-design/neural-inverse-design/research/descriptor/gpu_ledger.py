@@ -39,6 +39,8 @@ def one(path,category):
         max_gpu_C=metric('gpu_C'),peak_board_W=metric('gpu_W'),max_cpu_C=metric('CPU_C'),max_bound_core_C=metric('pinned_C'),
         max_sample_MiB=metric('own_MiB'),min_free_ram_GiB=metric('ram_GiB',min),
         min_free_project_GiB=metric('disk_GiB',min),min_free_log_GiB=metric('data_disk_GiB',min),
+        min_free_system_GiB=min(t.get('system_GiB',t['disk_GiB'])for t in data),
+        separate_samples=sum(t.get('isolated',False) for t in data),
         gpu_samples=len(s),shared_samples=sum(t['other']>0 for t in s),
         median_other_processes=statistics.median(t['other']for t in s) if s else None,
         process_samples=len(busy),median_process_busy_pct=statistics.median(busy) if busy else None,

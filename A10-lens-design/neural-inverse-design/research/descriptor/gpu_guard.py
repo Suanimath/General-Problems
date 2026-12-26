@@ -5,6 +5,20 @@ from common import cpu_temp, save
 from gpu_runtime import nv, nvinit, processes, device_info
 from base_dg import require,ROOT
 
+def storage_source(dest):
+    """Validate the optional separate scratch volume before starting a job."""
+    if 'DG_SOURCE_ROOT' not in os.environ:return None
+    original=Path(os.environ['DG_SOURCE_ROOT']).resolve(strict=True)
+    require((original/'gpu_guard.py').read_bytes()==(ROOT/'gpu_guard.py').read_bytes(),'guard identity')
+    dev=dest.stat().st_dev
+    require(original.stat().st_dev!=dev and ROOT.stat().st_dev==dev and (ROOT/'data').stat().st_dev==dev,
+            'separate writable storage')
+    for k in ('JAX_COMPILATION_CACHE_DIR','CUPY_CACHE_DIR','TMPDIR','CUDA_CACHE_PATH','MPLCONFIGDIR'):
+        require(Path(os.environ[k]).resolve(strict=True).stat().st_dev==dev,'wrong storage for '+k)
+    require(psutil.disk_usage(original).free>=3.25*2**30 and psutil.disk_usage(dest).free>=7*2**30,
+            'startup free space for separate drive')
+    return original
+
 def affinity_temperatures():
     allowed=set()
     for c in os.sched_getaffinity(0):
@@ -46,6 +60,9 @@ def main():
     token=(Path(os.environ.get('GG',str(ROOT)))/'dg_gpu.lock').open('a')
     fcntl.flock(token,fcntl.LOCK_EX|fcntl.LOCK_NB)
     require(not (dest/'usage.json').exists(),'use a new log directory')
+    original=storage_source(dest)
+    stopdirs=[dest,ROOT,ROOT.parent,ROOT.parent/'cooke']
+    if original:stopdirs.extend([original,original.parent,original.parent/'cooke'])
     h=nvinit()
     t0=time.monotonic()
     proc=None
@@ -63,6 +80,7 @@ def main():
         with (dest/'telemetry.jsonl').open('x') as log:
             while True:
                 last=snapshot(h,proc.pid if proc else None,t0,dest)
+                if original:last.update(isolated=True,system_GiB=psutil.disk_usage(original).free/2**30)
                 last["cooling"]=cooling is not None
                 print(json.dumps(last),file=log,flush=True)
                 temp=last['CPU_C'] or 0.
@@ -85,9 +103,11 @@ def main():
                     if proc:
                         cool_start=time.monotonic()
                         os.killpg(proc.pid,signal.SIGSTOP)
-                if last['free_MiB']<4096 or last['ram_GiB']<4 or min(last['disk_GiB'],last['data_disk_GiB'])<5:fail='memory or disk'
+                if last['free_MiB']<4096 or last['ram_GiB']<4:fail='memory'
+                if min(last['disk_GiB'],last['data_disk_GiB'])<(6 if original else 5):fail='experiment storage'
+                if original and last['system_GiB']<2.5:fail='system storage'
                 if high>=10:fail='sustained shared high GPU load'
-                if any((d/'STOP').exists() for d in (dest,ROOT,ROOT.parent,ROOT.parent/'cooke')):fail='STOP'
+                if any((d/'STOP').exists() for d in stopdirs):fail='STOP'
                 if fail:break
                 if cooling is not None and proc is None:
                     time.sleep(2)
