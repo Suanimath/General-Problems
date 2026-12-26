@@ -10,7 +10,7 @@ HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent
 TRANSPORT=ROOT/"transport"
 sys.path.insert(0,str(TRANSPORT))
-from law import DT,NU,AXIS,Model,grid,read
+from law import DT,NU,AXIS,Model,grid,read,load
 from transfer import resize
 
 SIZES=(64,128)
@@ -99,7 +99,7 @@ class Memory(Model):
 
     def __post_init__(self):
         super().__post_init__()
-        if (self.method not in ("joint","visible","flux") or self.mapping!="clock"
+        if (self.method not in ("joint","visible","flux","jh") or self.mapping!="clock"
              or self.scheme!="wide4" or self.subset not in SUBSETS or self.every!=1
              or self.folded):
             raise ValueError("unexpected memory law")
@@ -111,7 +111,7 @@ class Memory(Model):
 
 
 def layers(src,n,p,folder=FIT):
-    if p.method=="visible":
+    if p.method in ("visible","jh"):
         return np.vstack((np.ones(n//2+1),np.zeros((3,n//2+1))))
     records=[v for v in read(folder/"layers.csv") if v["source"]==src and int(v["n"])==n and
              v["subset"]==p.subset and v["method"]==p.method]
@@ -134,6 +134,10 @@ def table(src,n,p,folder=FIT):
     g,d,center,slope=layers(src,n,p,folder)[:,a]
     if p.angular:
         d=d+slope*(a*a*iq-center)
+    if p.method=="jh":
+        # Same fixed splitting as the prior JH control, now also applied on Q.
+        r=load(src,n)
+        d=(2./p.A)**1.5*r.jh_lambda*q*(q-r.jh_gamma)
     d=np.maximum(-.05,p.rate*d)
     clock=(1.+(q*(h/p.cap)**2)**8)**(-1./16.) if p.cap else np.ones_like(q)
     gain=g*clock
@@ -149,7 +153,8 @@ def table(src,n,p,folder=FIT):
     # The forcing shell is visible and has |k|=4. Therefore its energy norm
     # is exactly 1/4 of its enstrophy norm, including the diagonal weight.
     weight=1./gain
-    slow=decay[z.valid].min()
+    bound=clock*(.1+NU[src]*q) if p.method=="jh" else decay
+    slow=bound[z.valid].min()
     fade=np.exp(-slow*h)
     load=-np.sqrt(np.sum(weight*force**2*mult))*np.expm1(-slow*h)/slow
     E=np.exp(-h*decay)

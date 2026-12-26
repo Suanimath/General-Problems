@@ -90,7 +90,11 @@ class Halo(unittest.TestCase):
                         self.assertGreater(abs(q[z.hidden].sum()),1.e-12*np.sum(abs(q)))
 
     def test_equivalence_without_latent(self):
-        p=Memory("visible",128,.145,subset="bare")
+        for model in (Memory("visible",128,.145,subset="bare"),
+                      Memory("jh",128,.145,subset="bare",A=1.63)):
+            self.compare_physical(model)
+
+    def compare_physical(self,p):
         for n,src in ((64,"kf"),(128,"case1")):
             x=fixture(n,67)
             y,r=physical(src,x,p,17)

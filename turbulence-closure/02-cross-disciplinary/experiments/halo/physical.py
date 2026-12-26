@@ -1,7 +1,7 @@
 """Direct reference in an unpacked (N+2) half-spectrum with a 3N product grid."""
 import numpy as np
 from lattice import Memory,AXIS,NU,DT,grid,mask,pack,layers,resize,FIT
-from law import MULTISTEP
+from law import MULTISTEP,load
 from transfer import jacobian
 
 
@@ -25,6 +25,9 @@ def physical(src,x,p,steps,folder=FIT):
     g,extra,center,slope=layers(src,n,p,folder)[:,np.minimum(a,k)]
     if p.angular:
         extra+=slope*(a**2*iq-center)
+    if p.method=="jh":
+        stats=load(src,n)
+        extra=(2./p.A)**1.5*stats.jh_lambda*q*(q-stats.jh_gamma)
     extra=np.maximum(p.rate*extra,-.05)
     h=DT[src]/p.k
     clock=(1.+(q*(h/p.cap)**2)**8)**(-1./16.) if p.cap else np.ones_like(q)
@@ -36,7 +39,8 @@ def physical(src,x,p,steps,folder=FIT):
     else:
         v[0,4]=-2.
     v*=clock
-    lam=damp[support].min()
+    bound=clock*(.1+NU[src]*q) if p.method=="jh" else damp
+    lam=bound[support].min()
     fade=np.exp(-h*lam)
     force=-np.sqrt((v*v*mult/gamma).sum())*np.expm1(-h*lam)/lam
     G=np.exp(-(np.pi*2/n)**2*q/6.)
@@ -50,7 +54,13 @@ def physical(src,x,p,steps,folder=FIT):
         return np.sqrt([(a*iq).sum(),a.sum()])
 
     def f(y):
-        return gamma*rhs(y,n,p)
+        v=gamma*rhs(y,n,p)
+        if p.method=="jh":
+            w=mult*abs(y)**2
+            rho=.95*(q*w).sum()/w.sum() if w.sum() else 0.
+            h0=(2./p.A)**1.5*np.sqrt((q*q*w).sum())/(k**6*(1.-.95/np.log(k)))
+            v+=clock*(extra+h0*q*(rho-q))*y
+        return v
 
     out=[y.copy()]
     history=[]

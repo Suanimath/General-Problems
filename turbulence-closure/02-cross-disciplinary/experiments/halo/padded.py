@@ -32,7 +32,7 @@ def emit(n):
 @lru_cache(2)
 def kernels(n):
     mod=cp.RawModule(code=emit(n),options=("-std=c++17",))
-    names="begin_state products clock_begin clock_step clock_finish"
+    names="begin_state products clock_begin clock_step clock_finish tuned_jh"
     return {("contract" if k=="products" else k):mod.get_function(k) for k in names.split()}
 
 
