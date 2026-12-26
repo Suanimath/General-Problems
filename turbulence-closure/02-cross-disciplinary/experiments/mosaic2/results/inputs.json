@@ -1,0 +1,357 @@
+{
+  "code": {
+    "../mosaic/REGISTER.md": "f88c35b5b1cccbd8b4be5a58dff9cb16b1fe774a8d5096d1e6b50df83f47b9a5",
+    "../mosaic/advance.cu": "5eaf592d31f88541a995303816c71f2e237471b7a968b1f59de6dadf9d619050",
+    "../mosaic/engine.py": "ca17dae192dfb9e02f18055f799b4435be6e66d33aabe6428dd79d5fbafad9ec",
+    "../mosaic/evaluate.py": "f1e9d4dc0782dd07fde9b3807959f1dfdcd01155ccb6bab54583da7aeea32828",
+    "../mosaic/forecast.py": "03d8ba3d800351ef485b07b3969f104cc3e7baccc9fa6834e0aa2ae1366b919b",
+    "../mosaic/inputs.py": "92e6762fa8f121e7e438e7cd2d41d5e8a2687b375d2834966f946cbf25221daa",
+    "../mosaic/ledger.py": "efe62ffa1f2e126b2a2d9169b1b31bec4be03fea9b5b9107489415d900f5eb52",
+    "../mosaic/method.py": "019a23da6d9e4c63d04614a1488793334894918dc45204816d6eb6906f14ac5a",
+    "../mosaic/spec.py": "8a30d63be13a91644e7bfa6be8fea5f3afc5d7d13eba9b0edd2d5f9103133d1c",
+    "../mosaic/vendor_check/__init__.py": "8360d2e339a2b9924ff3883876bf18ac0bdc47424fbba3b003d9abcff5f5471b",
+    "../mosaic/vendor_check/_pinned.py": "dedea0c05c990ac7b98b339a5d3e0509501852acefc42b4e6f5565e1a2b5c242",
+    "../mosaic/vendor_check/adapter.py": "1497eca56605639bcfc5999aba448b36411443432c7736e4fca246f5a7cc2069",
+    "REGISTER.md": "edd8db3e1bbb83a157093f328672f7a43a7032df0115f914d1268be5edc39449",
+    "alternating/certificate.json": "c3bba83e4ff736397ed335bb8e7f4fa8edc7e43e8dc794843d8fcd337421a4f6",
+    "alternating/exact.py": "217bc196b86b41619cc5ac65dd04cdb294022f4715d5c85619ed0d45769e00d3",
+    "departure.py": "d14efccd840fa2d8bbef6dd1f41413c37fdb03c1bad9121f56ae2970eea76283",
+    "diagonal.cu": "fd30d9ffa875dcf72ee1343dfbb9188d80728befe4e4a0e3229684f3ab3971bd",
+    "dual.cu": "7aa8e3859a41684b210ee2dbcfc0a5d7682baacfb8947b0e5a19534389d86cf8",
+    "dual.py": "035a94ccf721ad6e492d4a69c792a52db2efa7a01c76b20a5a34e23c67783ea0",
+    "engine.py": "23f29e8b26e3c9e05a193b95bdccc4b07c2b0730e82b19fa9ee1573d699da5bf",
+    "pair.py": "f0c50ed611434d14f0e1252fabd541562b115f47f40ad5548395a80d7d5b2c11",
+    "run.py": "8b823d6db7586587878dbdee6c73888b75ed828d1a97733baebfee9a4622e3fb",
+    "spec.py": "666941f04968bdc45e40ea5e73b3750e0675e662ec6c522c214c4845eef95927",
+    "synthetic.json": "c9df4cf536cf47b912bee6c48391861c6c6d949c4b5ce3e12192371c174ef2c7",
+    "twostage/coefficients.py": "a0c44e020641987ac0bb5d8bd0e1ed34a6dfcf63d1c22826ab8a4e02a435efdb",
+    "verify.py": "4bc9a9b0a997c8a0d9429d3efc54af3dc4acca65fd06442abb9a1f1955aa5638"
+  },
+  "config": {
+    "approaches": [
+      {
+        "cap": 0.24,
+        "compensation": true,
+        "factor": 5,
+        "label": "compact",
+        "loss": 1.0,
+        "stepper": "if4"
+      },
+      {
+        "cap": 0.0,
+        "compensation": true,
+        "factor": 5,
+        "label": "rk4",
+        "loss": 0.0,
+        "stepper": "rk4"
+      },
+      {
+        "cap": 0.0,
+        "compensation": true,
+        "factor": 4,
+        "label": "etd2",
+        "loss": 0.0,
+        "stepper": "etd2"
+      },
+      {
+        "cap": 0.0,
+        "compensation": true,
+        "factor": 5,
+        "label": "etd2_wide",
+        "loss": 0.0,
+        "stepper": "etd2"
+      },
+      {
+        "cap": 0.0,
+        "halves": 2,
+        "label": "diagonal",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "interlace",
+        "scheme": "cancel",
+        "side": 15,
+        "width": 1.0
+      },
+      {
+        "cap": 0.135,
+        "halves": 2,
+        "label": "limit",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "interlace",
+        "scheme": "cancel",
+        "side": 15,
+        "width": 1.0
+      },
+      {
+        "cap": 0.0,
+        "halves": 2,
+        "label": "narrow",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "interlace",
+        "scheme": "cancel",
+        "side": 15,
+        "width": 0.9
+      },
+      {
+        "cap": 0.0,
+        "halves": 2,
+        "label": "outer",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "interlace",
+        "scheme": "cancel",
+        "side": 16,
+        "width": 1.0
+      },
+      {
+        "cap": 0.0,
+        "halves": 2,
+        "label": "smaller",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "interlace",
+        "scheme": "cancel",
+        "side": 14,
+        "width": 1.0
+      },
+      {
+        "cap": 0.0,
+        "halves": 2,
+        "label": "tail",
+        "loss": 2.0,
+        "mapping": "clock",
+        "rule": "interlace",
+        "scheme": "cancel",
+        "side": 15,
+        "width": 1.0
+      },
+      {
+        "cap": 0.0,
+        "halves": 2,
+        "label": "biased",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "biased",
+        "scheme": "cancel",
+        "side": 15,
+        "width": 1.0
+      },
+      {
+        "cap": 0.135,
+        "halves": 2,
+        "label": "symmetric",
+        "loss": 0.0,
+        "mapping": "symmetric",
+        "rule": "interlace",
+        "scheme": "cancel",
+        "side": 15,
+        "width": 1.0
+      },
+      {
+        "cap": 0.0,
+        "halves": 2,
+        "label": "precise",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "exact",
+        "scheme": "cancel",
+        "side": 15,
+        "width": 1.0
+      },
+      {
+        "cap": 0.0,
+        "halves": 2,
+        "label": "wide",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "interlace",
+        "scheme": "wide",
+        "side": 15,
+        "width": 1.0
+      },
+      {
+        "cap": 0.14,
+        "halves": 1,
+        "label": "wide_grid",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "grid",
+        "scheme": "wide",
+        "side": 20,
+        "width": 1.0
+      },
+      {
+        "cap": 0.14,
+        "halves": 1,
+        "label": "old_grid",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "grid",
+        "scheme": "old",
+        "side": 20,
+        "width": 1.0
+      },
+      {
+        "cap": 0.0,
+        "halves": 2,
+        "label": "grid",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "grid",
+        "scheme": "cancel",
+        "side": 15,
+        "width": 1.0
+      },
+      {
+        "cap": 0.0,
+        "halves": 1,
+        "label": "duo_advance",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "interlace",
+        "scheme": "advance",
+        "side": 15,
+        "width": 1.0
+      },
+      {
+        "cap": 0.0,
+        "halves": 1,
+        "label": "duo_timed",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "interlace",
+        "scheme": "timed",
+        "side": 15,
+        "width": 1.0
+      },
+      {
+        "cap": 0.0,
+        "halves": 1,
+        "label": "duo_center",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "interlace",
+        "scheme": "center",
+        "side": 15,
+        "width": 1.0
+      },
+      {
+        "cap": 0.0,
+        "halves": 1,
+        "label": "duo_grid",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "grid",
+        "scheme": "advance",
+        "side": 20,
+        "width": 1.0
+      },
+      {
+        "cap": 0.0,
+        "halves": 1,
+        "label": "duo_exact",
+        "loss": 0.0,
+        "mapping": "clock",
+        "rule": "exact",
+        "scheme": "advance",
+        "side": 15,
+        "width": 1.0
+      }
+    ],
+    "grids": [
+      32,
+      64,
+      128,
+      256
+    ],
+    "ordering": 202612262,
+    "primary": "diagonal",
+    "reference": "73f5bf71dfa511cc3f7daf75c71c73c91a0a5e1447b26b231063f396e265c5ee",
+    "repeats": 7,
+    "score": 64,
+    "seeds": [
+      5,
+      6,
+      7
+    ],
+    "standard": [
+      "exponax",
+      "jax-cfd"
+    ],
+    "times": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "ids": {
+    "5": {
+      "grids": {
+        "128": {
+          "array": "332152e6f836b733164b625fb708dcb9449b92c0c13e3473b29359ebf3fd3308",
+          "file": "5a09efb4abe1d833b891afa042d93674cbbee56f350d09c37a644c4517025d9f"
+        },
+        "256": {
+          "array": "544ba01847d6552673f3f68ba095f330a446c88ed90f1fdad6658adc335a23ce",
+          "file": "55f89267b09253c510286fc1604c3fa704cc4125cb050c059f71837b7e2d4678"
+        },
+        "32": {
+          "array": "487e28c92f2347f90687f48e58f9f0b41577102836d7f034e2cf0a63349df777",
+          "file": "66dc9e36a3ea2104c5ef18cbca9040f18d31c809c354048b93a21c5cb6b44e34"
+        },
+        "64": {
+          "array": "dd748fef2b4dcfa26151808bafd9ab3cdb36c14a620c7022e3d83615002c9e9e",
+          "file": "20cdc5a6480f67e1409c1856b233cc9358fcce5f66cd879052fd609e3bd16479"
+        }
+      },
+      "raw": "332152e6f836b733164b625fb708dcb9449b92c0c13e3473b29359ebf3fd3308"
+    },
+    "6": {
+      "grids": {
+        "128": {
+          "array": "504de74c25a05d8dea20237c3b70b2f007e8c7b6f409fe3942f6fce5b542c646",
+          "file": "9b3ee96f6d8394a9cbb340146dd8b71ab07034b9dff0e051e3326e5930064a1e"
+        },
+        "256": {
+          "array": "7d91a18cf70e094a3cbdef1875f11b2fe00034705d0c60cac42a183f744346c6",
+          "file": "787bce69062e97600b1accd9ea586a86e4e494a03567145b040fa831144d4c16"
+        },
+        "32": {
+          "array": "39a5f310e83b76f256f4bf7ec09172996b7922ecca5e0615978c586cfa3bdb7c",
+          "file": "2067c1d8ed9f31f563a10a4d76b0d924d7fa6edecb4e313de6feea7f1a631036"
+        },
+        "64": {
+          "array": "6c2b1a4b54e597b8ddbd24de4fdc67b35e8aa35d0f47f4640e17257b60eda8dc",
+          "file": "a67459f2d888cff856f87923bf1b061f9d99ea8332aeecf761ad63c574969e73"
+        }
+      },
+      "raw": "504de74c25a05d8dea20237c3b70b2f007e8c7b6f409fe3942f6fce5b542c646"
+    },
+    "7": {
+      "grids": {
+        "128": {
+          "array": "765b21def183a133dbafe5a058e3c9b0a0196d8cc006aa17192cc64f0b57c3c9",
+          "file": "4271b520b946df5093572ab152b87c5cb01ff1e0954714eb8e5d69ffd822f5fa"
+        },
+        "256": {
+          "array": "9a453b14f93f78e5e86bb1719dbf9d5ec325a862465b829a2608b105557c4f28",
+          "file": "3f32fc12e87b8e3e2936b2b993afeb80e4214115b9891a1fcdf5c45c9d2563b4"
+        },
+        "32": {
+          "array": "5f5212c75cbc0a8ef1a279eab4ae6617948dc203fcc6fe7ebd459dae20d23766",
+          "file": "e7d7b4c0e94588b48831fb34538c77c8c1bacc0585f87b395770c34f49ea9309"
+        },
+        "64": {
+          "array": "219bf7e03d8cf444625322c64332903ad30a4d8763791b2c0c09fd37144411e7",
+          "file": "3dde81fc3178868073b2c3851b5b14394e6dc04ccdadcae7f88c1e17e5cd40bc"
+        }
+      },
+      "raw": "765b21def183a133dbafe5a058e3c9b0a0196d8cc006aa17192cc64f0b57c3c9"
+    }
+  },
+  "jax": "0.12.1",
+  "numpy": "2.5.5"
+}
