@@ -23,7 +23,7 @@ compile_shared climate/climate.cpp "$CLIMATE_LIB"
 for group in phase two_wave audit_dns public_dns rollout refine long_run symmetry \
              fused harmonic multirate kf256 climate climate/independent high_re sweep edge \
              sweep/independent mosaic mosaic2 mosaic3 transport transport/ring_fit reliability \
-             reserve match deviator \
+             reserve match deviator alternating \
              reference50 reference50/rk reference50/rk/extra17
 do
     printf '\n%s\n' "$group"
@@ -36,6 +36,10 @@ python -B -m reserve.source.selftest > "$host/member.json"
 python -B reserve/independent/test_reserve.py -q
 python -B match/independent/test_match.py -q
 python -B temporal/selftest.py -q
+for name in identities lattice checker
+do
+    python -B "alternating/precedents/$name.py" > "$host/tiles-$name.json"
+done
 python -B deviator/independent/selftest.py
 for name in coefficients certificate starter start_certificate verify
 do

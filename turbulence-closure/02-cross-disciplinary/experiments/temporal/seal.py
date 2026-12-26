@@ -12,8 +12,10 @@ HERE = Path(__file__).resolve().parent
 PLAN = "bd6c7601243593c504c233343e0c45b775153c6e64ddb593c96c03f3a859e567"
 H = 570*np.pi/(256*7)
 TEST = "2461fa5a2ea817c0332f53c17bdb43edeb173602b81a6c5e21418e3967da6441"
+EXTRA = ("deviator/reserve", "alternating/reserve")
+ADDENDUM = "b3209a3941db93f38972e4cf266be2ab5781d7cdec7ca71ae4eb3530f986311f"
 GROUPS = ("transport/extended", "transport/whole", "reserve/reserve",
-          "match/stationary", "match/reserve", "match/stationary64", "match/reserve64")
+          "match/stationary", "match/reserve", "match/stationary64", "match/reserve64", *EXTRA)
 
 
 def check(ok, msg):
@@ -134,7 +136,8 @@ def inspect(c, audit=None):
           "statistics not locked")
     reg = c.root/c.stage/"locked"/(c.name+".json")
     cfg, header = read(reg), read(dst/"run.json")
-    primary = {"transport": "strip", "reserve": "lean", "match": "micro"}[c.stage]
+    primary = {"transport": "strip", "reserve": "lean", "match": "micro",
+               "deviator": "vector", "alternating": "color"}[c.stage]
     check(header["config"] == cfg and cfg["group"] == c.group and cfg["primary"] == primary
           and digest(reg) in header["code"].values() and abs(header["step_duration"]-H) < 1e-14
           and [v["trajectory"] for v in header["ids"]] == c.ids, "window or registry mismatch")
@@ -171,7 +174,10 @@ def inspect(c, audit=None):
         audit_check(c, audit, files, primary, digest(reg))
         proof = {"file": os.path.relpath(audit.resolve(), c.root), "sha256": digest(audit)}
     receipt = dict(group=c.key, registration=digest(reg), plan=PLAN, files=files, audit=proof)
-    if c.key == "reserve/reserve":
+    if c.key in EXTRA:
+        check(digest(HERE/"ADDENDUM.md") == ADDENDUM, "supplement change")
+        receipt["supplement"] = ADDENDUM
+    if c.name == "reserve" and not c.match:
         peer = Case("match/reserve", c.root)
         other = locked(peer)
         check(all(header[k] == other["header"][k] for k in ("source", "input", "ids"))

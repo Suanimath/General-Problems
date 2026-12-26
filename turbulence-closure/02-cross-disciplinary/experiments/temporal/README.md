@@ -1,6 +1,6 @@
 # 时序检验的复算入口
 
-[登记方案](PLAN.md)先于代码和真实数据核验。这里只开发了纯 NumPy 的 CPU 检验。没有运行实际组别。四项[合成测试](selftest.py)覆盖变幅、相移、偶数档中点、解析 Fourier 模、失败轨道、被改动的预测与评分锁，以及两组共用预留参考的先后顺序。
+[登记方案](PLAN.md)先于代码和真实数据核验。[补充方案](ADDENDUM.md)在打开成绩前增加了 `deviator` 和 `alternating` 的预留组。本程序只在 CPU 上分析既有轨道。四项[合成测试](selftest.py)覆盖变幅、相移、偶数档中点、解析 Fourier 模、失败轨道、被改动的预测与评分锁，以及四组共用预留参考的先后顺序。
 
 在本目录运行。外部数据只在明确授权、对应窗口完成预测和评分后使用。`seal` 只核对登记与评分记录，不解开预测或逐档参考。`run` 先复核锁，才读取对应组的缓存。`replay` 只用本目录的小型结果复算表格。
 
@@ -21,7 +21,7 @@ temporal_cpu analyze.py replay "$key"
 
 - `transport/extended` 使用缓存下的 `observed/`。`transport/whole` 在校验原文件和每轨 SHA 后，从 `$work/kf/v_vort_test.npy` 分块独立重算。没有联网步骤。
 - `match/stationary`、`match/reserve` 及已执行的 `match/stationary64`、`match/reserve64` 只取本组 `reference_inputs.npz` 的 `shells` 和 `moments`。文件按整体校验，不解开初始场、首档场或 LI 原始输出。
-- `reserve/reserve` 须先封存 `match/reserve` 的评分锁，再封存本组。上述 `run` 须追加 `--match-cache "$match_reserve_cache"`，值为包含 `reference_inputs.npz` 的那个目录。两组必须有相同初值与逐轨参考散列，复用参考还须通过本组三段官方均值核对。
+- `reserve/reserve`、`deviator/reserve`、`alternating/reserve` 须先封存 `match/reserve` 的评分锁，再封存本组。上述 `run` 须追加 `--match-cache "$match_reserve_cache"`，值为包含 `reference_inputs.npz` 的那个目录。两组必须有相同初值与逐轨参考散列，复用参考还须通过本组三段官方均值核对。
 
 每组的 `results/<key>/summary/` 包含以下结果。
 

@@ -27,7 +27,8 @@ def fixture(c):
     dst = c.folder
     cache = c.root/"scratch"/c.key
     cache.mkdir(parents=True)
-    primary = {"reserve": "lean", "transport": "strip", "match": "micro"}[c.stage]
+    primary = {"reserve": "lean", "transport": "strip", "match": "micro",
+               "deviator": "vector", "alternating": "color"}[c.stage]
     base = "li" if c.match else "jh"
     jobs = [primary, base]
     cfg = dict(group=c.group, primary=primary, jobs=[dict(tag=m) for m in jobs])
@@ -175,6 +176,12 @@ class TemporalTests(unittest.TestCase):
                 run(b, root, right)
             run(b, root, right, left)
             replay(b)
+            for key in ("deviator/reserve", "alternating/reserve"):
+                study = Case(key, root)
+                samples = fixture(study)
+                seal(study)
+                run(study, root, samples, left)
+                replay(study)
             run(a, root, left)
             replay(a)
             with np.load(a.output/"summary"/"tracks.npz", allow_pickle=False) as d:
