@@ -38,7 +38,8 @@ def obtain(directory, case, split):
     tail_start = n - 65536
     index = fetch(case, tail_start, n - 1, directory)
     with zipfile.ZipFile(io.BytesIO(index)) as z:
-        item = z.getinfo(f"Case{case}/DNS/{split}.mat")
+        prefix = f"Case{case}/" if case == 4 else f"Case{case}/DNS/"
+        item = z.getinfo(prefix + split + ".mat")
     name = directory / f"Case{case}-{split}.mat"
     if name.exists():
         with name.open("rb") as f:
