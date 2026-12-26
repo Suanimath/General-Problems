@@ -40,15 +40,18 @@ def lens_of(prop):
     return dict(z=z,ids=g,value=prop['F'])
 
 class Continuation:
-    def __init__(self,src,out,method,cap=None):
+    def __init__(self,src,out,method,cap=None,*,accel=None,total=25000000):
         self.out=out
-        self.first,self.caps=inputs(src)
+        self.first,self.caps=inputs(src,total)
         self.method=method
         self.fixed=method=='fixed'
-        self.guard=Guard(out)
+        self.guard=Guard(out) if accel is None else None
         self.M=M=Meter(self.caps,self.guard)
         self.G=min(M.soft,cap)if cap is not None else M.soft
-        self.L=Search(M,shop=TARGET)
+        if accel is None:self.L=Search(M,shop=TARGET)
+        else:
+            from gpu_bundle import DeviceSearch
+            self.L=DeviceSearch(accel,M,shop=TARGET)
         self.milestones=[];self.traces=[];self.seen=set()
         self.anchors=[];self.pool=[];self.selected=[]
         self.seed=self.first['seed']

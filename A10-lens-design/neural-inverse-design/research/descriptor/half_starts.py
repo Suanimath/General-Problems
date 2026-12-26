@@ -114,6 +114,20 @@ def spaced(entries,retain,radius,quota=None):
             if len(sel)==retain:return [rows[i]for i in sel]
     return [rows[i]for i in sel]
 
+def evaluated(packet,z,indices,size=256):
+    """Preserve scalar task order and exceptions for a packet-capable GPU."""
+    if not hasattr(packet,'work_many'):
+        for i in indices:
+            try:r,h,_,_=packet.work(z[i])
+            except ArithmeticError:continue
+            yield i,r,h
+        return
+    for i in range(0,len(indices),size):
+        ix=indices[i:i+size]
+        bad,y,h,_,_=packet.work_many(np.asarray(z)[ix])
+        for j,t in enumerate(ix):
+            if not bad[j]:yield t,y[j],h[j]
+
 def bank(L,first,fixed=False,keep=36,exponent=14,take=1536,stream=0):
     M=L.meter
     M.algebra('first_order',2**exponent)
@@ -127,9 +141,7 @@ def bank(L,first,fixed=False,keep=36,exponent=14,take=1536,stream=0):
         order=np.r_[order[:head],order[np.linspace(head,len(z)-1,take-head,dtype=int)]]
     bundle=L.packet('4a',5,0,1.)
     groups=Counter();pool=[]
-    for i in order:
-        try:r,h,_,_=bundle.work(z[i])
-        except ArithmeticError:continue
+    for i,r,h in evaluated(bundle,z,order):
         v=float(r[:,0]@r[:,0]+(.065*min(0.,min(h)))**2)
         if not np.isfinite(v):continue
         src='matrix%d'%kind[i]

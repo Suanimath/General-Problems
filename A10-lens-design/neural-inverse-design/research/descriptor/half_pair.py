@@ -131,10 +131,7 @@ class Plane:
                  (np.min(tr[:,5:9],axis=1)>.06)&(np.max(tr[:,[5,7,8]],axis=1)<22.))
         if not right:allowed&=tr[:,0]>.01
         j=hm.join(self.a,tr,self.z[18]) if right else hm.join(tr,self.b,self.z[18])
-        for k in np.flatnonzero(allowed):
-            try:
-                y,h,_,_=self.packet.work(j[k])
-            except ArithmeticError:continue
+        for k,y,h in evaluated(self.packet,j,np.flatnonzero(allowed)):
             if not np.isfinite(y).all() or not np.isfinite(h).all():continue
             R.append(y[:,0]-.5*self.r)
             S.append(self.extended(h,j[k])-.5*self.h)
@@ -173,7 +170,7 @@ class Plane:
                 A,B,u,v=pairing.profile(a.residual,b.residual,self.J,self.mu,
                                      y,self.C,a.slack,b.slack)
                 u=u-(y@self.slack/self.rho)**2
-            low,I,J,record=pairing.nearest(A,B,limit,u+pa,v+pb)
+            low,I,J,record=getattr(self.L,'nearest',pairing.nearest)(A,B,limit,u+pa,v+pb)
         else:raise ValueError(rule)
         rows=[];fail=0;hit=0
         for k,(i,j,d) in enumerate(zip(I,J,low)):
@@ -234,10 +231,44 @@ def exchange(L,z,*,how='joint',transport='left',count=200,width=10,style=0,keep=
     a,b=side(False),side(True)
     if mode=='single':k=len(a.ids)*len(b.ids)
     rows,info=P.solve_pairs(a,b,keep,k,rule,seen=seen,single=(mode=='single'))
-    corrected=[]
-    for row in rows:
-        x=P.correct(row,passes)
-        if x is not None:corrected.append(x)
+    if hasattr(P.packet,'work_many'):
+        corrected=correction_packets(P,rows,passes)
+    else:
+        corrected=[]
+        for row in rows:
+            x=P.correct(row,passes)
+            if x is not None:corrected.append(x)
     info.update(corrected=len(corrected),nqp=P.nqp,power=power,length=length,anchor=P.origin['value'])
     return sorted(corrected,key=lambda r:r['value']),info
+
+
+def correction_packets(P,rows,n):
+    """Only within a pass, all chord updates are independent optical calls."""
+    if not rows:return []
+    z=[v['z'] for v in rows]
+    steps=[v['step'] for v in rows]
+    best=[None]*len(rows)
+    for it in range(n+1):
+        todo=[];ordinals=[]
+        for i in range(len(rows)):
+            try:t=z[i] if it==0 else P.adjust(z[i],steps[i])
+            except (ArithmeticError,ValueError,np.linalg.LinAlgError):continue
+            todo.append(t)
+            ordinals.append(i)
+        for j,y,h in evaluated(P.packet,todo,np.arange(len(todo))):
+            i=ordinals[j]
+            row=rows[i];t=todo[j]
+            try:
+                y=y[:,0];h=P.extended(h,t)
+                violation=max(0.,-float(np.min(h)))
+                loss=y@y+(P.rho*violation)**2
+                if not np.isfinite(loss):continue
+                if best[i] is None or loss<best[i]['value']:
+                    best[i]=dict(z=t,ids=row['ids'],value=loss,depth=it,
+                                  initial=loss if best[i] is None else best[i]['initial'],
+                                  model=row['score'],rank=row['rank'],error=violation)
+                if it>0 and it<n:
+                    z[i]=t;steps[i]=P.step(y,h)['step']
+            except (ArithmeticError,ValueError,np.linalg.LinAlgError):pass
+    return [b for b in best if b is not None]
 

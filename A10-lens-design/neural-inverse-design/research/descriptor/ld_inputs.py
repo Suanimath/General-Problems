@@ -12,9 +12,10 @@ def make_catalog():
     table={k:t[k]for k in ('indices','names')}
     if f.exists():require(table==read(f),'changed catalogue')
     else:save(f,table)
-def watch(source,output):
+def watch(source,output,gpu=False):
     os.environ['DG_CATALOG_ONLY']='1'
     allowed={str(source/'first.json'),str(source/'limits.json'),str(DATA/'LD01m/catalog.json')}
+    if gpu:allowed.add(str(source/'gpu_origin.json'))
     for k in (4,5,7):allowed.add(str(DATA/f'DG08/order_{k}.json'))
     access=Counter()
     parent=str(DATA)+os.sep

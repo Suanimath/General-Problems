@@ -20,7 +20,7 @@ class Exhausted(RuntimeError):
 def digest(x):
     return hashlib.sha256(json.dumps(x,sort_keys=True,allow_nan=False,separators=(',',':')).encode()).hexdigest()
 
-def inputs(directory):
+def inputs(directory,total=25000000):
     src=Path(directory)
     first=read(src/'first.json')
     caps=read(src/'limits.json')
@@ -29,7 +29,7 @@ def inputs(directory):
     require(first['upstream']==UPSTREAM and first['scenario']=='DG99.5','specification')
     require(len(first['first'])==25 and [v['index']for v in first['first']]==list(range(1,26)),'prefix')
     require(all(set(v)=={'index','before','after','descriptor'}for v in first['first']),'prefix contents')
-    require(first['budget']['calls']+caps['calls']==25000000 and digest(first)==caps['first_sha256'],'input integrity')
+    require(first['budget']['calls']+caps['calls']==total and digest(first)==caps['first_sha256'],'input integrity')
     require(caps['gradients']>=0 and min(caps['cpu_cap'],caps['wall_cap'])>0,'caps')
     return first,caps
 
