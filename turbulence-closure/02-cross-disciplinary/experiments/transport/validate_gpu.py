@@ -19,7 +19,8 @@ def problems(src,n,k):
             for s in MULTISTEP:
                 yield Model(m,k,scheme=s,guard=False,cap=.12,
                         rate=.75 if m in ("flux","joint","line","ring") else 1.,
-                        A=1.35 if m=="jh" else 2.,every=4 if m in RINGS else 1)
+                        A=1.35 if m=="jh" else 2.,every=4 if m in RINGS else 1,
+                        angular=m in ("joint",*RINGS) and s=="wide4")
             if m not in RINGS:
                 yield Model(m,k,scheme="wide4",mapping="symmetric")
             if m in ("joint","jh","ring","line"):

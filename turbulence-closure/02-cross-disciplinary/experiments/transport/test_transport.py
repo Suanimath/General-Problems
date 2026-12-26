@@ -1,7 +1,6 @@
 """No field data needed. Uses fitted scalars under fit/ and ring_fit/."""
 import numpy as np
 import pytest
-from scipy import fft
 from law import DT,NU,SOURCES,SIZES,METHODS,MULTISTEP,Model,split,scalar,grid
 from profile_fit import coefficients,check
 from direct import fixture,diagnostic
@@ -81,6 +80,10 @@ def test_parameters(src,n):
         assert np.min(b.decay)>0
         assert np.all(b.decay>=b.clock*.05)
         assert np.count_nonzero(b.force)==1+int(src=="kf")
+        if m in ("line","ring","joint"):
+            gain,extra=split(src,n,Model(m,120,angular=True))
+            assert np.min(extra)>=-.05 and np.max(abs(extra-d))>.01
+            np.testing.assert_array_equal(g,gain)
         if m=="jh":
             power=abs(fixture(n,8)/grid(n)[-1])**2*(1+(grid(n)[0]>0))
             K=n//2
@@ -144,3 +147,21 @@ def test_time_order(scheme):
     a,b,c,d=(run(k) for k in (32,64,128,256))
     e=np.array([np.linalg.norm(r-d) for r in (a,b,c)])
     assert np.min(e[:-1]/e[1:])>11.
+
+def test_angular_two_budgets():
+    from angular import fit,evaluate
+    rng=np.random.default_rng(173)
+    k=16
+    i,j=np.indices((k,k))
+    iq=1./np.maximum(1,i*i+j*j)
+    mask=(j<=i)&(i>0)
+    w=rng.uniform(1.,2.,(50,k,k))*mask
+    v=rng.normal(size=w.shape)*mask
+    m=-.25*v-(.4+.05*i*i*iq)*w
+    a=np.stack((w*w,w*w,-w*m,-w*m*iq,m*m,v*v,m*v,v*w,w*w)).mean(axis=1)
+    par=fit(a)
+    orig=evaluate(a,par,False)
+    new=evaluate(a,par,True)
+    assert orig["max_layer_E"]>1.e-5
+    assert new["max_layer_E"]<2.e-14 and new["changed"]==0
+    assert new["max_layer_Z"]<2.e-14 and new["error2"]<orig["error2"]

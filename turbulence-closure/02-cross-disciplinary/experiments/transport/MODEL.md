@@ -70,3 +70,30 @@ $$
 时间推进采用[积分因子四步法](../mosaic/DERIVATION.md)及扩大的虚轴版本。若候选状态 $Y$ 被改为 $rY$，则当前步非线性增量加上 $(r-1)Y$。为和原公式对投影后状态的下一次求值相符，三个转置历史分别加上 $C_j(r-1)Y$。变步长时保留当前场、失败标志和累计计数，重新用三步 Lawson RK4 起步。带重建时允许每 2 或 4 步更新一次 $z$，中间保持同一对齐坐标并换入当前 $W$。采用冻结外带、触发控制器或失去足够光滑性时，不作整体四阶主张。
 
 无重建且无 Jansen–Held 的主式只需四个实逆变换和一个正变换，系数表放在已有求积和推进核中。每连续段 $l$ 步计 $l+9$ 次新非线性项。单层和整方环每次刷新另做 4 次实变换。启动块为 12 次起步刷新加 1 次正常刷新，之后每 $p$ 步刷新一次，所以 $l$ 为 4 的正整数倍时共 $13+(l-4)/p$ 次。完整方环按 $25N/16$ 而非 $3N/2$ 折算网格成本。每条轨道单独归约，算法实际成本还包括历史、监测、传输和全部启动，见 [CUDA 核](lowcost.cu)、[运行器](propagate.py) 与 [CPU 独立递推](direct.py)。
+
+## 4　不增加在线变换的双收支校准
+
+[angular.py](angular.py) 保持同一方层的 $\gamma_j,a_j$。令 $j>0$，$v_k=j^2/|k|^2$，$\mu_j$ 为该层上以训练 $|W|^2$ 为权的 $v$ 均值，$H_k=(v_k-\mu_j)W_k$。因此 $\langle H,W\rangle=0$，再减去 $\beta_j H$ 不改变样本平均拟涡能传输。先令 $e=M-b B+a W$，选择
+
+$$
+\beta_j=-\langle e,H\rangle/\langle H,H\rangle .
+$$
+
+新残差 $e+\beta_j H$ 同时正交 $W,H$，故也正交 $|k|^{-2}W$。当分母小于层功率的 $10^{-12}$ 或为零，令斜率为零。对固定增益，未裁剪的斜率也最小化了这个额外方向上的训练误差。若最小附加损失低于 $-0.05$，按同层最不利点等比缩小斜率。这一操作保留拟涡能匹配，但会牺牲动能匹配。全量 18 组校准都不需要缩小。部署时只在建系数表时将 $a_j$ 替换成 $a_j+\beta_j(v_k-\mu_j)$，不改变推进核。
+
+对照[分段诊断](fit/angular_check.csv)。前半训练、后半计算，Case 1 的 128² 方环净动能流失偏差由 −20.15% 变成 −10.17%，KF256 的 64² 方环由 +2.72% 变成 +4.70%。18 组后半样本残差平方和均小幅降低，改善 0.03% 至 0.60%。即使平均力的样本回代精确，预报分布偏差、时间离散误差与有限样本误差依然存在。
+
+## 复算校准
+
+在本目录运行。这里 `work` 是临时工作根目录，含两个公开档案和仅有验证第 0 轨道的 `kf/dev-first`。复算会写出校准表，建议在新副本中运行。核对表格时，因不同 CPU 与库的末位舍入，比较数值并另保留原字节校验值。
+
+```sh
+python -B ../edge/transfer.py "$work/kf/dev-first" "$work/transfer" "$work/edge"
+python -B training.py "$work/dns" fit "$work/transport"
+python -B profile_fit.py "$work" fit
+(cd ring_fit && python -B calibrate.py "$work/dns" "$work/kf/dev-first")
+python -B angular.py "$work" fit
+python -B -m pytest -q -p no:cacheprovider test_transport.py
+(cd ring_fit && python -B -m pytest -q -p no:cacheprovider test_ring_profile.py)
+```
+

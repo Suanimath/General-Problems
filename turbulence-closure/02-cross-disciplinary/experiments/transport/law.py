@@ -35,6 +35,7 @@ class Model:
     every: int=1        # refresh rate for the prediction of the outer band
     mapping: str="clock"
     scheme: str="if4"
+    angular: bool=False
 
     def __post_init__(self):
         if (self.method not in METHODS or self.mapping not in ("clock","symmetric","advection")
@@ -46,6 +47,10 @@ class Model:
                 or not .125<=self.rate<=2. or not 0<=self.cap<=2
                 or self.method in ("visible","ngm4","ngm6","jh") and self.rate!=1.):
             raise ValueError("invalid propagation settings")
+        if self.angular and self.method not in ("joint",*RINGS):
+            raise ValueError("only the calibrated two-direction models have angular estimates")
+        if self.mapping=="symmetric" and self.method in RINGS:
+            raise ValueError("symmetric transformation needs a visible-only model")
 
     def base(self):
         return ("fast" if self.method=="ring" else self.method
@@ -103,6 +108,13 @@ def split(src,n,p):
         # instantaneous semidiscrete equations remain exactly Jansen--Held.
         r=load(src,n)
         d[m]=(2./p.A)**1.5*r.jh_lambda*q[m]*(q[m]-r.jh_gamma)
+    if p.angular:
+        rows=[r for r in read(HERE/"fit"/"angular.csv") if r["source"]==src and
+              int(r["n"])==n and r["method"]==p.method]
+        if [int(r["normal"]) for r in rows]!=list(range(n//2)):
+            raise ValueError("incomplete directional profile")
+        center,slope=(np.array([float(r[key]) for r in rows]) for key in ("center","slope"))
+        d[m]+=slope[a[m]]*(a[m]**2*iq[m]-center[a[m]])
     return g,np.maximum(p.rate*d,-.05)
 
 
