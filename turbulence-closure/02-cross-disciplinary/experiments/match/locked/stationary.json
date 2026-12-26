@@ -1,0 +1,344 @@
+{
+  "group": {
+    "name": "stationary",
+    "src": "kf",
+    "split": "test",
+    "n": 64,
+    "first": 0,
+    "count": 30,
+    "horizon": 200,
+    "burn": 40,
+    "cells": 2,
+    "origin": 25,
+    "bits": 32
+  },
+  "seed": 2026122650,
+  "primary": "micro",
+  "reference": "li",
+  "comparators": [
+    "li",
+    "jh",
+    "ngm6",
+    "lean",
+    "small"
+  ],
+  "detail": [
+    "micro",
+    "lean",
+    "li",
+    "small",
+    "micro_free"
+  ],
+  "jobs": [
+    {
+      "tag": "li",
+      "pulse": 0,
+      "k": 142.5,
+      "src": "kf",
+      "family": "interpolation",
+      "main": null
+    },
+    {
+      "tag": "small",
+      "src": "kf",
+      "main": {
+        "method": "jh",
+        "k": 64,
+        "cap": 0.145,
+        "guard": true,
+        "rate": 1.0,
+        "A": 2.0,
+        "every": 1,
+        "mapping": "clock",
+        "scheme": "wide4",
+        "angular": false,
+        "folded": false
+      },
+      "early": {
+        "method": "jh",
+        "k": 128,
+        "cap": 0.088,
+        "guard": true,
+        "rate": 1.0,
+        "A": 2.0,
+        "every": 1,
+        "mapping": "clock",
+        "scheme": "wide4",
+        "angular": false,
+        "folded": false
+      },
+      "baseline": null
+    },
+    {
+      "tag": "micro",
+      "src": "kf",
+      "main": {
+        "method": "line",
+        "k": 56,
+        "cap": 0.165,
+        "guard": true,
+        "rate": 1.5,
+        "A": 2.0,
+        "every": 4,
+        "mapping": "clock",
+        "scheme": "wide4",
+        "angular": false,
+        "folded": true
+      },
+      "early": {
+        "method": "line",
+        "k": 112,
+        "cap": 0.088,
+        "guard": true,
+        "rate": 1.5,
+        "A": 2.0,
+        "every": 4,
+        "mapping": "clock",
+        "scheme": "wide4",
+        "angular": false,
+        "folded": true
+      },
+      "baseline": null
+    },
+    {
+      "tag": "micro_free",
+      "src": "kf",
+      "main": {
+        "method": "line",
+        "k": 56,
+        "cap": 0.165,
+        "guard": false,
+        "rate": 1.5,
+        "A": 2.0,
+        "every": 4,
+        "mapping": "clock",
+        "scheme": "wide4",
+        "angular": false,
+        "folded": true
+      },
+      "early": {
+        "method": "line",
+        "k": 112,
+        "cap": 0.088,
+        "guard": false,
+        "rate": 1.5,
+        "A": 2.0,
+        "every": 4,
+        "mapping": "clock",
+        "scheme": "wide4",
+        "angular": false,
+        "folded": true
+      },
+      "baseline": null
+    },
+    {
+      "tag": "lean",
+      "src": "kf",
+      "main": {
+        "method": "line",
+        "k": 144,
+        "cap": 0.145,
+        "guard": true,
+        "rate": 1.5,
+        "A": 2.0,
+        "every": 4,
+        "mapping": "clock",
+        "scheme": "wide4",
+        "angular": false,
+        "folded": true
+      },
+      "early": {
+        "method": "line",
+        "k": 288,
+        "cap": 0.088,
+        "guard": true,
+        "rate": 1.5,
+        "A": 2.0,
+        "every": 4,
+        "mapping": "clock",
+        "scheme": "wide4",
+        "angular": false,
+        "folded": true
+      },
+      "baseline": null
+    },
+    {
+      "tag": "jh",
+      "src": "kf",
+      "main": null,
+      "early": null,
+      "baseline": {
+        "tag": "jh",
+        "model": "jh",
+        "k": 48,
+        "family": "cn",
+        "pulse": 0,
+        "tail": 0.5,
+        "reach": 3.5,
+        "law": "gaussian",
+        "semi": true,
+        "damp": 0.025,
+        "protect": true,
+        "edge": false,
+        "atten": 0.0,
+        "jh_gain": 1.0
+      }
+    },
+    {
+      "tag": "ngm6",
+      "src": "kf",
+      "main": null,
+      "early": null,
+      "baseline": {
+        "tag": "ngm6",
+        "model": "ngm6",
+        "k": 48,
+        "family": "cn",
+        "pulse": 0,
+        "tail": 0.5,
+        "reach": 3.5,
+        "law": "gaussian",
+        "semi": true,
+        "damp": 0.025,
+        "protect": true,
+        "edge": false,
+        "atten": 0.0,
+        "jh_gain": 1.0
+      }
+    },
+    {
+      "tag": "band",
+      "src": "kf",
+      "main": null,
+      "early": null,
+      "baseline": {
+        "tag": "band",
+        "model": "band",
+        "k": 48,
+        "family": "cn",
+        "pulse": 0,
+        "tail": 0.5,
+        "reach": 3.5,
+        "law": "gaussian",
+        "semi": true,
+        "damp": 0.025,
+        "protect": true,
+        "edge": false,
+        "atten": 0.0,
+        "jh_gain": 1.0
+      }
+    },
+    {
+      "tag": "strip",
+      "src": "kf",
+      "main": {
+        "method": "line",
+        "k": 160,
+        "cap": 0.145,
+        "guard": true,
+        "rate": 1.25,
+        "A": 2.0,
+        "every": 4,
+        "mapping": "clock",
+        "scheme": "wide4",
+        "angular": false,
+        "folded": true
+      },
+      "early": {
+        "method": "line",
+        "k": 320,
+        "cap": 0.088,
+        "guard": true,
+        "rate": 1.25,
+        "A": 2.0,
+        "every": 4,
+        "mapping": "clock",
+        "scheme": "wide4",
+        "angular": false,
+        "folded": true
+      },
+      "baseline": null
+    },
+    {
+      "tag": "two_head",
+      "src": "kf",
+      "main": null,
+      "early": null,
+      "baseline": {
+        "tag": "two_head",
+        "model": "balance",
+        "k": 144,
+        "family": "sweep",
+        "pulse": 6,
+        "tail": 1.0,
+        "reach": 3.5,
+        "law": "gaussian",
+        "semi": true,
+        "damp": 0.025,
+        "protect": true,
+        "edge": true,
+        "atten": 0.0,
+        "jh_gain": 1.0
+      }
+    },
+    {
+      "tag": "tuned_clock_jh",
+      "src": "kf",
+      "main": {
+        "method": "jh",
+        "k": 128,
+        "cap": 0.165,
+        "guard": true,
+        "rate": 1.0,
+        "A": 1.63,
+        "every": 1,
+        "mapping": "clock",
+        "scheme": "wide4",
+        "angular": false,
+        "folded": false
+      },
+      "early": {
+        "method": "jh",
+        "k": 256,
+        "cap": 0.088,
+        "guard": true,
+        "rate": 1.0,
+        "A": 1.63,
+        "every": 1,
+        "mapping": "clock",
+        "scheme": "wide4",
+        "angular": false,
+        "folded": false
+      },
+      "baseline": null
+    },
+    {
+      "tag": "tuned_guard_jh",
+      "src": "kf",
+      "main": null,
+      "early": null,
+      "baseline": {
+        "tag": "tuned_guard_jh",
+        "model": "jh",
+        "k": 48,
+        "family": "guard",
+        "pulse": 0,
+        "tail": 0.5,
+        "reach": 3.5,
+        "law": "gaussian",
+        "semi": true,
+        "damp": 0.025,
+        "protect": true,
+        "edge": false,
+        "atten": 0.0,
+        "jh_gain": 1.3591380996851812
+      }
+    }
+  ],
+  "learned_file": "eb65937929691a35f9394de91eeb7969bd1f9e8f05f1d43f50942d6a9f376c6c",
+  "learned_step": 0.007012483601762931,
+  "nominal_mac": 1042808832,
+  "mac_total": 891601551360000,
+  "learned_steps": 28500,
+  "precision": 32
+}
