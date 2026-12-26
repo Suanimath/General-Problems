@@ -233,6 +233,32 @@ class Verify:
         out['source_sha256']=self.sha
         return out
 
+def archive_result(guard,file,name,author,check):
+    """Never revise a shared winner's audit to attach another run's timing."""
+    snapshot=guard/'audits'/file.parent.name/name
+    dest=file.parent/'gpu_audit'/name
+    require(not snapshot.exists(),'duplicate input label')
+    save(snapshot/'author.json',author)
+    ans=check.one(read(file)[name],read(snapshot/'author.json'))
+    save(snapshot/'verification.json',ans)
+    def deterministic(path):
+        out=read(path)
+        if path.name=='author.json':
+            for k in ('seconds','cpu'):out.pop(k)
+        else:
+            for p in out['receipts']:
+                for k in ('kernel_event_ms','wall'):p.pop(k)
+        return out
+    entry=dict(group=file.parent.name,label=name,design=digest(file),pid=os.getpid())
+    for k in ['author','verification']:
+        source=snapshot/(k+'.json')
+        target=dest/(k+'.json')
+        if target.exists():
+            require(deterministic(target)==deterministic(source),'audit changed on replay '+name+' '+k)
+        else:save(target,read(source))
+        entry[k]=dict(current=digest(source),canonical=digest(target))
+    return ans,entry
+
 def main():
     ap=ArgumentParser()
     ap.add_argument('root',type=Path)
@@ -242,14 +268,13 @@ def main():
     rc=Receipt(a.root)
     s=Scalar(rc)
     check=Verify(rc)
+    entries=[]
     for file in a.input:
         for name,v in read(file).items():
-            dest=file.parent/'gpu_audit'/name
-            y=s(v)
-            save(dest/'author.json',y)
-            ans=check.one(v,read(dest/'author.json'))
-            save(dest/'verification.json',ans)
+            ans,entry=archive_result(a.root,file,name,s(v),check)
+            entries.append(entry)
             print(name,ans['F'],ans.get('max_poly_um'),ans.get('mtf100'),ans.get('real_valid'),flush=True)
             rc.sync()
+    save(a.root/'attest.json',entries)
 if __name__=='__main__':main()
 

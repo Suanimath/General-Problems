@@ -27,6 +27,28 @@ def describe(items,threshold):
 def same_device(rc,device):
     require(all(rc[k]==x for k,x in device.items()),'GPU, precision, release or package mismatch')
 
+def audit_manifest(guard,rc,pairs):
+    entries=read(guard/'attest.json')
+    require(len(entries)*2==sum(x['designs']for x in rc['counts'].values()),'audit receipt count')
+    for group,name in pairs:
+        matches=[r for r in entries if (r['group'],r['label'])==(group.name,name)]
+        require(len(matches)==1,'winner missing or duplicated')
+        r=matches[0]
+        require(r['pid']==rc['pid'] and r['design']==sha(group/'champion.json'),'audit identity')
+        for k in ('author','verification'):
+            current=guard/'audits'/group.name/name/(k+'.json')
+            stored=group/'gpu_audit'/name/(k+'.json')
+            require(sha(current)==r[k]['current'] and sha(stored)==r[k]['canonical'],'audit hashes')
+            x,y=read(current),read(stored)
+            for z in [x,y]:
+                if k=='author':
+                    for key in ('seconds','cpu'):z.pop(key)
+                else:
+                    for item in z['receipts']:
+                        for key in ('kernel_event_ms','wall'):item.pop(key)
+            require(x==y,'inconsistent audit replay')
+    return entries
+
 def audit(where,champion,label):
     d=where/'gpu_audit'/label
     score=read(d/'author.json')
@@ -137,6 +159,8 @@ def compare(root,prefix,branch,guard,verify_log,target):
     ar=read(verify_log/'gpu.json')
     validate(ar,ars);same_device(ar,device)
     require(sum(t['designs'] for t in ar['counts'].values())>=4,'audit scalar replay')
+    require(ars['hardware']['affinity']==origin['affinity'],'audit affinity')
+    manifest=audit_manifest(verify_log,ar,[(root,'original'),(branch,'joint')])
     ref=audit(root,original,'original')
     alt=audit(branch,joint,'joint')
     require(ref['source_sha256']==alt['source_sha256'],'independent code changed')
@@ -170,7 +194,7 @@ def compare(root,prefix,branch,guard,verify_log,target):
           independent_cpu=ars['used']['cpu'])
     save(target/'paired.json',out)
     save(branch/'hardware_cost.json',hw)
-    save(target/'verification_cost.json',dict(resources=ars,device=ar))
+    save(target/'verification_cost.json',dict(resources=ars,device=ar,verified=manifest))
     print(seed,full_budget,passed,win,strict,ratios)
     return out
 

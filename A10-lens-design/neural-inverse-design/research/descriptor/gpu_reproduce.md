@@ -120,3 +120,4 @@ bash gpu_run.sh census415 gpu_archive.py --pair data/MYPAIR
 
 `gpu_ledger.py` 读每个前台任务的原始 `usage.json`、`telemetry.jsonl` 和 `hardware.json`。第二个参数为两列文本，第一列是监督目录名，第二列是实验类别。`--complete` 会拒绝未结束或未分类的记录。另行复跑时按实际名称另建两列清单。
 
+复用同一开发基准进行消融时，每次仍在该次监督进程评分两侧的 F 冠军。`gpu_verify.py` 在该进程的 `audits` 下写入本次测量，在各冠军目录的 `gpu_audit` 下只保留首次完整验证。除进程耗时与 CUDA 事件耗时以外，重测结果要求逐项相同。`attest.json` 按组名、处方标签、输入摘要和进程号关联二者。`gpu_compare.py` 独立核对两份记录和本次实际调用总量。若某次一次性审计多组，同一个验证费只在总账中计一次。每份配对报告都会注明其所属整次审计的用量。
