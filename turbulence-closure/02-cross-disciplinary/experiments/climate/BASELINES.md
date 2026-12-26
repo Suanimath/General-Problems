@@ -52,14 +52,14 @@ $$
 
 $$
 L=J(Tw)-TJ(w),\quad H=\mathcal P_{2d}(Tw)-T\mathcal P_d(w),\quad
-M=\mathcal F(Tw)-T\mathcal F(w),
+M=8\mathcal F(Tw)-T\mathcal F(w),
 $$
 $$
 b=\frac{\langle LM\rangle}{\langle M^2\rangle},\qquad
 a=\frac{\langle (L-bM)H\rangle}{\langle H^2\rangle}.
 $$
 
-非线性右端用 $-J(w)+b\mathcal F(w)+a\mathcal P_d(w)$，不再叠加 LL。$b$ 已含长度三次方，不给 $M$ 首项另乘 8。仅取 $a=0$ 即为动态 Leith。应记录退化分母、是否裁剪、更新频率和两套尺度的 FFT 开销。论文采用相同高斯宽度比例，但在 $128^2,512^2$、$\nu=4\times10^{-5}$ 等条件下测试，其长期拟涡能梯度表现需在此重测。
+非线性右端用 $-J(w)+b\mathcal F(w)+a\mathcal P_d(w)$，不再叠加 LL。**实现前修订。** 早期笔记采用两级固定有量纲 $b$。按[同团队的尺度关系式 (14)](https://arxiv.org/pdf/2508.06678#page=4)，相同无量纲 $C_\ell$ 对应 $b=(C_\ell d)^3$，测试级取 $8b$。正式移植采用上式；另一种解释只用于[敏感性校验](dynamic/README.md)。仅取 $a=0$ 即为动态 Leith。应记录退化分母、是否裁剪、更新频率和两套尺度的 FFT 开销。论文采用相同高斯宽度比例，但在 $128^2,512^2$、$\nu=4\times10^{-5}$ 等条件下测试，其长期拟涡能梯度表现需在此重测。
 
 **静态 Smagorinsky。** [van Gastelen 等连续式 (21)–(22)](https://www.sciencedirect.com/science/article/pii/S0045793026000708)可移植为给 $w$ 增加 $\mathrm{curl}\,\nabla\cdot[(C_s h)^2\sqrt{2S:S}\,S]$，$S=(\nabla u+\nabla u^\top)/2$。注意其离散式 (23) 把可变系数放在散度外，未包含 $\nabla\nu_t$ 项。[原文衰减流校准](https://www.sciencedirect.com/science/article/pii/S0045793026000708)在 $32,64$ 取 $0.23,0.22$。若实现显式乘 $2S$，应把系数除以 $\sqrt2$。可参考 [Julia 的流场示例](https://github.com/agdestein/IncompressibleNavierStokes.jl/blob/b932054441a5c14709ae1407d71b2527200ab176/examples/Kolmogorov2D.jl)与[涡黏模型代码](https://github.com/agdestein/IncompressibleNavierStokes.jl/blob/b932054441a5c14709ae1407d71b2527200ab176/src/eddyviscosity.jl)。谱移植须与原交错网格版本区分。
 
