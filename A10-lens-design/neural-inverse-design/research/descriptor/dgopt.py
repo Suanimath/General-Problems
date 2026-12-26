@@ -191,11 +191,12 @@ class Probe:
         return np.clip(t,lo,hi)
 
 def solve(z0,f=CODE_F,free=False,k=5,maxcall=90,beta=.0,correction=True,margin=.32,buff=.006,
-          guard=None,mu=.008,model=None,history=False,rim=9,jac_limit=None,pivot=PV,cylinder=False):
+          guard=None,mu=.008,model=None,history=False,rim=9,jac_limit=None,pivot=PV,cylinder=False,evaluator=None,
+          deadline=None):
     """Bounds apply to actual lens geometry. Damped Gauss-Newton with actual
     acceptance; a measured small pencil error may correct the trial step."""
     t=perf_counter();cpu=process_time()
-    e=rule(k,False,rim)
+    e=rule(k,False,rim) if evaluator is None else evaluator
     P=Parameterization(np.asarray(z0),f,free,model=model,pivot=pivot)
     probe=Probe(e)
     count=0;nj=0;invalid=0;accepted=0;logs=[]
@@ -214,6 +215,7 @@ def solve(z0,f=CODE_F,free=False,k=5,maxcall=90,beta=.0,correction=True,margin=.
         r,_,meta=work(z,False)
         status=0
         while count<maxcall and (jac_limit is None or nj<jac_limit):
+            if deadline is not None and process_time()>=deadline:status=2;break
             tick()
             z,M=P.decode(x,True)
             nj+=1
@@ -225,6 +227,7 @@ def solve(z0,f=CODE_F,free=False,k=5,maxcall=90,beta=.0,correction=True,margin=.
             lo=(P.lo-x)/units;hi=(P.hi-x)/units
             ok=False
             while count<maxcall:
+                if deadline is not None and process_time()>=deadline:status=2;break
                 tick()
                 D=H.copy();D.flat[::len(g)+1]+=mu*mu
                 step=sqp(D,g,lo,hi)
