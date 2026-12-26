@@ -100,6 +100,12 @@ def author_release(src,dest):
     validate(rc,rs)
     info=read(src/'launch.json')
     require(hashfile(info)==read(src/'finished.json')['id'],'launcher id')
+    if info.get('journal'):
+        from gpu_settlement import settle
+        settlement=settle(src,rs,rc,info)
+        save(dest/'settlement.json',settlement)
+        rs['journal_summary']=dict(physical_segments=1+len(settlement['segments']),
+            proof=sha(dest/'settlement.json'),disjoint=settlement['disjoint'])
     report=record(src,dest)
     checked=verify(report,tables(dest/'history.csv'),template_tol=1.e-13)
     dp=locate(src,'subprocess_io')
@@ -166,7 +172,12 @@ def split_gpu(root,dest):
     groups=config['groups']
     require(groups[0]['indices']==list(range(1,26)) and len(groups)>1,'at least two generations')
     bills=config['bills']
-    require(not any(g['progress']['reused'] for g in groups),'restarted segment needs separate accounting')
+    require(not any(g['progress']['reused'] for g in groups),'legacy replay needs separate accounting')
+    if launch.get('journal'):
+        proof=read(root/'settlement.json')
+        require(read(root/'hardware_cost.json')['journal_summary']['proof']==sha(root/'settlement.json') and
+                proof['disjoint'] and proof['all_calls']=={k:x['designs'] for k,x in config['worker']['counts'].items()},
+                'settled physical GPU calls')
     full=int(table['summary']['max_evals'])
     first=stage(records,int(table['summary']['seed']))
     suffix=job_cost(records[25:])

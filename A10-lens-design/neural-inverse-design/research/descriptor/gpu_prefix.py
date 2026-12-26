@@ -32,7 +32,7 @@ def audit_packets(receipt,rows):
         seen.extend(ids)
         p=group['progress']
         a=group['actual']
-        require(group['id']==launch and p['reused']==0 and p['queued']==0,'complete, uninterrupted generation')
+        require(group['id']==launch and p['reused']==0 and p['queued']==0,'complete group with no legacy replays')
         require(sum(v*int(k)for k,v in p['shapes'].items())==p['batch_values']==p['new']==a['search_vmap'],'packet sizes')
         expected=Counter()
         for i in ids:expected.update(bills[i]['gpu_counts'])
@@ -65,6 +65,11 @@ def extract(src,dest,generations):
     require(count==int(s['lambda'])*generations and budget==count*int(s['descriptor_optimizer_max_evals_per_descriptor']),
             'partial per-descriptor budget is not an exact full-generation cut')
     rec=dict(config=receipt['config'],groups=receipt['groups'][:generations],bills=receipt['bills'][:count+1])
+    if rec['config'].get('journal'):
+        require(hw['journal_summary']['proof']==sha(src/'settlement.json'),'parent GPU calls')
+        rec['worker']=receipt['worker']
+        dest.mkdir(exist_ok=True,parents=True)
+        shutil.copyfile(src/'settlement.json',dest/'settlement.json')
     measured,f,g=audit_packets(rec,rows)
     winning=archive(rows)
     ids=[v['index'] for v in winning]

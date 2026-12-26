@@ -54,7 +54,7 @@ def run(logs,mapping,where,complete=False):
         job,cat=row.split()
         require(re.fullmatch('[a-zA-Z][a-zA-Z0-9_-]*',job) and job not in index,'unique job')
         require(cat in ('qualification','calibration','author_dev','joint_dev','ablation','author_holdout',
-                        'joint_holdout','verification','failed','harness','replay'),'job class')
+                        'joint_holdout','verification','failed','harness','replay','checkpoint'),'job class')
         index[job]=cat
     all_cases={p.parent.name for p in logs.glob('*/usage.json')if (p.parent/'telemetry.jsonl').exists()}
     require(set(index)<=all_cases,'missing receipt')
@@ -65,7 +65,9 @@ def run(logs,mapping,where,complete=False):
     rows.sort(key=lambda r:r['start_utc'])
     sums={}
     for v in rows:
-        require((v['code'] in (0,'completed_by_worker'))==(v['kind']!='failed'),'separate failed attempts')
+        if v['kind']=='checkpoint':
+            require(v['code']==75 and (logs/v['job']/'journal_stop.json').is_file(),'cooperative checkpoint')
+        else:require((v['code'] in (0,'completed_by_worker'))==(v['kind']!='failed'),'separate failed attempts')
         k=v['kind']
         if k not in sums:sums[k]=Counter()
         for category in (k,'all'):

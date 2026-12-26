@@ -178,9 +178,13 @@ def install(runner,author,ident):
         def run_jobs(self,jobs):
             results=[]
             require(self.max_workers==1,'one CUDA context')
+            journal=hasattr(author.rc,'open_group')
+            if journal:author.rc.open_group(self._next_job_index,len(jobs),self.workdir)
             if jobs and author.mode=='cohort' and jobs[0]['mode']=='descriptor_search':
                 from gpu_cohort import cohort
-                return cohort(self,jobs,author,ident)
+                results=cohort(self,jobs,author,ident)
+                if journal:author.rc.commit()
+                return results
             for job in jobs:
                 idx=self._next_job_index
                 self._next_job_index+=1
@@ -213,6 +217,7 @@ def install(runner,author,ident):
                 result['_executor_job_index']=idx
                 results.append(result)
                 print('job',idx,'N',bill.get('n',0),'G',bill.get('grad',0),'wall',round(bill['wall'],3),'reuse',reused,flush=True)
+            if journal:author.rc.commit()
             return results
     runner.LDGEAWorkerExecutor=Resident
 
@@ -223,6 +228,9 @@ def main():
     ap.add_argument('--seed',type=int,default=20260415)
     ap.add_argument('--dispatch',choices=['serial','vmap','cohort'],default='serial')
     ap.add_argument('--tape',action='store_true')
+    ap.add_argument('--journal',action='store_true',help='commit each generation and checkpoint every physical GPU call')
+    ap.add_argument('--continue-from',type=Path,help='prior supervised journal segment, same device and launch')
+    ap.add_argument('--test-interrupt',type=int,help='qualification only, stop after this number of actual GPU dispatches')
     ap.add_argument('--gens',type=int,default=None,help='explicitly shortened outer budget, not official full run')
     ap.add_argument('--cap',type=int,default=None,help='alternate inner budget for a labelled pilot')
     args=ap.parse_args()
@@ -238,7 +246,13 @@ def main():
         opts[opts.index('--max-evals')+1]=str(cap*25*args.gens)
     versions=precheck(Path(os.environ['LDG']),sys.executable)
     experiment,runner,worker=load_release()
-    rc=Receipt(dest)
+    require(args.journal or (args.continue_from is None and args.test_interrupt is None),'journal required')
+    if args.journal:
+        from gpu_journal import Journal
+        require(args.dispatch=='cohort' and not args.tape,'journal mode')
+        require(args.test_interrupt is None or (args.mode=='pair' and args.test_interrupt>=1),'test-only interrupt')
+        rc=Journal(dest,args.continue_from,args.test_interrupt)
+    else:rc=Receipt(dest)
     info=dict(upstream=UPSTREAM,device=rc.meta,versions=versions,options=opts,dispatch=args.dispatch,tape=args.tape,
               mode=args.mode,shortened=args.gens is not None,affinity=sorted(os.sched_getaffinity(0)),
               driver=fingerprint([__file__,'gpu_runtime.py','ldg_cli.py']))
@@ -246,14 +260,19 @@ def main():
         from importlib.metadata import version
         info['driver'].update(fingerprint(['gpu_cohort.py']))
         info['versions']['greenlet']=version('greenlet')
+    if args.journal:
+        info['driver'].update(fingerprint(['gpu_journal.py']))
+        info['journal']=1
     stamp=dest/'launch.json'
     if stamp.exists():require(info==read(stamp),'CPU, device, code or budget mismatch')
     else:save(stamp,info)
+    if args.journal:rc.arm(info)
     engine=Author(worker,rc,args.dispatch,args.tape)
     install(runner,engine,hashfile(info))
     sys.argv=[experiment.__file__,'--output-dir',str(dest),*opts]
     experiment.main()
     rc.sync()
+    if args.journal:rc.finalize()
     save(dest/'finished.json',dict(id=hashfile(info),complete=True))
 if __name__=='__main__':main()
 
