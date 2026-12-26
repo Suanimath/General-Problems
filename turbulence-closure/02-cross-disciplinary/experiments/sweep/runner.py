@@ -18,8 +18,8 @@ def compile_all():
     return perf_counter()-t
 
 
-def create(j,n,b,k,restart):
-    kw=dict(n=n,batch=b,model=j.model,k=k,interval=H)
+def create(j,n,b,k,restart,interval=H):
+    kw=dict(n=n,batch=b,model=j.model,k=k,interval=interval)
     if j.family=="sweep":
         factory,ops=Sweep,work
         kw.update(reach=j.reach,tail=j.tail,law=j.law,semi=j.semi,damp=j.damp,
@@ -63,13 +63,13 @@ def handoff(a,b,frames):
 
 
 class Plan:
-    def __init__(self,j,n,b):
+    def __init__(self,j,n,b,interval=H):
         self.j=j
         self.engines=[]
         self.setup={}
         self.frames=0
         for k,restart in ([(j.k*2,0),(j.k,j.steps(j.pulse))] if j.pulse else [(j.k,0)]):
-            e,d=create(j,n,b,k,restart)
+            e,d=create(j,n,b,k,restart,interval)
             self.engines.append(e)
             for key in ("setup_s","buffer_bytes"):
                 self.setup[key]=self.setup.get(key,0)+d[key]
@@ -81,7 +81,8 @@ class Plan:
         return self.engines[0 if self.j.pulse and frames<=self.j.pulse else -1]
 
     def block(self,x,t,nf):
-        if (x is None)!=(t!=0) or (t and self.frames!=t) or t<self.j.pulse<t+nf:
+        if (t<0 or nf<=0 or (x is None)!=(t!=0) or (t and self.frames!=t)
+                or t<self.j.pulse<t+nf):
             raise ValueError("invalid segment or missing initial field")
         extra=gpu=0.
         e=self.current(t+nf)

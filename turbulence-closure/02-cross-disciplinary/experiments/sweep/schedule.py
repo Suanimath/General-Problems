@@ -1,6 +1,7 @@
 """Schedule and transform accounting. Safe to import without a GPU."""
 from dataclasses import dataclass
 from pathlib import Path
+from numbers import Integral
 import sys
 import numpy as np
 LOCAL=Path(__file__).resolve().parent
@@ -25,10 +26,16 @@ class Trial:
     protect:bool=True
 
     def __post_init__(self):
-        if (self.family not in ("sweep","wave","cn","guard","plain")
+        if (not isinstance(self.k,Integral) or not isinstance(self.pulse,Integral)
+                or self.family not in ("sweep","wave","cn","guard","plain")
                 or self.pulse<0 or self.pulse%3 or self.k<=0
                 or self.family in ("sweep","wave") and self.k%4
-                or self.family=="wave" and self.pulse):
+                or self.family=="wave" and self.pulse
+                or self.k*(2 if self.pulse else 1)>10000
+                or self.family in ("wave","sweep") and self.model not in
+                    ("fast","line","balance","visible","jh","leith","ngm4","ngm6")
+                or self.law not in ("gaussian","cap","none") or not 0<self.damp<=.05
+                or not 0<self.reach<=16 or not 0<=self.tail<=4):
             raise ValueError("unsupported step schedule")
 
     def rate(self,t):
@@ -48,8 +55,12 @@ class Trial:
         if self.model=="smag":
             return 45.
         c=Case("query",n,2,0,1,0,1,1)
-        mode="wave" if self.family in ("wave","sweep") else "cn"
-        return units(c,Job(self.tag,self.model,1,mode=mode))
+        base=units(c,Job(self.tag,self.model,1))
+        # Five ordinary calls per step, or one per two-level step. For
+        # fast/line the four extra gate transforms are shared by 4 calls.
+        if self.family in ("wave","sweep"):
+            return base*6/29 if self.model in ("fast","line") else base/5
+        return base
 
     def work(self,n,t):
         return self.fft(n)*self.steps(t)
