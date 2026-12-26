@@ -195,3 +195,7 @@ bash gpu_run.sh ar416 gpu_archive.py --pair data/PA416
 在本目录执行 `python3 verify_gpu_release.py`。工具只用标准库，检查冻结配置、驱动与精度记录、各预算共用首代、逐任务收据、全部二次原分、十项费用上限与独立图像指标。它会自动读取本次冻结的开发及留出配对，跳过其他版本。若使用完整版，可追加 `--raw /解压路径/Optical-GPU/raw/gpu`，检验总账中各作业对应的遥测散列、原版工作器输入输出、各代批次的摘要和个数。带日志的运行额外校验每次设备调用的 FP64 输出、每个进程合计和所付次数。开发完整种子中的 24,999,927 个向量结果和 73 个搜索标量合计 2500 万。旧版只为标量保存计数，逐调用的原始标量和梯度从留出种子开始完整保存。
 
 离线检查回答文件间是否自洽。它不运行光学求解器，也无法据此对最初运行的物理硬件做密码学证明。实际硬件证据来自当时的 CUDA 设备与 dtype 检查、同卡进程及监督记录。独立重做需要前述 CUDA 环境。
+
+## 装调扰动
+
+先执行 `CUDA_VISIBLE_DEVICES="" "$LDGPY" check_supplements.py`，验证成对坐标、像面距离和解析方差。执行 `bash gpu_run.sh stability416 gpu_stability.py data/PA416` 后，用 `"$LDGPY" gpu_stability.py "$GG/stability416" data/PA416 --publish data/ST416` 验收。此例要求 [GLOCK](data/GLOCK.json) 冻结的训练设置。`observed.json` 与 `design.json` 是原始审计，`samples.csv` 给出两份处方同一扰动编号的六项原分、成像和额外几何状态。见[假设](gpu_stability.md)。
