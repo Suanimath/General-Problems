@@ -145,6 +145,22 @@ def main(available=False,strict=False):
                     (dest/name).unlink()
                 run("high_re","score_extended.py",dest.parent,"--sizes",n)
                 compare(key,dest,names)
+        source=Path("mosaic/results")
+        if (HERE/source/"audit.json").is_file() or not available:
+            files=["metrics.json","audit.json",*(k+".csv" for k in
+                     ("runs","grids","solver","matches","timing_repeats"))]
+            dest=copy(source,files)
+            run("mosaic","ledger.py",dest)
+            compare(source,dest,files)
+        for key in ("extended","whole","viscous"):
+            source=Path("transport/results")/key
+            if not (HERE/source/"statistics.sha256").is_file() and available:
+                continue
+            files=[k+".csv" for k in (*TABLES,"decision","amortized","frontier",
+                          "block_pairs" if key=="viscous" else "bands")]
+            dest=copy(source,files)
+            run("transport","tally.py",dest.parent,"--keys",key)
+            compare(source,dest,files)
     print("Total",count,"files checked",exact,"byte exact",flush=True)
 
 

@@ -22,10 +22,36 @@ compile_shared kf256/flow.cpp "$KF_LIB"
 compile_shared climate/climate.cpp "$CLIMATE_LIB"
 for group in phase two_wave audit_dns public_dns rollout refine long_run symmetry \
              fused harmonic multirate kf256 climate climate/independent high_re sweep edge \
-             reference50 reference50/rk
+             sweep/independent mosaic transport transport/ring_fit \
+             reference50 reference50/rk reference50/rk/extra17
 do
     printf '\n%s\n' "$group"
     (cd "$group" && python -B -m pytest -p no:cacheprovider -q -rs test*.py)
 done
 python -B kf256/independent/selfcheck.py
 "${SYMPY_PYTHON:-python}" -B sweep/proof.py
+"${SYMPY_PYTHON:-python}" -B mosaic/proof.py
+for name in proof envelope
+do
+    "${SYMPY_PYTHON:-python}" -B "transport/root_design/$name.py" >"$host/$name.json"
+done
+for name in design probe
+do
+    python -B "transport/root_design/$name.py" >"$host/$name.json"
+done
+python -B - "$host" <<'PY'
+from pathlib import Path
+import json,sys
+for name,ref in (("proof","certificates"),("envelope","envelope"),
+                 ("design","selection"),("probe","scalar")):
+    a=json.loads((Path(sys.argv[1])/(name+".json")).read_text())
+    b=json.loads((Path("transport/root_design")/(ref+".json")).read_text())
+    for label in ("mpmath","sympy"):
+        if label in a or label in b:
+            run,prior=a.pop(label),b.pop(label)
+            if run!=prior:
+                print(name,label,run,"reference",prior)
+    if a!=b:
+        raise ValueError((name,"unexpected certificate or scalar result"))
+    print(name,"verified")
+PY
