@@ -1,5 +1,7 @@
 # 光线对称性和局部约束消元
 
+**2026-12-26**　[统一像面消元](research/descriptor/focus_envelope.md)、[换材后的多割线拟合](research/descriptor/secant_exchange.md)、[连续光瞳检查](research/descriptor/continuous_aperture.md)。三项均须区分模型命题、计算验证和原始基准的改进。
+
 ## 2026-12-25 · 材料与几何耦合
 
 [有限换材、幂级数和带边界对偶](research/joint_design/THEORY.md) 给出局部模型所需假设与公式。[双高斯记录](research/descriptor/STATUS.md) 给出第一面曲率消元及非线性验证。局部模型的上下界不保证实光学目标全局最优。
