@@ -46,6 +46,9 @@ python -B deviator/bounds/verify_stress.py > "$host/stress-check.json"
 python -B deviator/bounds/radial_certificate.py
 python -B deviator/bounds/jet_certificate.py
 python -B deviator/bounds/orbit_rank.py > "$host/monomials.txt"
+python -B deviator/peer/interpolation.py > "$host/interpolation.json"
+cmp deviator/peer/interpolation.json "$host/interpolation.json"
+python -B deviator/peer/check_stress.py > "$host/peer.json"
 python -B mosaic3/suppression.py "$host/octagon.json"
 python -B - "$host/octagon.json" <<'PY'
 import json, sys, numpy as np

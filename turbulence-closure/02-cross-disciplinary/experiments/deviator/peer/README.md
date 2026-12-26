@@ -41,3 +41,9 @@ $$
 nice -n 15 python -B interpolation.py
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 nice -n 15 python -B check_stress.py
 ```
+
+### 代码修正与版本边界
+
+发现上述反例后，在真实应力法预测开始前，统一了 [stress.py](../bounds/stress.py) 和 [factor.py](../factor.py) 的主机输入处理。整数谱先转为复双精度再计算，阶数只允许 0–3 的整数，拒绝布尔值。无穷宽度、非法矩阵形状和非零平均涡量均须报错。[修正前](before.json)与[修正后](after.json)的 60 项结果完全相同，整数反例现为 $-1.4999999999999996$，1.5 阶返回 `ValueError`。另有 [42 项输入测试](../test_precision.py)，其中 18 项在原实现上会失败。
+
+此修正发生在 `558b7fb` 的 232 项 GPU 构造与计算核验及 352 个开发计时完成以后。没有修改登记、预测方法、设备代码、GPU 取值公式或任何已采集的测量。已开始接收预留数据的压缩字节，未打开参考数组。实际入口只取这两个文件的 `features`，不调用其 `calculate` 与 `exhaustive`。在本机以 `d9bc58f` 的实现为对照，复核[两种特征表的 36 个摘要](tables.json)，按 32、64、128 网格，$3N/2$ 和 $25N/16$ 求积宽度，阶数 0、2、3 和两格滤宽逐个比较，复双精度数组逐字节相同。`python -B tables.py` 在相同数值库环境下复算现行提交的摘要。`python -B tables.py <修正前的deviator目录>` 另执行版本对照。

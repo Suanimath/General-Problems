@@ -8,7 +8,8 @@ import numpy as np
 
 
 def variable(n,d,cells=2.):
-    if n<6 or n%2 or d not in range(4) or not 0<cells<=4.:
+    if (not isinstance(d,(int,np.integer)) or isinstance(d,(bool,np.bool_))
+            or n<6 or n%2 or d not in range(4) or not 0<cells<=4.):
         raise ValueError("expected an even base grid, degree 0..3 and a positive filter")
     return (2*np.pi*cells/n)**2/24.
 
@@ -62,17 +63,24 @@ def quadratics(rows):
     return np.stack([a,b,*rr[::-1]])
 
 
+def spectrum(w):
+    w=np.asarray(w,dtype=np.complex128)
+    if (w.ndim!=2 or len(w)<7 or w.shape[0]!=w.shape[1]
+            or w[0,0]!=0 or not np.isfinite(w).all()):
+        raise ValueError("invalid zero mean field")
+    return w
+
+
 def calculate(w,d,cells=2.,outer=False):
     """Accept a complete square [-K,K]^2 and return only the strict interior.
 
     w is indexed by signed indices modulo n+1 (so +K and -K are distinct).
     The non-polynomial closure determining the optional outer layer is upstream.
     """
+    w=spectrum(w)
     n=len(w)-1
     variable(n,d,cells)
     k=n//2
-    if w.shape!=(n+1,n+1) or w[0,0]!=0 or not np.isfinite(w).all():
-        raise ValueError("invalid zero mean field")
     if not np.allclose(w,np.roll(w[::-1,::-1],(1,1),axis=(0,1)).conj(),atol=1.e-14,rtol=1.e-14):
         raise ValueError("non-Hermitian field")
     if not outer and (np.any(w[k:k+2,:]) or np.any(w[:,k:k+2])):
@@ -92,6 +100,7 @@ def calculate(w,d,cells=2.,outer=False):
 
 def exhaustive(w,d,cells=2.):
     """Slow ordered triads with the original Gaussian Taylor kernel, no FFTs."""
+    w=spectrum(w)
     n=len(w)-1
     limit=n//2
     a=2*variable(n,d,cells)

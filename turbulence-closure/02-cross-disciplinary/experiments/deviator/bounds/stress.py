@@ -10,7 +10,8 @@ CHANNELS = (2, 3, 6, 8)
 
 def features(n, m, d, cells=2., half=True):
     """Fourier multipliers for normalized vorticity. Axes are [ky,kx]."""
-    if n % 2 or not (0 <= d <= 3 and n >= 6 and m >= n and cells > 0):
+    if (not isinstance(d,(int,np.integer)) or isinstance(d,(bool,np.bool_))
+            or n % 2 or not (0 <= d <= 3 and n >= 6 and m >= n and 0 < cells < np.inf)):
         raise ValueError("invalid grid, degree or filter width")
     signed = np.rint(np.fft.fftfreq(m)*m).astype(float)
     p = (np.arange(m//2+1) if half else signed)[None, :] + 1j*signed[:, None]
@@ -53,13 +54,16 @@ def quadratics(rows):
 
 
 def calculate(w, d, cells=2.):
-    """Input and output indexed modulo n+1 with both signs of n/2 separate."""
+    """Both signs of n/2 are separate. Return a complex128 spectrum."""
+    w = np.asarray(w,dtype=np.complex128)
+    if w.ndim != 2 or w.shape[0] != w.shape[1] or len(w)<7 or not len(w)%2:
+        raise ValueError("expected a square spectrum with even base grid n >= 6")
     n = len(w)-1
     k = n//2
     m = 3*k
     ii = np.arange(-k, k+1)
     both = np.ix_(ii, ii)
-    if w.shape != (n+1, n+1) or w[0, 0] or not np.isfinite(w).all() or not np.allclose(
+    if w[0, 0] or not np.isfinite(w).all() or not np.allclose(
             w[both], w[both][::-1, ::-1].conj(), rtol=1.e-14, atol=1.e-14):
         raise ValueError("real zero-mean vorticity required")
     half = np.zeros((m, m//2+1), complex)
