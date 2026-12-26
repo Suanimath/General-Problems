@@ -1,0 +1,54 @@
+"""Print time and evaluation progress without exposing held-out scores."""
+from pathlib import Path
+from argparse import ArgumentParser
+import json
+import time
+from base_dg import read
+
+def peek(p,default=None):
+    try:return read(p)
+    except (FileNotFoundError,json.JSONDecodeError):return default
+
+def status(where):
+    rec=peek(where/'launch.json',{})
+    used=peek(where/'usage.json',{})
+    final=peek(where/'finished.json',{})
+    rows=(where/'telemetry.jsonl').read_text().splitlines()
+    r={}
+    for row in rows[-2:]:
+        try:r=json.loads(row)
+        except ValueError:pass
+    age=max(0.,time.time()-r.get('utc',time.time()))
+    result=dict(job=where.name,status=used.get('status'),finished=bool(final.get('complete')),
+                age_s=round(age,1),elapsed=int(used.get('elapsed',r.get('elapsed',0.))))
+    result.update({k:r.get(k)for k in ('gpu_C','gpu_W','own_MiB','other','CPU_C','pinned_C','cooling','disk_GiB')})
+    if not rec:return result
+    opts=rec['options']
+    n=int(opts[opts.index('--max-evals')+1])
+    groups=sorted(where.rglob('group_*.done.json'))
+    reports=[peek(g,{})for g in groups]
+    spent=sum(v.get('n',0) for v in (peek(t,{}) for t in where.rglob('job_*.receipt.json')))
+    if rec['dispatch']=='cohort':
+        live=sorted(where.rglob('group_*.live.json'))
+        if live and len(live)>len(groups):
+            part=peek(live[-1],{})
+            spent=sum(sum(g['actual'][k] for k in ('search_vmap','search_scalar')if k in g['actual'])for g in reports)
+            spent+=part.get('batch_values',0)
+            result.update(group_s=part.get('wall'),batch_s=part.get('batch_wall'),slots=part.get('queued'),
+                          group_eta_s=part.get('estimated_remaining_group_s'))
+    else:
+        part=peek(where/'live.json',{})
+        if 'job' in part and not list(where.rglob('job_%05d.receipt.json'%part['job'])):
+            spent+=part['n']
+    result.update(dispatch=rec['dispatch'],complete_groups=len(groups),observed_n=spent,limit=n)
+    wall=result['elapsed']
+    if spent>0 and wall>0:
+        result.update(mean_n_s=spent/wall,linear_eta_h=(n-spent)*wall/spent/3600.)
+    return result
+
+if __name__=='__main__':
+    ap=ArgumentParser()
+    ap.add_argument('run',type=Path)
+    d=status(ap.parse_args().run)
+    print(' '.join('%s=%s'%(k,round(v,3) if isinstance(v,float)else v) for k,v in d.items() if v is not None))
+

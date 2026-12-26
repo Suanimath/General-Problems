@@ -56,7 +56,7 @@ def archive(src,dest,files):
 
 def run(a):
     x=archive(a.kernels,a.dest/'kernels',['scores.json','kernel.json'])
-    y=archive(a.scalar,a.dest/'scalar',['qualification.json'])
+    y=archive(a.scalar,a.dest/'scalar',['qualification.json','batch_census.json','batch_values.npz'])
     z=archive(a.wave,a.dest/'wave',[])
     for key in ('uuid','sm','model','driver','versions','tf32_override','x64'):
         require(x[key]==y[key]==z[key],'environment mismatch')

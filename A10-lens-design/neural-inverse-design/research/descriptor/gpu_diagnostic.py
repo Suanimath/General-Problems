@@ -53,6 +53,56 @@ def compare(a,b):
     z=np.max(np.abs(a[f]-b[f])/np.maximum(1.,np.abs(b[f])),initial=0.)
     return float(z)
 
+def census(where,de,batch,rc):
+    """Re-evaluate the full DE tape with the release LDG batch command.
+
+    A diagnostic, with no access from search. All 24,240 points already have
+    scalar DE-device scores. There is no synthetic padding.
+    """
+    from time import perf_counter,process_time
+    require(de.shape==(24240,25),'complete tape only')
+    result=[];times=[];models={}
+    for start in range(0,len(de),300):
+        d=de[start:start+300]
+        x=np.ascontiguousarray(d[:,:18])
+        g=np.ascontiguousarray(d[:,18:24])
+        size=len(x)
+        t=perf_counter()
+        if size not in models:
+            comp=batch.lower(x,g).compile()
+            v=comp.cost_analysis()
+            if isinstance(v,list):v=v[0]
+            mem=comp.memory_analysis()
+            models[size]=dict(compile_wall=perf_counter()-t,
+                cost={k:float(v[k]) for k in ('flops','transcendentals','bytes accessed')if k in v},
+                memory={k:int(getattr(mem,k)) for k in ('argument_size_in_bytes','temp_size_in_bytes','output_size_in_bytes')})
+        t=perf_counter();u=process_time()
+        values=rc.check('DE_to_LDG_batch',batch(x,g),size)
+        y=np.asarray(values)
+        times.append([size,perf_counter()-t,process_time()-u])
+        result.append(y)
+    v=np.concatenate(result)
+    expected=de[:,-1]
+    gap=compare(v,expected)
+    error=abs(v-expected)/np.maximum(1.,abs(expected))
+    keep=[q[1] for q in times[1:-1]]
+    old=np.argsort(expected,kind='stable')
+    new=np.argsort(v,kind='stable')
+    report=dict(sizes=models,calls=times,wall_median_300=float(np.median(keep)),
+               wall_mean_300=float(np.mean(keep)),estimated_batch_hours=25000000./300*np.mean(keep)/3600.,
+               n=len(v),abs_max=np.max(abs(v-expected)),max_scaled=gap,worst_row=int(np.argmax(error)),
+               quantile_scaled=np.quantile(error,[.5,.9,.99,.999]),rank_positions_changed=np.count_nonzero(old!=new),
+               inversions_adjacent=int(np.count_nonzero(np.diff(v[old])<0.)),same_best=bool(old[0]==new[0]),
+               best_index=int(new[0]),best_value=float(v[new[0]]))
+    save(where/'batch_census.json',report)
+    np.savez_compressed(where/'batch_values.npz',values=v)
+    rc.sync()
+    print('DE -> LDG',len(v),'max scaled',gap,'different ranks',report['rank_positions_changed'],
+          'ms per 300',round(report['wall_mean_300']*1000,2),flush=True)
+    require(gap<1.e-7 and report['same_best'],'full DE batch qualification')
+    return {k:val for k,val in report.items()if k!='calls'}
+
+
 def run(where,archive):
     rc=Receipt(where)
     score=Scalar(rc)
@@ -99,6 +149,7 @@ def run(where,archive):
     require(np.min(out['valid'])<6390 and np.max(out['valid'])==6390,'mask coverage')
     save(where/'equivalence.json',out)
     print('relative',out['relative_delta'],'terms',out['term_delta'],'mask changes',out['mask_disagreements'],flush=True)
+    out["census"]=census(where,de,batch,rc)
     # Inspect the unmodified JAX reverse gradient and a forward CUDA tangent packet.
     free=DoubleGaussObjective(enable_grad=True,enable_hessian=False,sensor_z_mode='optimize')
     q=next(iter(read(DATA/'DG32/subset.json').values()))
