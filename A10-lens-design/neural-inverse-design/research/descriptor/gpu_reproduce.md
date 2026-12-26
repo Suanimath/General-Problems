@@ -79,3 +79,44 @@ bash gpu_run.sh audit2 gpu_verify.py data/MYCUT2/champion.json data/MYJOINT2/cha
 
 `gpu_prefix.py` 从历史记录重建较短预算的全部离散抽样、种子、分配、更新、存档和实耗。只有前几代每次都跑足相同内层限额，才能切出整数倍截点。按代实测的 CPU 与墙钟覆盖实际工作区间，冷却据同一单调时钟区间扣除。`receipt.json` 中的启动参数以及 `hardware_cost.json` 中的整程遥测摘要仍属于来源运行，两处都有明确标识。不同预算下的同一种子存在重叠，不能增加独立样本数。开发对照 `GD00c` 的第一代可在临时新目录复查这一逻辑，预期 4096 次搜索、4224 次原值、59 次梯度。该小例只有两个描述符，无法用作联合分支的 25 个描述符起点。
 
+
+## 成像与统计补充命令
+
+完成主评测再作以下独立诊断。`$GG/fixture/candidates.json` 对应上文同一份控制镜头输入，并已经运行过 `gpu_verify.py`。
+
+```bash
+bash gpu_run.sh deriv gpu_derivatives.py
+"$LDGPY" gpu_post.py derivatives "$GG/deriv" data/CHECK_D
+bash gpu_run.sh psf_control gpu_psf.py "$GG/fixture/candidates.json" --fixture --fields 3
+"$LDGPY" gpu_post.py psf "$GG/psf_control" data/CHECK_P "$GG/fixture/candidates.json"
+bash gpu_run.sh boxes_control gpu_enclose.py "$GG/fixture/candidates.json" --fixture
+"$LDGPY" gpu_post.py interval "$GG/boxes_control" data/CHECK_I "$GG/fixture/candidates.json"
+bash gpu_run.sh arch_control gpu_archive.py --fixture "$GG/fixture/candidates.json"
+"$LDGPY" gpu_post.py archive "$GG/arch_control" data/CHECK_A "$GG/fixture/candidates.json"
+```
+
+对已提交的两份冠军和双方全部提交的档案。
+
+```bash
+winners=(data/MYORIG/champion.json data/MYJOINT/champion.json)
+bash gpu_run.sh image415 gpu_psf.py "${winners[@]}" --fields 21
+"$LDGPY" gpu_post.py psf "$GG/image415" data/PSF415 "${winners[@]}"
+bash gpu_run.sh enclosure415 gpu_enclose.py "${winners[@]}"
+"$LDGPY" gpu_post.py interval "$GG/enclosure415" data/BOX415 "${winners[@]}"
+bash gpu_run.sh census415 gpu_archive.py --pair data/MYPAIR
+"$LDGPY" gpu_post.py archive "$GG/census415" data/ALL415 data/MYPAIR/paired.json
+```
+
+`gpu_post.py` 的设备比对默认使用本机开发首代已归档的 `data/GD02first/check.json`。在其他机器上复跑需要先设 `export DG_POST_DEVICE=data/MYORIG/receipt.json`，指向新研究自己的完整开发基准，不能把新设备的时长算进现有硬件组。上下游既有档案的比对始终需要相同设备。
+
+冻结一个开发版本或多个预算各自的开发版本，核对留出分支，最后逐预算分别汇总。切勿把同一初值的不同预算、校准变体或重复处方计作多个独立种子。
+
+```bash
+"$LDGPY" gpu_panel.py freeze data/LOCK.json data/MYPAIR data/MYPAIR2
+"$LDGPY" gpu_panel.py gate data/LOCK.json data/MYPR416
+"$LDGPY" gpu_panel.py panel data/LOCK.json data/PANEL data/MYPAIR416 data/MYPAIR417
+"$LDGPY" gpu_ledger.py "$GG" data/COSTS/labels.txt data/MYCOSTS --complete
+```
+
+`gpu_ledger.py` 读每个前台任务的原始 `usage.json`、`telemetry.jsonl` 和 `hardware.json`。第二个参数为两列文本，第一列是监督目录名，第二列是实验类别。`--complete` 会拒绝未结束或未分类的记录。另行复跑时按实际名称另建两列清单。
+

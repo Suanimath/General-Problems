@@ -157,6 +157,17 @@ def compare(root,prefix,branch,guard,verify_log,target):
           original_valid=bool(ref.get('valid')),original_real_valid=bool(ref.get('real_valid')),
           paired_win=win,with_stop_and_fine=strict,
           both_physical_win=bool(strict and ref.get('real_valid') and ratios.get('real_max_poly_um',np.inf)<1.))
+    out['groups']=dict(author=root.name,prefix=prefix.name,branch=branch.name)
+    out['artifacts']={name:sha(path) for name,path in (
+        ('author_input',root/'records.json'),('author_bills',root/'receipt.json'),('common',prefix/'first.json'),
+        ('caps',prefix/'limits.json'),('joint_setup',branch/'config.json'),
+        ('joint_cost',branch/'original.json'),('joint_prescriptions',branch/'candidates.json'),
+        ('joint_source_reads',branch/'reads.json'),('joint_device',branch/'cuda.json'))}
+    out['accounting']=dict(shared=p,suffix=q,author_cpu_by_group=p['cpu']+q['cpu'],
+          author_wall_by_group=p['wall']+q['wall'],joint_supervised_wall=hw['used']['elapsed'],joint_cpu=hw['used']['cpu'],
+          joint_cooling=hw['cooling_s'],joint_by_group_with_common_wall=p['wall']+hw['used']['elapsed'],
+          joint_by_group_with_common_cpu=p['cpu']+hw['used']['cpu'],independent_wall=ars['used']['elapsed'],
+          independent_cpu=ars['used']['cpu'])
     save(target/'paired.json',out)
     save(branch/'hardware_cost.json',hw)
     save(target/'verification_cost.json',dict(resources=ars,device=ar))
