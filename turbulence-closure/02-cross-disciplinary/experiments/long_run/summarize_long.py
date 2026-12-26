@@ -58,8 +58,34 @@ def input_records(root,reference):
     return fields,spectra
 
 
+def select_record(root,cuda,j,method,fields):
+    """At migration boundaries each (initial condition, closure) has a single owner."""
+    cpu=root/f"{j:02d}-{method}"
+    gpu=cuda/f"long{j:02d}"/f"frame_{j:02d}"/cpu.name
+    if cpu.with_suffix(".json").exists():
+        if gpu.with_suffix(".json").exists():
+            raise ValueError("duplicate long trajectory")
+        return cpu
+    meta=read(gpu.parent.parent/"run.json")
+    if (meta["input_sha256"]!=EXPECTED or meta["mode"]!="long" or j not in meta["frames"]
+            or meta["precision"]!="float64/complex128"
+            or read(gpu.parent/"input.json")["w0_id"]!=fields[j]["field_id"]):
+        raise ValueError("wrong CUDA input or mode")
+    manifest=read(gpu.parent/"complete.json")["files"]
+    for f in (gpu.parent/"input.json",gpu.with_suffix(".json"),gpu.with_suffix(".npz")):
+        if sha(f)!=manifest[f.name]:
+            raise ValueError("corrupt CUDA archive")
+    return gpu
+
+
 def trajectory(path,j,method,fields,reference):
     info=read(path.with_suffix(".json"))
+    if info.get("backend","").startswith("cuda"):
+        info.update(max_good_peak=info["max_sampled_peak"],cpu_s=None,
+                    job_s=info["total_wall_s"],mu_capped=info.get("capped"),
+                    guard_excess=info.get("excess"))
+        if info["executed"]<info["attempted"] or info["gpu_s"]<=0.:
+            raise ValueError("incorrect CUDA step count or timing")
     if (info["frame"]!=j or info["method"]!=method or info["dt"]!=DT
             or info["steps"]!=STEPS or info["gap"]!=GAP or
             sha(path.with_suffix(".npz"))!=info["spectra_sha256"]):
@@ -88,7 +114,8 @@ def trajectory(path,j,method,fields,reference):
             raise ArithmeticError("500-step state mismatch")
     report=dict(frame=j,method=method,status=info["status"],attempted=info["attempted"],
                 final_logged_t=t[-1]["t"],peak=info["max_good_peak"],
-                cpu_s=info["cpu_s"],wall_s=info["wall_s"],job_s=info["job_s"],
+                backend=info.get("backend","cpu-fftw"),cpu_s=info["cpu_s"],
+                gpu_s=info.get("gpu_s"),wall_s=info["wall_s"],job_s=info["job_s"],
                 hash_match_at_500=match,max_diff_at_500=diff)
     for a in ("E","Z"):
         b=[x["budget"] for x in t[1:]]
@@ -106,7 +133,7 @@ def describe(method,frame,x,sp,target):
     return dict(method=method,frame=frame,**dict(zip(FIELDS,x,strict=True)),**error(sp,target))
 
 
-def table(root,reference):
+def table(root,reference,cuda):
     fields,spectra=input_records(root,reference)
     target=spectra.mean(axis=0)
     init=moments(fields)
@@ -124,7 +151,8 @@ def table(root,reference):
         filtered=[]
         models=[]
         for j in FRAMES:
-            meta,raw,sp=trajectory(root/f"{j:02d}-{method}",j,method,fields,reference)
+            path=select_record(root,cuda,j,method,fields)
+            meta,raw,sp=trajectory(path,j,method,fields,reference)
             attempts.append(meta)
             for i,x in enumerate(raw):
                 history.append(dict(method=method,frame=j,t=i*DT*GAP,**dict(zip(FIELDS,x,strict=True))))
@@ -163,5 +191,6 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("root",type=Path)
     p.add_argument("--holdout",type=Path,default=ROLLOUT/"holdout")
+    p.add_argument("--cuda",type=Path,default=ROLLOUT.parent/"case1_cuda")
     args=p.parse_args()
-    table(args.root,args.holdout)
+    table(args.root,args.holdout,args.cuda)
