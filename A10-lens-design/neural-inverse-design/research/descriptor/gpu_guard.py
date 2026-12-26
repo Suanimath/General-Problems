@@ -13,7 +13,7 @@ def affinity_temperatures():
     tt=psutil.sensors_temperatures().get('coretemp',[])
     return max((t.current for t in tt if t.label in allowed),default=None)
 
-def snapshot(h,pid,t0):
+def snapshot(h,pid,t0,storage):
     memory=nv.nvmlDeviceGetMemoryInfo(h)
     util=nv.nvmlDeviceGetUtilizationRates(h)
     flags=nv.nvmlDeviceGetCurrentClocksEventReasons(h)
@@ -38,7 +38,7 @@ def snapshot(h,pid,t0):
         own_MiB=sum(v for k,v in procs.items() if k in pids),other=len(set(procs)-pids),
         thermal=bool(flags & (0x20|0x40)),clocks_flags=flags,own_sm_pct=sm_pct,
         CPU_C=cpu_temp(),pinned_C=affinity_temperatures(),cpu=cpu,rss_MiB=rss,cpu_busy=psutil.cpu_percent(),load=os.getloadavg()[0],
-        disk_GiB=psutil.disk_usage(ROOT).free/2**30,ram_GiB=psutil.virtual_memory().available/2**30)
+        data_disk_GiB=psutil.disk_usage(storage).free/2**30,disk_GiB=psutil.disk_usage(ROOT).free/2**30,ram_GiB=psutil.virtual_memory().available/2**30)
 
 def main():
     dest=Path(sys.argv[1]).resolve()
@@ -62,7 +62,7 @@ def main():
     try:
         with (dest/'telemetry.jsonl').open('x') as log:
             while True:
-                last=snapshot(h,proc.pid if proc else None,t0)
+                last=snapshot(h,proc.pid if proc else None,t0,dest)
                 last["cooling"]=cooling is not None
                 print(json.dumps(last),file=log,flush=True)
                 temp=last['CPU_C'] or 0.
@@ -85,7 +85,7 @@ def main():
                     if proc:
                         cool_start=time.monotonic()
                         os.killpg(proc.pid,signal.SIGSTOP)
-                if last['free_MiB']<4096 or last['ram_GiB']<4 or last['disk_GiB']<5:fail='memory or disk'
+                if last['free_MiB']<4096 or last['ram_GiB']<4 or min(last['disk_GiB'],last['data_disk_GiB'])<5:fail='memory or disk'
                 if high>=10:fail='sustained shared high GPU load'
                 if any((d/'STOP').exists() for d in (dest,ROOT,ROOT.parent,ROOT.parent/'cooke')):fail='STOP'
                 if fail:break

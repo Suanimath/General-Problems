@@ -102,6 +102,15 @@ def author_release(src,dest):
                    rect_gradient=ngrad*MASKED_RAYS)
     checked['best_index']=min(report['winners'],key=lambda i:rows[i-1]['after']['F'])
     best=rows[checked['best_index']-1]['after']
+    if info.get('tape'):
+        for i in range(1,len(rows)+1):
+            path=dp/f'job_{i:05d}.out.npz'
+            a=np.load(path,allow_pickle=False)['trace']
+            require(a.shape==(bills[i]['n'],19) and
+                    hashlib.sha256(np.ascontiguousarray(a[:,:18]).tobytes()).hexdigest()==bills[i]['proposals'],
+                    'paid short-run tape')
+            (dest/'tape').mkdir(exist_ok=True)
+            shutil.copyfile(path,dest/'tape'/path.name)
     save(dest/'champion.json',{'original':best})
     save(dest/'checked.json',checked)
     save(dest/'hardware_cost.json',rs)
@@ -160,12 +169,27 @@ def compare_tape(left,right,out):
         err=diff/np.maximum(1.,np.abs(x[same,-1]))
         a,b=[read(k/(v+'.out.json')) for k in [d,e]]
         rows.append(dict(job=v,same_input=True,matched=int(sum(same)),n=len(y),
-           first_divergence=int(loc[0]) if len(loc) else None,absolute=max(diff),scaled=max(err),q99=np.percentile(err,99),
+           first_divergence=int(loc[0]) if len(loc) else None,different_values=int(np.count_nonzero(diff)),
+           rank_positions_changed=int(np.count_nonzero(np.argsort(x[:,-1],kind='stable')!=np.argsort(y[:,-1],kind='stable'))),
+           absolute=max(diff),scaled=max(err),q99=np.percentile(err,99),
            search=[a['bipop_objective_value'],b['bipop_objective_value']],post=[a['objective_value'],b['objective_value']],
            max_pre_theta=float(np.max(abs(np.array(a['bipop_result']['raw_theta'])-b['bipop_result']['raw_theta']))),
            max_theta=float(np.max(abs(np.array(a['raw_theta'])-b['raw_theta']))),
            gradients=[a['post_optimization_gradient_evaluations_used'],b['post_optimization_gradient_evaluations_used']]))
     require(rows,'no tape')
+    if len(rows)==4 and sum(t.get('n',0) for t in rows)==8192:
+        old=read(DATA/'LD00p/records.json')['records']
+        compare=[]
+        for i,j in enumerate(old,1):
+            new=read_one(d/f'job_{i:05d}.in.json')
+            require(new['input_sha256']==j['input_sha256'] and new['descriptor']==j['descriptor'],'same migration job')
+            row=dict(job=i)
+            for k in ('before','after'):
+                v=new[k];t=j[k]
+                row[k]=dict(same_glass=v['ids']==t['ids'],max_abs_geometry=np.max(abs(np.array(v['q'])-t['q'])),
+                    F_change=v['F']-t['F'],ratio=v['F']/t['F'])
+            compare.append(row)
+        save(out/'cpu_migration.json',compare)
     save(out/'trajectory.json',rows)
     print(len(rows),sum(r.get('matched',0)for r in rows),'same input points')
 
