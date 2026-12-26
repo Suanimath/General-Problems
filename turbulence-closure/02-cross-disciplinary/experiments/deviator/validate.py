@@ -20,13 +20,15 @@ def norm(a,b):
     return float(np.linalg.norm(a-b)/np.linalg.norm(b))
 
 
-def compare(n,x,src):
+def compare(n,x,src,spin=True):
     b=len(x)
     k=192 if n<=64 else 112
     fields=np.stack([fixture(n,j,True) for j in range(2)])
     probes=np.concatenate([fields,x])
     common=dict(n=n,k=k,axis=AXIS[src],interval=DT[src],nu=NU[src])
     for name in ("ngm6","ngm4","jh","visible","balance","fast","line","bare","leith"):
+        if not spin and not name.startswith("ngm"):
+            continue
         pair=[EdgeCN,Standard]
         extra={}
         for guard in ([False,True] if name in ("ngm6","jh") else [False]):
@@ -35,7 +37,8 @@ def compare(n,x,src):
                 extra=dict(protect="radial")
             data=[]
             for e in pair:
-                a=e(model=name,batch=len(probes),**common,**extra)
+                kw=dict(spin=spin) if e in (Standard,Protected) else {}
+                a=e(model=name,batch=len(probes),**common,**extra,**kw)
                 rhs=a.rhs(probes)
                 y,o,_=a.run(probes,1)
                 yy,oo,_=a.run(probes,1)
@@ -50,9 +53,11 @@ def compare(n,x,src):
                 a,b1,c=norm(x1[i],x0[i]),norm(x1[i][k0],x0[i][k0]),norm(t1[1:,i],t0[1:,i])
                 if a>5.e-12 or b1>2.e-9 or c>2.e-10 or l0[i,7]!=l1[i,7]:
                     raise AssertionError((name,n,guard,i,a,b1,c))
-                yield dict(src=src,n=n,solver=name,route="CN",k=k,member=i,guard=guard,
+                yield dict(src=src,n=n,solver=name,route="CN",spin=spin,k=k,member=i,guard=guard,
                         input=array_id(probes[i]),rhs=a,upper=b1,end=c,cpu=None,count=l0[i,7])
     for name in ("line","ring","joint","jh","ngm4","ngm6","visible"):
+        if not spin and not name.startswith("ngm"):
+            continue
         p=Model(name,k,scheme="wide4",folded=name=="line",every=4 if name in ("line","ring") else 1)
         variants=[p]
         if n==64:
@@ -63,7 +68,7 @@ def compare(n,x,src):
         for v in variants:
             data=[]
             for typ in (Four,Velocity):
-                e=typ(src,n,v,b)
+                e=typ(src,n,v,b,**(dict(spin=spin) if typ==Velocity else {}))
                 f,o=four_blocks(e,x)
                 y,stats,_=e.run(x,2)
                 a1,_,_=e.run(x,1)
@@ -80,7 +85,7 @@ def compare(n,x,src):
                 if not err<1.e-10 or not end<1.e-9 or count!=data[1][1][i,19]:
                     raise AssertionError((n,v,err,end,count))
                 tag=name+("_fold" if v.folded else "")+f"_{v.every}_{v.mapping}"
-                yield dict(src=src,n=n,solver=tag,route="wide4",k=k,member=i,guard=v.guard,
+                yield dict(src=src,n=n,solver=tag,route="wide4",spin=spin,k=k,member=i,guard=v.guard,
                        input=array_id(z),rhs=None,upper=None,end=end,cpu=err,count=count)
 
 
@@ -109,6 +114,7 @@ def check(root,target):
         dev=lowpass(validation(kf,250),n) if src=="kf" else resize(case,n)*grid(n)[-1]
         w=np.stack((fixture(n,8),dev))
         rows.extend(compare(n,w,src))
+        rows.extend(compare(n,w,src,False))
         print(n,src,len(rows),{t:max(y[t] or 0. for y in rows) for t in ("rhs","upper","end","cpu")},
               flush=True)
         cp.get_default_memory_pool().free_all_blocks()
@@ -137,12 +143,12 @@ def timed(n,root):
         if p is None:
             k=64
             args=dict(n=n,model=label,k=k,batch=b,interval=DT[src],nu=NU[src],axis=AXIS[src])
-            charge=work(label,n)*k,classic_price(label,n)*k
+            charge=work(label,n)*k,classic_price(label,n,True)*k
             cls=(EdgeCN,Standard)
         else:
             k=p.k
             args=dict(n=n,p=p,batch=b,src=src)
-            charge=p.fft_count(n,1),price(p,n,1)
+            charge=p.fft_count(n,1),price(p,n,1,True)
             cls=(Four,Velocity)
         if not charge[1]<charge[0]:
             raise ValueError((label,"cost",charge))

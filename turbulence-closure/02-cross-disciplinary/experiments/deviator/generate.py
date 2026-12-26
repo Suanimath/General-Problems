@@ -14,10 +14,10 @@ def one(source,old,new):
     return source.replace(old,new)
 
 
-def fuse(source,n,cells=2.):
+def fuse(source,n,cells=2.,spin=False):
     """Expand the changed functions in memory for NVRTC, never patch the originals."""
     code=(f"constexpr int NGRID={n};\nconstexpr double SCALE={variable(n,3,cells):.17g};\n"
-          +(HERE/"project.cu").read_text())
+          +(HERE/("spin.cu" if spin else "project.cu")).read_text())
     marker="__device__ inline Z crop("
     source=one(source,marker,code+"\n"+marker)
     source=one(source,"times(spectrum[b*P+off],1./R)",
@@ -34,7 +34,12 @@ def degree(model):
     return {"ngm4":2,"ngm6":3}.get(model,0)
 
 
-def price(p,n,frames):
+def units(model,spin):
+    d=degree(model)
+    return {0:4,2:8,3:10}[d] if spin else 4+3*d
+
+
+def price(p,n,frames,spin=False):
     """3N/2 units per trajectory for Model objects, with start-up stages included."""
     degree(p.base())
     total=p.fft_count(n,frames)
@@ -42,12 +47,12 @@ def price(p,n,frames):
     calls=4*t if p.scheme=="rk4" else t+3*min(t,3)
     old={"ngm4":15,"ngm6":19}.get(p.method,5)
     ratio=(25./24.)**2*np.log(25.*n/16)/np.log(1.5*n) if p.method=="ring" else 1.
-    return float(total-(old-4-3*degree(p.base()))*calls*ratio)
+    return float(total-(old-units(p.base(),spin))*calls*ratio)
 
 
-def classic_price(model,n):
+def classic_price(model,n,spin=False):
     """A complete five-stage step including the gate transforms, if any."""
-    cost=5*(4+3*degree(model))
+    cost=5*units(model,spin)
     if model in ("fast","line","stage","ring"):
         # 'ring' in Batch also refreshes only on stage zero.
         cost+=20 if model=="stage" else 4
