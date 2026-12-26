@@ -1,0 +1,1466 @@
+{
+  "synthetic": true,
+  "jax": "0.10.0",
+  "traces": {
+    "32": {
+      "upstream": {
+        "exponax": {
+          "steps": 200,
+          "every": 50,
+          "per_step": {
+            "RFFT": 3,
+            "IRFFT": 9
+          },
+          "outside_steps": {
+            "FFT": 8,
+            "IFFT": 10,
+            "RFFT": 1
+          },
+          "force_sha256": "24de3a1e672f767f3d5ca0cf75eeb3bcce310776fb2cf33d90609a7a965abef4"
+        },
+        "jax-cfd": {
+          "steps": 200,
+          "every": 50,
+          "per_step": {
+            "RFFT": 4,
+            "IRFFT": 4
+          },
+          "outside_steps": {},
+          "force_sha256": "24de3a1e672f767f3d5ca0cf75eeb3bcce310776fb2cf33d90609a7a965abef4"
+        }
+      },
+      "fourier": {
+        "steps": 200,
+        "every": 50,
+        "per_step": {
+          "IRFFT": 8,
+          "RFFT": 2
+        },
+        "outside_steps": {
+          "FFT": 6,
+          "IFFT": 9,
+          "RFFT": 1,
+          "IRFFT": 4
+        },
+        "core": 2000,
+        "weighted_with_io": 2035,
+        "force_sha256": "24de3a1e672f767f3d5ca0cf75eeb3bcce310776fb2cf33d90609a7a965abef4"
+      },
+      "custom": {
+        "rk4": {
+          "internal_h": 0.02,
+          "active_half_nonzero": 377,
+          "quadrature": 40,
+          "cumulative_rhs": [
+            200,
+            400,
+            600,
+            800
+          ],
+          "negative": 0,
+          "core": 6652.410118609203,
+          "with_io": 6662.410118609203,
+          "calls": 4008
+        },
+        "etd2": {
+          "internal_h": 0.02,
+          "active_half_nonzero": 230,
+          "quadrature": 32,
+          "cumulative_rhs": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "negative": 0,
+          "core": 2000.0,
+          "with_io": 2010.0,
+          "calls": 2008
+        },
+        "etd2_wide": {
+          "internal_h": 0.02,
+          "active_half_nonzero": 377,
+          "quadrature": 40,
+          "cumulative_rhs": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "negative": 0,
+          "core": 3326.2050593046015,
+          "with_io": 3336.2050593046015,
+          "calls": 2008
+        },
+        "diagonal": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 324,
+          "quadrature": 30,
+          "cumulative_rhs": [
+            128,
+            228,
+            328,
+            428
+          ],
+          "negative": 214,
+          "core": 1845.8342357699232,
+          "with_io": 1855.8342357699232,
+          "calls": 2132
+        },
+        "outer": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 373,
+          "quadrature": 32,
+          "cumulative_rhs": [
+            128,
+            228,
+            328,
+            428
+          ],
+          "negative": 214,
+          "core": 2140.0,
+          "with_io": 2150.0,
+          "calls": 2132
+        },
+        "wide_grid": {
+          "internal_h": 0.02,
+          "active_half_nonzero": 377,
+          "quadrature": 40,
+          "cumulative_rhs": [
+            62,
+            112,
+            162,
+            212
+          ],
+          "negative": 0,
+          "core": 1762.8886814314387,
+          "with_io": 1772.8886814314387,
+          "calls": 1068
+        },
+        "octagon": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 405,
+          "quadrature": 32,
+          "cumulative_rhs": [
+            128,
+            228,
+            328,
+            428
+          ],
+          "negative": 214,
+          "core": 1712.0,
+          "with_io": 1722.0,
+          "calls": 2132,
+          "alias_margin": 1,
+          "active_nonzero": 780,
+          "paired_relative": 4.4293978619603185e-16,
+          "single_relative": 0.395452911141628
+        },
+        "oct_safe": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 405,
+          "quadrature": 32,
+          "cumulative_rhs": [
+            128,
+            228,
+            328,
+            428
+          ],
+          "negative": 214,
+          "core": 1712.0,
+          "with_io": 1722.0,
+          "calls": 2132,
+          "alias_margin": 1,
+          "active_nonzero": 780,
+          "paired_relative": 4.4233969412490956e-16,
+          "single_relative": 0.37950499370380486
+        },
+        "oct_symmetric": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 405,
+          "quadrature": 32,
+          "cumulative_rhs": [
+            128,
+            228,
+            328,
+            428
+          ],
+          "negative": 214,
+          "core": 1712.0,
+          "with_io": 1722.0,
+          "calls": 2132,
+          "alias_margin": 1,
+          "active_nonzero": 780,
+          "paired_relative": 4.856005098435606e-16,
+          "single_relative": 0.3838471488417655
+        },
+        "oct_plus": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 405,
+          "quadrature": 32,
+          "cumulative_rhs": [
+            128,
+            228,
+            328,
+            428
+          ],
+          "negative": 16,
+          "core": 1712.0,
+          "with_io": 1722.0,
+          "calls": 2132,
+          "alias_margin": 1,
+          "active_nonzero": 780,
+          "paired_relative": 4.4293978619603185e-16,
+          "single_relative": 0.395452911141628
+        },
+        "oct_exact": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 405,
+          "quadrature": 32,
+          "cumulative_rhs": [
+            224,
+            424,
+            624,
+            824
+          ],
+          "negative": 412,
+          "core": 3296.0,
+          "with_io": 3306.0,
+          "calls": 3716,
+          "alias_margin": 1,
+          "active_nonzero": 780,
+          "paired_relative": 4.4293978619603185e-16,
+          "single_relative": 0.395452911141628
+        },
+        "oct_wide": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 405,
+          "quadrature": 32,
+          "cumulative_rhs": [
+            128,
+            228,
+            328,
+            428
+          ],
+          "negative": 214,
+          "core": 1712.0,
+          "with_io": 1722.0,
+          "calls": 2132,
+          "alias_margin": 1,
+          "active_nonzero": 780,
+          "paired_relative": 4.4293978619603185e-16,
+          "single_relative": 0.395452911141628
+        },
+        "oct_15": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 344,
+          "quadrature": 30,
+          "cumulative_rhs": [
+            128,
+            228,
+            328,
+            428
+          ],
+          "negative": 214,
+          "core": 1476.6673886159385,
+          "with_io": 1486.6673886159385,
+          "calls": 2132,
+          "alias_margin": 3,
+          "active_nonzero": 660,
+          "paired_relative": 5.486778783773608e-16,
+          "single_relative": 0.3598279004245824
+        },
+        "oct_14": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 305,
+          "quadrature": 28,
+          "cumulative_rhs": [
+            128,
+            228,
+            328,
+            428
+          ],
+          "negative": 214,
+          "core": 1260.248092817401,
+          "with_io": 1270.248092817401,
+          "calls": 2132,
+          "alias_margin": 2,
+          "active_nonzero": 584,
+          "paired_relative": 5.222337554660883e-16,
+          "single_relative": 0.35612249695967857
+        },
+        "oct_tail": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 405,
+          "quadrature": 32,
+          "cumulative_rhs": [
+            128,
+            228,
+            328,
+            428
+          ],
+          "negative": 214,
+          "core": 1712.0,
+          "with_io": 1722.0,
+          "calls": 2132,
+          "alias_margin": 1,
+          "active_nonzero": 780,
+          "paired_relative": 4.4293978619603185e-16,
+          "single_relative": 0.395452911141628
+        },
+        "spin": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 373,
+          "quadrature": 32,
+          "cumulative_rhs": [
+            128,
+            228,
+            328,
+            428
+          ],
+          "negative": 214,
+          "core": 1712.0,
+          "with_io": 1722.0,
+          "calls": 2132,
+          "alias_margin": 1,
+          "active_nonzero": 716,
+          "paired_relative": 4.349894238551929e-16,
+          "single_relative": 0.2928167473985565
+        },
+        "spin15": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 324,
+          "quadrature": 30,
+          "cumulative_rhs": [
+            128,
+            228,
+            328,
+            428
+          ],
+          "negative": 214,
+          "core": 1476.6673886159385,
+          "with_io": 1486.6673886159385,
+          "calls": 2132,
+          "alias_margin": 3,
+          "active_nonzero": 620,
+          "paired_relative": 4.94395151000574e-16,
+          "single_relative": 0.24443095859614605
+        },
+        "spin_exact": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 373,
+          "quadrature": 32,
+          "cumulative_rhs": [
+            224,
+            424,
+            624,
+            824
+          ],
+          "negative": 412,
+          "core": 3296.0,
+          "with_io": 3306.0,
+          "calls": 3716,
+          "alias_margin": 1,
+          "active_nonzero": 716,
+          "paired_relative": 4.349894238551929e-16,
+          "single_relative": 0.2928167473985565
+        }
+      }
+    },
+    "64": {
+      "upstream": {
+        "exponax": {
+          "steps": 400,
+          "every": 100,
+          "per_step": {
+            "RFFT": 3,
+            "IRFFT": 9
+          },
+          "outside_steps": {
+            "FFT": 8,
+            "IFFT": 10,
+            "RFFT": 1
+          },
+          "force_sha256": "47957657630c024a67e599c58276174e1829ff2cf850979ebcd42317c2bd2d1b"
+        },
+        "jax-cfd": {
+          "steps": 400,
+          "every": 100,
+          "per_step": {
+            "RFFT": 4,
+            "IRFFT": 4
+          },
+          "outside_steps": {},
+          "force_sha256": "47957657630c024a67e599c58276174e1829ff2cf850979ebcd42317c2bd2d1b"
+        }
+      },
+      "fourier": {
+        "steps": 400,
+        "every": 100,
+        "per_step": {
+          "IRFFT": 8,
+          "RFFT": 2
+        },
+        "outside_steps": {
+          "FFT": 6,
+          "IFFT": 9,
+          "RFFT": 1,
+          "IRFFT": 4
+        },
+        "core": 4000,
+        "weighted_with_io": 4035,
+        "force_sha256": "47957657630c024a67e599c58276174e1829ff2cf850979ebcd42317c2bd2d1b"
+      },
+      "custom": {
+        "rk4": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 1430,
+          "quadrature": 80,
+          "cumulative_rhs": [
+            400,
+            800,
+            1200,
+            1600
+          ],
+          "negative": 0,
+          "core": 13170.683531015338,
+          "with_io": 13180.683531015338,
+          "calls": 8008
+        },
+        "etd2": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 945,
+          "quadrature": 64,
+          "cumulative_rhs": [
+            200,
+            400,
+            600,
+            800
+          ],
+          "negative": 0,
+          "core": 4000.0,
+          "with_io": 4010.0,
+          "calls": 4008
+        },
+        "etd2_wide": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 1430,
+          "quadrature": 80,
+          "cumulative_rhs": [
+            200,
+            400,
+            600,
+            800
+          ],
+          "negative": 0,
+          "core": 6585.341765507669,
+          "with_io": 6595.341765507669,
+          "calls": 4008
+        },
+        "diagonal": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1282,
+          "quadrature": 60,
+          "cumulative_rhs": [
+            228,
+            428,
+            628,
+            828
+          ],
+          "negative": 414,
+          "core": 3582.206113157119,
+          "with_io": 3592.206113157119,
+          "calls": 4132
+        },
+        "outer": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1464,
+          "quadrature": 64,
+          "cumulative_rhs": [
+            228,
+            428,
+            628,
+            828
+          ],
+          "negative": 414,
+          "core": 4140.0,
+          "with_io": 4150.0,
+          "calls": 4132
+        },
+        "wide_grid": {
+          "internal_h": 0.01,
+          "active_half_nonzero": 1430,
+          "quadrature": 80,
+          "cumulative_rhs": [
+            112,
+            212,
+            312,
+            412
+          ],
+          "negative": 0,
+          "core": 3391.4510092364494,
+          "with_io": 3401.4510092364494,
+          "calls": 2068
+        },
+        "octagon": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1595,
+          "quadrature": 64,
+          "cumulative_rhs": [
+            228,
+            428,
+            628,
+            828
+          ],
+          "negative": 414,
+          "core": 3312.0,
+          "with_io": 3322.0,
+          "calls": 4132,
+          "alias_margin": 2,
+          "active_nonzero": 3128,
+          "paired_relative": 6.167281758079773e-16,
+          "single_relative": 0.3161648152367955
+        },
+        "oct_safe": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1595,
+          "quadrature": 64,
+          "cumulative_rhs": [
+            228,
+            428,
+            628,
+            828
+          ],
+          "negative": 414,
+          "core": 3312.0,
+          "with_io": 3322.0,
+          "calls": 4132,
+          "alias_margin": 2,
+          "active_nonzero": 3128,
+          "paired_relative": 6.114834916048971e-16,
+          "single_relative": 0.3023780024828421
+        },
+        "oct_symmetric": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1595,
+          "quadrature": 64,
+          "cumulative_rhs": [
+            228,
+            428,
+            628,
+            828
+          ],
+          "negative": 414,
+          "core": 3312.0,
+          "with_io": 3322.0,
+          "calls": 4132,
+          "alias_margin": 2,
+          "active_nonzero": 3128,
+          "paired_relative": 6.060237062490151e-16,
+          "single_relative": 0.30660453038114993
+        },
+        "oct_plus": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1595,
+          "quadrature": 64,
+          "cumulative_rhs": [
+            228,
+            428,
+            628,
+            828
+          ],
+          "negative": 16,
+          "core": 3312.0,
+          "with_io": 3322.0,
+          "calls": 4132,
+          "alias_margin": 2,
+          "active_nonzero": 3128,
+          "paired_relative": 6.167281758079773e-16,
+          "single_relative": 0.3161648152367955
+        },
+        "oct_exact": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1595,
+          "quadrature": 64,
+          "cumulative_rhs": [
+            424,
+            824,
+            1224,
+            1624
+          ],
+          "negative": 812,
+          "core": 6496.0,
+          "with_io": 6506.0,
+          "calls": 7316,
+          "alias_margin": 2,
+          "active_nonzero": 3128,
+          "paired_relative": 6.167281758079773e-16,
+          "single_relative": 0.3161648152367955
+        },
+        "oct_wide": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1595,
+          "quadrature": 64,
+          "cumulative_rhs": [
+            228,
+            428,
+            628,
+            828
+          ],
+          "negative": 414,
+          "core": 3312.0,
+          "with_io": 3322.0,
+          "calls": 4132,
+          "alias_margin": 2,
+          "active_nonzero": 3128,
+          "paired_relative": 6.167281758079773e-16,
+          "single_relative": 0.3161648152367955
+        },
+        "oct_15": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1389,
+          "quadrature": 60,
+          "cumulative_rhs": [
+            228,
+            428,
+            628,
+            828
+          ],
+          "negative": 414,
+          "core": 2865.7648905256956,
+          "with_io": 2875.7648905256956,
+          "calls": 4132,
+          "alias_margin": 3,
+          "active_nonzero": 2720,
+          "paired_relative": 6.527538879812886e-16,
+          "single_relative": 0.3283631061095484
+        },
+        "oct_14": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1233,
+          "quadrature": 56,
+          "cumulative_rhs": [
+            228,
+            428,
+            628,
+            828
+          ],
+          "negative": 414,
+          "core": 2454.333373934595,
+          "with_io": 2464.333373934595,
+          "calls": 4132,
+          "alias_margin": 1,
+          "active_nonzero": 2412,
+          "paired_relative": 6.441519701841404e-16,
+          "single_relative": 0.3515535028497309
+        },
+        "oct_tail": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1595,
+          "quadrature": 64,
+          "cumulative_rhs": [
+            228,
+            428,
+            628,
+            828
+          ],
+          "negative": 414,
+          "core": 3312.0,
+          "with_io": 3322.0,
+          "calls": 4132,
+          "alias_margin": 2,
+          "active_nonzero": 3128,
+          "paired_relative": 6.167281758079773e-16,
+          "single_relative": 0.3161648152367955
+        },
+        "spin": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1464,
+          "quadrature": 64,
+          "cumulative_rhs": [
+            228,
+            428,
+            628,
+            828
+          ],
+          "negative": 414,
+          "core": 3312.0,
+          "with_io": 3322.0,
+          "calls": 4132,
+          "alias_margin": 2,
+          "active_nonzero": 2868,
+          "paired_relative": 5.853358024948634e-16,
+          "single_relative": 0.22371510478443896
+        },
+        "spin15": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1282,
+          "quadrature": 60,
+          "cumulative_rhs": [
+            228,
+            428,
+            628,
+            828
+          ],
+          "negative": 414,
+          "core": 2865.7648905256956,
+          "with_io": 2875.7648905256956,
+          "calls": 4132,
+          "alias_margin": 3,
+          "active_nonzero": 2508,
+          "paired_relative": 6.44025510954598e-16,
+          "single_relative": 0.22991572859274048
+        },
+        "spin_exact": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 1464,
+          "quadrature": 64,
+          "cumulative_rhs": [
+            424,
+            824,
+            1224,
+            1624
+          ],
+          "negative": 812,
+          "core": 6496.0,
+          "with_io": 6506.0,
+          "calls": 7316,
+          "alias_margin": 2,
+          "active_nonzero": 2868,
+          "paired_relative": 5.853358024948634e-16,
+          "single_relative": 0.22371510478443896
+        }
+      }
+    },
+    "128": {
+      "upstream": {
+        "exponax": {
+          "steps": 800,
+          "every": 200,
+          "per_step": {
+            "RFFT": 3,
+            "IRFFT": 9
+          },
+          "outside_steps": {
+            "FFT": 8,
+            "IFFT": 10,
+            "RFFT": 1
+          },
+          "force_sha256": "99eb24c2bbcca3096470607dd60969f10d4c4a818083df52f0271984b8c1bd05"
+        },
+        "jax-cfd": {
+          "steps": 800,
+          "every": 200,
+          "per_step": {
+            "RFFT": 4,
+            "IRFFT": 4
+          },
+          "outside_steps": {},
+          "force_sha256": "99eb24c2bbcca3096470607dd60969f10d4c4a818083df52f0271984b8c1bd05"
+        }
+      },
+      "fourier": {
+        "steps": 800,
+        "every": 200,
+        "per_step": {
+          "IRFFT": 8,
+          "RFFT": 2
+        },
+        "outside_steps": {
+          "FFT": 6,
+          "IFFT": 9,
+          "RFFT": 1,
+          "IRFFT": 4
+        },
+        "core": 8000,
+        "weighted_with_io": 8035,
+        "force_sha256": "99eb24c2bbcca3096470607dd60969f10d4c4a818083df52f0271984b8c1bd05"
+      },
+      "custom": {
+        "rk4": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 5777,
+          "quadrature": 160,
+          "cumulative_rhs": [
+            800,
+            1600,
+            2400,
+            3200
+          ],
+          "negative": 0,
+          "core": 26149.743196026295,
+          "with_io": 26159.743196026295,
+          "calls": 16008
+        },
+        "etd2": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 3654,
+          "quadrature": 128,
+          "cumulative_rhs": [
+            400,
+            800,
+            1200,
+            1600
+          ],
+          "negative": 0,
+          "core": 8000.0,
+          "with_io": 8010.0,
+          "calls": 8008
+        },
+        "etd2_wide": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 5777,
+          "quadrature": 160,
+          "cumulative_rhs": [
+            400,
+            800,
+            1200,
+            1600
+          ],
+          "negative": 0,
+          "core": 13074.871598013147,
+          "with_io": 13084.871598013147,
+          "calls": 8008
+        },
+        "diagonal": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 5074,
+          "quadrature": 120,
+          "cumulative_rhs": [
+            428,
+            828,
+            1228,
+            1628
+          ],
+          "negative": 814,
+          "core": 7059.135114875558,
+          "with_io": 7069.135114875558,
+          "calls": 8132
+        },
+        "outer": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 5780,
+          "quadrature": 128,
+          "cumulative_rhs": [
+            428,
+            828,
+            1228,
+            1628
+          ],
+          "negative": 814,
+          "core": 8140.0,
+          "with_io": 8150.0,
+          "calls": 8132
+        },
+        "wide_grid": {
+          "internal_h": 0.005,
+          "active_half_nonzero": 5777,
+          "quadrature": 160,
+          "cumulative_rhs": [
+            212,
+            412,
+            612,
+            812
+          ],
+          "negative": 0,
+          "core": 6635.497335991672,
+          "with_io": 6645.497335991672,
+          "calls": 4068
+        },
+        "octagon": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 6405,
+          "quadrature": 128,
+          "cumulative_rhs": [
+            428,
+            828,
+            1228,
+            1628
+          ],
+          "negative": 814,
+          "core": 6512.0,
+          "with_io": 6522.0,
+          "calls": 8132,
+          "alias_margin": 1,
+          "active_nonzero": 12684,
+          "paired_relative": 6.235896223321844e-16,
+          "single_relative": 0.30813873661989954
+        },
+        "oct_safe": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 6405,
+          "quadrature": 128,
+          "cumulative_rhs": [
+            428,
+            828,
+            1228,
+            1628
+          ],
+          "negative": 814,
+          "core": 6512.0,
+          "with_io": 6522.0,
+          "calls": 8132,
+          "alias_margin": 1,
+          "active_nonzero": 12684,
+          "paired_relative": 6.193699835525242e-16,
+          "single_relative": 0.2919503737549534
+        },
+        "oct_symmetric": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 6405,
+          "quadrature": 128,
+          "cumulative_rhs": [
+            428,
+            828,
+            1228,
+            1628
+          ],
+          "negative": 814,
+          "core": 6512.0,
+          "with_io": 6522.0,
+          "calls": 8132,
+          "alias_margin": 1,
+          "active_nonzero": 12684,
+          "paired_relative": 6.444528007567363e-16,
+          "single_relative": 0.2962562639671516
+        },
+        "oct_plus": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 6405,
+          "quadrature": 128,
+          "cumulative_rhs": [
+            428,
+            828,
+            1228,
+            1628
+          ],
+          "negative": 16,
+          "core": 6512.0,
+          "with_io": 6522.0,
+          "calls": 8132,
+          "alias_margin": 1,
+          "active_nonzero": 12684,
+          "paired_relative": 6.235896223321844e-16,
+          "single_relative": 0.30813873661989954
+        },
+        "oct_exact": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 6405,
+          "quadrature": 128,
+          "cumulative_rhs": [
+            824,
+            1624,
+            2424,
+            3224
+          ],
+          "negative": 1612,
+          "core": 12896.0,
+          "with_io": 12906.0,
+          "calls": 14516,
+          "alias_margin": 1,
+          "active_nonzero": 12684,
+          "paired_relative": 6.235896223321844e-16,
+          "single_relative": 0.30813873661989954
+        },
+        "oct_wide": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 6405,
+          "quadrature": 128,
+          "cumulative_rhs": [
+            428,
+            828,
+            1228,
+            1628
+          ],
+          "negative": 814,
+          "core": 6512.0,
+          "with_io": 6522.0,
+          "calls": 8132,
+          "alias_margin": 1,
+          "active_nonzero": 12684,
+          "paired_relative": 6.235896223321844e-16,
+          "single_relative": 0.30813873661989954
+        },
+        "oct_15": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 5579,
+          "quadrature": 120,
+          "cumulative_rhs": [
+            428,
+            828,
+            1228,
+            1628
+          ],
+          "negative": 814,
+          "core": 5647.308091900448,
+          "with_io": 5657.308091900448,
+          "calls": 8132,
+          "alias_margin": 3,
+          "active_nonzero": 11040,
+          "paired_relative": 6.479420041497046e-16,
+          "single_relative": 0.30313567567930644
+        },
+        "oct_14": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 4883,
+          "quadrature": 112,
+          "cumulative_rhs": [
+            428,
+            828,
+            1228,
+            1628
+          ],
+          "negative": 814,
+          "core": 4848.538543235528,
+          "with_io": 4858.538543235528,
+          "calls": 8132,
+          "alias_margin": 2,
+          "active_nonzero": 9656,
+          "paired_relative": 6.017983260806211e-16,
+          "single_relative": 0.30227024583171114
+        },
+        "oct_tail": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 6405,
+          "quadrature": 128,
+          "cumulative_rhs": [
+            428,
+            828,
+            1228,
+            1628
+          ],
+          "negative": 814,
+          "core": 6512.0,
+          "with_io": 6522.0,
+          "calls": 8132,
+          "alias_margin": 1,
+          "active_nonzero": 12684,
+          "paired_relative": 6.235896223321844e-16,
+          "single_relative": 0.30813873661989954
+        },
+        "spin": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 5780,
+          "quadrature": 128,
+          "cumulative_rhs": [
+            428,
+            828,
+            1228,
+            1628
+          ],
+          "negative": 814,
+          "core": 6512.0,
+          "with_io": 6522.0,
+          "calls": 8132,
+          "alias_margin": 1,
+          "active_nonzero": 11440,
+          "paired_relative": 5.698890045218338e-16,
+          "single_relative": 0.19323889320968662
+        },
+        "spin15": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 5074,
+          "quadrature": 120,
+          "cumulative_rhs": [
+            428,
+            828,
+            1228,
+            1628
+          ],
+          "negative": 814,
+          "core": 5647.308091900448,
+          "with_io": 5657.308091900448,
+          "calls": 8132,
+          "alias_margin": 3,
+          "active_nonzero": 10036,
+          "paired_relative": 6.155019181984655e-16,
+          "single_relative": 0.19356068907085489
+        },
+        "spin_exact": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 5780,
+          "quadrature": 128,
+          "cumulative_rhs": [
+            824,
+            1624,
+            2424,
+            3224
+          ],
+          "negative": 1612,
+          "core": 12896.0,
+          "with_io": 12906.0,
+          "calls": 14516,
+          "alias_margin": 1,
+          "active_nonzero": 11440,
+          "paired_relative": 5.698890045218338e-16,
+          "single_relative": 0.19323889320968662
+        }
+      }
+    },
+    "256": {
+      "upstream": {
+        "exponax": {
+          "steps": 1600,
+          "every": 400,
+          "per_step": {
+            "RFFT": 3,
+            "IRFFT": 9
+          },
+          "outside_steps": {
+            "FFT": 8,
+            "IFFT": 10,
+            "RFFT": 1
+          },
+          "force_sha256": "0be89a8923b3bbfca05512055e2b709fb6a327890654ac360470dcd93f44e5e7"
+        },
+        "jax-cfd": {
+          "steps": 1600,
+          "every": 400,
+          "per_step": {
+            "RFFT": 4,
+            "IRFFT": 4
+          },
+          "outside_steps": {},
+          "force_sha256": "0be89a8923b3bbfca05512055e2b709fb6a327890654ac360470dcd93f44e5e7"
+        }
+      },
+      "fourier": {
+        "steps": 1600,
+        "every": 400,
+        "per_step": {
+          "IRFFT": 8,
+          "RFFT": 2
+        },
+        "outside_steps": {
+          "FFT": 6,
+          "IFFT": 9,
+          "RFFT": 1,
+          "IRFFT": 4
+        },
+        "core": 16000,
+        "weighted_with_io": 16035,
+        "force_sha256": "0be89a8923b3bbfca05512055e2b709fb6a327890654ac360470dcd93f44e5e7"
+      },
+      "custom": {
+        "rk4": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 22790,
+          "quadrature": 320,
+          "cumulative_rhs": [
+            1600,
+            3200,
+            4800,
+            6400
+          ],
+          "negative": 0,
+          "core": 52012.05059304601,
+          "with_io": 52022.05059304601,
+          "calls": 32008
+        },
+        "etd2": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 14705,
+          "quadrature": 256,
+          "cumulative_rhs": [
+            800,
+            1600,
+            2400,
+            3200
+          ],
+          "negative": 0,
+          "core": 16000.0,
+          "with_io": 16010.0,
+          "calls": 16008
+        },
+        "etd2_wide": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 22790,
+          "quadrature": 320,
+          "cumulative_rhs": [
+            800,
+            1600,
+            2400,
+            3200
+          ],
+          "negative": 0,
+          "core": 26006.025296523007,
+          "with_io": 26016.025296523007,
+          "calls": 16008
+        },
+        "diagonal": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 20201,
+          "quadrature": 240,
+          "cumulative_rhs": [
+            828,
+            1628,
+            2428,
+            3228
+          ],
+          "negative": 1614,
+          "core": 14020.445897437663,
+          "with_io": 14030.445897437663,
+          "calls": 16132
+        },
+        "outer": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 22994,
+          "quadrature": 256,
+          "cumulative_rhs": [
+            828,
+            1628,
+            2428,
+            3228
+          ],
+          "negative": 1614,
+          "core": 16140.0,
+          "with_io": 16150.0,
+          "calls": 16132
+        },
+        "wide_grid": {
+          "internal_h": 0.0025,
+          "active_half_nonzero": 22790,
+          "quadrature": 320,
+          "cumulative_rhs": [
+            412,
+            812,
+            1212,
+            1612
+          ],
+          "negative": 0,
+          "core": 13100.535243123464,
+          "with_io": 13110.535243123464,
+          "calls": 8068
+        },
+        "octagon": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 25499,
+          "quadrature": 256,
+          "cumulative_rhs": [
+            828,
+            1628,
+            2428,
+            3228
+          ],
+          "negative": 1614,
+          "core": 12912.0,
+          "with_io": 12922.0,
+          "calls": 16132,
+          "alias_margin": 2,
+          "active_nonzero": 50744,
+          "paired_relative": 6.695551634745399e-16,
+          "single_relative": 0.23681487805052773
+        },
+        "oct_safe": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 25499,
+          "quadrature": 256,
+          "cumulative_rhs": [
+            828,
+            1628,
+            2428,
+            3228
+          ],
+          "negative": 1614,
+          "core": 12912.0,
+          "with_io": 12922.0,
+          "calls": 16132,
+          "alias_margin": 2,
+          "active_nonzero": 50744,
+          "paired_relative": 6.698630100082635e-16,
+          "single_relative": 0.22541288103068252
+        },
+        "oct_symmetric": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 25499,
+          "quadrature": 256,
+          "cumulative_rhs": [
+            828,
+            1628,
+            2428,
+            3228
+          ],
+          "negative": 1614,
+          "core": 12912.0,
+          "with_io": 12922.0,
+          "calls": 16132,
+          "alias_margin": 2,
+          "active_nonzero": 50744,
+          "paired_relative": 6.847996849570507e-16,
+          "single_relative": 0.228579378005445
+        },
+        "oct_plus": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 25499,
+          "quadrature": 256,
+          "cumulative_rhs": [
+            828,
+            1628,
+            2428,
+            3228
+          ],
+          "negative": 16,
+          "core": 12912.0,
+          "with_io": 12922.0,
+          "calls": 16132,
+          "alias_margin": 2,
+          "active_nonzero": 50744,
+          "paired_relative": 6.695551634745399e-16,
+          "single_relative": 0.23681487805052773
+        },
+        "oct_exact": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 25499,
+          "quadrature": 256,
+          "cumulative_rhs": [
+            1624,
+            3224,
+            4824,
+            6424
+          ],
+          "negative": 3212,
+          "core": 25696.0,
+          "with_io": 25706.0,
+          "calls": 28916,
+          "alias_margin": 2,
+          "active_nonzero": 50744,
+          "paired_relative": 6.695551634745399e-16,
+          "single_relative": 0.23681487805052773
+        },
+        "oct_wide": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 25499,
+          "quadrature": 256,
+          "cumulative_rhs": [
+            828,
+            1628,
+            2428,
+            3228
+          ],
+          "negative": 1614,
+          "core": 12912.0,
+          "with_io": 12922.0,
+          "calls": 16132,
+          "alias_margin": 2,
+          "active_nonzero": 50744,
+          "paired_relative": 6.695551634745399e-16,
+          "single_relative": 0.23681487805052773
+        },
+        "oct_15": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 22359,
+          "quadrature": 240,
+          "cumulative_rhs": [
+            828,
+            1628,
+            2428,
+            3228
+          ],
+          "negative": 1614,
+          "core": 11216.356717950131,
+          "with_io": 11226.356717950131,
+          "calls": 16132,
+          "alias_margin": 3,
+          "active_nonzero": 44480,
+          "paired_relative": 7.626970840829014e-16,
+          "single_relative": 0.23927222142359744
+        },
+        "oct_14": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 19573,
+          "quadrature": 224,
+          "cumulative_rhs": [
+            828,
+            1628,
+            2428,
+            3228
+          ],
+          "negative": 1614,
+          "core": 9647.69486509137,
+          "with_io": 9657.69486509137,
+          "calls": 16132,
+          "alias_margin": 1,
+          "active_nonzero": 38924,
+          "paired_relative": 7.137861969654314e-16,
+          "single_relative": 0.2436770133304564
+        },
+        "oct_tail": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 25499,
+          "quadrature": 256,
+          "cumulative_rhs": [
+            828,
+            1628,
+            2428,
+            3228
+          ],
+          "negative": 1614,
+          "core": 12912.0,
+          "with_io": 12922.0,
+          "calls": 16132,
+          "alias_margin": 2,
+          "active_nonzero": 50744,
+          "paired_relative": 6.695551634745399e-16,
+          "single_relative": 0.23681487805052773
+        },
+        "spin": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 22994,
+          "quadrature": 256,
+          "cumulative_rhs": [
+            828,
+            1628,
+            2428,
+            3228
+          ],
+          "negative": 1614,
+          "core": 12912.0,
+          "with_io": 12922.0,
+          "calls": 16132,
+          "alias_margin": 2,
+          "active_nonzero": 45748,
+          "paired_relative": 6.289088806953327e-16,
+          "single_relative": 0.1519701658136218
+        },
+        "spin15": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 20201,
+          "quadrature": 240,
+          "cumulative_rhs": [
+            828,
+            1628,
+            2428,
+            3228
+          ],
+          "negative": 1614,
+          "core": 11216.356717950131,
+          "with_io": 11226.356717950131,
+          "calls": 16132,
+          "alias_margin": 3,
+          "active_nonzero": 40176,
+          "paired_relative": 7.3862556536562e-16,
+          "single_relative": 0.151812798222031
+        },
+        "spin_exact": {
+          "internal_h": 0.00125,
+          "active_half_nonzero": 22994,
+          "quadrature": 256,
+          "cumulative_rhs": [
+            1624,
+            3224,
+            4824,
+            6424
+          ],
+          "negative": 3212,
+          "core": 25696.0,
+          "with_io": 25706.0,
+          "calls": 28916,
+          "alias_margin": 2,
+          "active_nonzero": 45748,
+          "paired_relative": 6.289088806953327e-16,
+          "single_relative": 0.1519701658136218
+        }
+      }
+    }
+  }
+}
