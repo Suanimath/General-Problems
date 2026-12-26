@@ -116,7 +116,7 @@ def run_local(L,z0,steps,which='6b',rim=5,relaxed=False,unlock=(),mu=.003,trust=
     P=Parameter(np.array(z0),L,relaxed,unlock,material_scale,pivot)
     sign=P.P.sign[pivot]
     current=P.start.copy()
-    Lguard=L.guard
+    fast=L.engine(L,e,pivot,sign) if getattr(L,"engine",None) else None
     log=[];invalid=0;ok=0;nq=0;values=0;jacs=0;probes=0
     repair=bool(correction);capture=Probe(e)
     def available(tests=1,deriv=0):
@@ -124,14 +124,16 @@ def run_local(L,z0,steps,which='6b',rim=5,relaxed=False,unlock=(),mu=.003,trust=
                 L.available((values+tests)*e.packet+probes*30+tests*30*repair,(jacs+deriv)*e.packet))
     def work(x,grad=False):
         z,D=P.decode(x,grad)
-        Y,clear,meta=e.real(z,grad,capture if grad and repair else None)
-        y=view(Y,e,L.beta,L)
-        h,G=constraints(z,clear,grad,L,pivot,sign,Y[0])
+        if fast is not None:y,h,G,v=fast.work(z,grad,grad and repair)
+        else:
+            Y,clear,meta=e.real(z,grad,capture if grad and repair else None)
+            y=view(Y,e,L.beta,L)
+            h,G=constraints(z,clear,grad,L,pivot,sign,Y[0])
         a=y[:,0]
         val=a@a+penalty(h,trust)
         if lift is not None:val+=lift.value(z)
         if not grad:return val,z
-        v=pencil(np.stack(capture.values).reshape(3,len(e.small),2,-1),L.beta) if repair else None
+        if fast is None:v=pencil(np.stack(capture.values).reshape(3,len(e.small),2,-1),L.beta) if repair else None
         A=y[:,1:]@D
         return val,a,z,A,h,G@D,((v[:,0],v[:,1:]@D) if repair else None)
     if not available():return None
@@ -168,7 +170,7 @@ def run_local(L,z0,steps,which='6b',rim=5,relaxed=False,unlock=(),mu=.003,trust=
                     if repair:
                         v,_=P.decode(cand,False)
                         probes+=1
-                        Y,hr=probe(v,e,L,pivot,sign)
+                        Y,hr=fast.probe(v) if fast is not None else probe(v,e,L,pivot,sign)
                         delta=Y-y-E@step
                         M=G.copy();M.flat[::P.nu+1]+=max(mu*.75,.0005)**2
                         nq+=1

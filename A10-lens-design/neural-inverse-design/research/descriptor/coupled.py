@@ -12,9 +12,12 @@ class PhysicalChart(LocalChart):
         d=z[18]-parax(z)[1] if L.free else 0.
         zz,M=focus(z,L.f,d,True,self.pivot)
         require(np.max(abs(z-zz))<1.e-8,'exact focal surface')
-        Y,clear,_=e.real(z,True)
-        a=view(Y,e,L.beta,L)
-        h,G=constraints(z,clear,True,L,self.pivot,P.sign[self.pivot],Y[0])
+        if getattr(L,'engine',None):
+            a,h,G,_=L.engine(L,e,self.pivot,P.sign[self.pivot]).work(z,True)
+        else:
+            Y,clear,_=e.real(z,True)
+            a=view(Y,e,L.beta,L)
+            h,G=constraints(z,clear,True,L,self.pivot,P.sign[self.pivot],Y[0])
         J=a[:,1:]@M;V=G@M
         T=np.linalg.qr(np.column_stack([J[:,P.var],J[:,19:],a[:,0]]),mode='r')
         self.B=T[:,:len(P.var)];self.D=T[:,len(P.var):-1];self.r=T[:,-1]

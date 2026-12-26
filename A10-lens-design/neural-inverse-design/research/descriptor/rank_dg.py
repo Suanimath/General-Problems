@@ -8,10 +8,13 @@ def forecast(L,row,which='4a',damp=.00032,rho=.12):
     try:
         P=Parameter(z,L,False,(),pivot=7)
         r,D=P.decode(P.start,True)
-        Y,h,_=e.real(r,True)
-        m=view(Y,e,L.beta,L)
+        if getattr(L,'engine',None):
+            m,g,B,_=L.engine(L,e,7,P.P.sign[7]).work(r,True)
+        else:
+            Y,h,_=e.real(r,True)
+            m=view(Y,e,L.beta,L)
+            g,B=constraints(r,h,True,L,P.P.pivot,P.P.sign[7],Y[0])
         a=m[:,0];J=m[:,1:]@D
-        g,B=constraints(r,h,True,L,P.P.pivot,P.P.sign[7],Y[0])
         B=B@D
         R=J.T@J;b=J.T@a;lo=P.offset-P.box@P.start
         R.flat[::len(b)+1]+=damp*damp
