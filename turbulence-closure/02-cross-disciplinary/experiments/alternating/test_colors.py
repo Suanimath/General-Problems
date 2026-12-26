@@ -99,7 +99,7 @@ class Colors(unittest.TestCase):
             for r in range(1,5):
                 self.assertEqual(sum(h*(-j)**r+r*k*(-j)**(r-1)
                                      for j,(h,k) in enumerate(zip(a,b))),1)
-            for r in range({"wide":0,"cancel":1,"second":2,"third":3}[key]):
+            for r in range({"wide":0,"cancel":1,"second":2,"third":3,"low":2}[key]):
                 self.assertEqual(sum(k*j**r*(-1)**j for j,k in enumerate(b)),0)
             mat=np.roots([1.,*(-float(h) for h in a)])
             self.assertLess(max(abs(mat[abs(mat-1)>1e-6])),.9999)

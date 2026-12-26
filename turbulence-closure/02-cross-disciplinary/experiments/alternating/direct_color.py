@@ -6,6 +6,12 @@ from law import DT,scalar
 from ring_fit.ring_profile import align
 
 
+class Failed(ArithmeticError):
+    def __init__(self,step,reason):
+        self.step=step
+        super().__init__(reason)
+
+
 def extension(w,p):
     """Return the unknown layer in the desired frame and its phase on the visible field."""
     if p.method!="line":
@@ -100,13 +106,13 @@ def reference(p,x,steps):
                         for j,(y,R) in enumerate(hist))
         old=[(w,single),*old[:len(a)-2]]
         if not np.isfinite(new).all() or np.max(abs(new*filt))>1.e4:
-            raise ArithmeticError("candidate exceeded peak before projection")
+            raise Failed(t+1,"candidate exceeded peak before projection")
         bound=op.fade*norms(w,op.guard)+np.array([.25,1.])*op.load
         measured=norms(new,op.guard)
         factor=min(1.,*np.divide(bound,measured,out=np.ones_like(bound),where=measured>0.))
         count+=int(factor<1.)
         w=new*factor if p.guard else new
         if (t+1)%p.k==0 and np.any(norms(w*filt,1.)>10.*initial):
-            raise ArithmeticError("output passed 100 times initial energy or enstrophy")
+            raise Failed(t+1,"output passed 100 times initial energy or enstrophy")
         out.append(w*filt)
     return np.array(out),count
