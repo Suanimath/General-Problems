@@ -23,7 +23,8 @@ def sources(c):
         "fit/layers.csv","fit/splitting.csv","fit/angular.csv","ring_fit/layers.csv",
         "device_fit.py","fit/calibration_cost.csv","fit/calibration_verification.csv",
         "fit/calibration.json","fit/forecast.csv","fit/fold_times.csv","fit/fold_summary.csv",
-        "validation.csv","dev_check.py","validate_gpu.py","fold_speed.py","direct.py")]
+        "validation.csv","dev_check.py","validate_gpu.py","fold_speed.py","direct.py",
+        "workload.py","fit/workload.csv")]
     paths.extend((HIGH/"plan.py",HIGH/"blocks.py",HIGH/"score_extended.py",HIGH/"score_re.py",
                   HIGH/"extended_store.py",file(c)))
     paths.extend(SWEEP/f for f in second_sources(window("pressure")))
