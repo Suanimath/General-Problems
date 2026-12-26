@@ -32,9 +32,9 @@ def prefixes(z,width=9,mode='delta',pool=1.,spread=.0,keep=None):
              for i,x in enumerate(glass().distances(z,mode))]
 
 class LocalChart:
-    def __init__(self,z,f=CODE_F,free=True,k=5,beta=.15,cylinder=True,margin=.32,buff=.006,pivot=0,rim=9):
+    def __init__(self,z,f=CODE_F,free=True,k=5,beta=.15,cylinder=True,margin=.32,buff=.006,pivot=0,rim=9,evaluator=None):
         self.z=z=np.asarray(z)
-        self.e=e=rule(k,False,rim)
+        self.e=e=rule(k,False,rim) if evaluator is None else evaluator
         self.free=free;self.f=f;self.beta=beta;self.cylinder=cylinder;self.pivot=pivot
         self.margin=margin;self.buff=buff
         P=Parameterization(z,f,free,pivot=pivot);self.P=P
