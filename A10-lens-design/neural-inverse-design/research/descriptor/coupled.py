@@ -13,7 +13,7 @@ class PhysicalChart(LocalChart):
         zz,M=focus(z,L.f,d,True,self.pivot)
         require(np.max(abs(z-zz))<1.e-8,'exact focal surface')
         Y,clear,_=e.real(z,True)
-        a=view(Y,e,L.beta)
+        a=view(Y,e,L.beta,L)
         h,G=constraints(z,clear,True,L,self.pivot,P.sign[self.pivot],Y[0])
         J=a[:,1:]@M;V=G@M
         T=np.linalg.qr(np.column_stack([J[:,P.var],J[:,19:],a[:,0]]),mode='r')

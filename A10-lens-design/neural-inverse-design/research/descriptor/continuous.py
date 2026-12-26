@@ -30,11 +30,12 @@ def constraints(z,clear,grad,L,pv=0,sign=1.,chief=None):
             if grad:A=np.vstack([A,-chief[1:3,1,1:],chief[1:3,1,1:]])
     return a,A
 
-def view(Y,e,beta):
+def view(Y,e,beta,L=None):
     main,_=e.channels(Y)
     if beta>0.:
         poly,_=e.polychromatic(Y)
         main=np.vstack([main,poly*np.sqrt(beta)])
+    if hasattr(L,"supplement"):main=L.supplement(main,Y,e)
     return main
 
 def pencil(Y,beta):
@@ -110,7 +111,7 @@ def substep(Q,g,C,v,B,h,rho,slack=True):
 
 def penalty(h,rho):return rho*rho*max(0.,-float(np.min(h)))**2
 def run_local(L,z0,steps,which='6b',rim=5,relaxed=False,unlock=(),mu=.003,trust=.12,
-              correction='pencil',extra=False,material_scale=.5,tag='shape',nj=10000,keep_log=False,pivot=7):
+              correction='pencil',extra=False,material_scale=.5,tag='shape',nj=10000,keep_log=False,pivot=7,lift=None):
     t=process_time();e=samples(which,rim)
     P=Parameter(np.array(z0),L,relaxed,unlock,material_scale,pivot)
     sign=P.P.sign[pivot]
@@ -124,10 +125,11 @@ def run_local(L,z0,steps,which='6b',rim=5,relaxed=False,unlock=(),mu=.003,trust=
     def work(x,grad=False):
         z,D=P.decode(x,grad)
         Y,clear,meta=e.real(z,grad,capture if grad and repair else None)
-        y=view(Y,e,L.beta)
+        y=view(Y,e,L.beta,L)
         h,G=constraints(z,clear,grad,L,pivot,sign,Y[0])
         a=y[:,0]
         val=a@a+penalty(h,trust)
+        if lift is not None:val+=lift.value(z)
         if not grad:return val,z
         v=pencil(np.stack(capture.values).reshape(3,len(e.small),2,-1),L.beta) if repair else None
         A=y[:,1:]@D
@@ -147,13 +149,16 @@ def run_local(L,z0,steps,which='6b',rim=5,relaxed=False,unlock=(),mu=.003,trust=
             while available(1):
                 H=Q.copy();H.flat[::P.nu+1]+=mu*mu
                 nq+=1
-                try:step=substep(H,g,P.C,low,B,h,trust)
+                try:
+                    if lift is not None:step=lift.step(z,P,H,g,low,B,h,trust)
+                    else:step=substep(H,g,P.C,low,B,h,trust)
                 except ValueError:
                     mu*=4.
                     if mu>.5:status='step_failed';break
                     continue
                 lin=a+A@step
                 improve=val-lin@lin-penalty(h+B@step,trust)
+                if lift is not None:improve-=lift.model(z,P,step)
                 if improve<=max(1.e-17,1.e-12*val) or mu>50.:
                     status='stationary';break
                 values+=1
@@ -168,7 +173,12 @@ def run_local(L,z0,steps,which='6b',rim=5,relaxed=False,unlock=(),mu=.003,trust=
                         M=G.copy();M.flat[::P.nu+1]+=max(mu*.75,.0005)**2
                         nq+=1
                         try:
-                            adj=substep(M,E.T@delta,P.C,P.offset-P.box@cand,B,hr,trust)
+                            if lift is None:adj=substep(M,E.T@delta,P.C,P.offset-P.box@cand,B,hr,trust)
+                            else:
+                                d=P.d
+                                adj=np.zeros_like(cand)
+                                adj[:d]=substep(M[:d,:d],E[:,:d].T@delta,P.C[:d,:2*d],
+                                                (P.offset-P.box@cand)[:2*d],B[:,:d],hr,trust)
                             if np.linalg.norm(adj)<max(np.linalg.norm(step)*.6,.03):
                                 cand+=adj;corr=np.linalg.norm(adj)
                         except ValueError:pass
@@ -189,6 +199,7 @@ def run_local(L,z0,steps,which='6b',rim=5,relaxed=False,unlock=(),mu=.003,trust=
     out.update(history=log,cost=dict(forward_rays=values*e.packet+30*probes,
                derivative_rays=jacs*e.packet,value=values,jac=jacs,probes=probes,nqp=nq,
                accepted=ok,invalid=invalid,status=status,cpu=process_time()-t))
+    if lift is not None:out['cost'].update(lift=lift.stats())
     L.charge(*record_cost(out),dict(stage=tag,which=which,spent=summary(out)))
     return out
 def snap(z,L,pivot=7):
