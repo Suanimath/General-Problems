@@ -7,14 +7,23 @@ import scipy
 from scipy.optimize import differential_evolution
 import jax
 jax.config.update('jax_enable_x64',True)
-require(os.environ.get('JAX_PLATFORMS')=='cpu' and os.environ.get('CUDA_VISIBLE_DEVICES')=='','CPU only')
+GPU_RUN='DG_DE_GPU' in os.environ
+if not GPU_RUN:require(os.environ.get('JAX_PLATFORMS')=='cpu' and os.environ.get('CUDA_VISIBLE_DEVICES')=='','CPU only')
 example=Path(os.environ['LDG'])/'examples'
 sys.path.insert(0,str(example))
 import double_gauss_objective as de
 
 def run():
-    root=DATA/'LD01';guard=Guard(root)
-    require(jax.default_backend()=='cpu' and jax.config.x64_enabled,'x64 cpu only')
+    if GPU_RUN:
+        from gpu_runtime import Receipt, fingerprint
+        require(os.environ.get('DG_GUARDED')=='1','use gpu_guard')
+        root=Path(os.environ['DG_DE_GPU']).resolve()
+        receipt=Receipt(root)
+        guard=Guard(root)
+        guard.metadata.update(cpu_only=False,gpu=receipt.meta,driver=fingerprint([__file__,'gpu_runtime.py']))
+    else:
+        root=DATA/'LD01';guard=Guard(root)
+        require(jax.default_backend()=='cpu' and jax.config.x64_enabled,'x64 cpu only')
     require(subprocess.check_output(['git','rev-parse','HEAD'],cwd=example,text=True).strip()==UPSTREAM,'source pin')
     require(subprocess.run(['git','diff','--quiet','HEAD','--','examples','lensgopt'],cwd=example.parent).returncode==0,'clean tree')
     fp=example/'double-gauss-de-example.ipynb'
@@ -23,6 +32,7 @@ def run():
     lines=''.join(''.join(v.get('text',[])) for v in fields['outputs'] if v.get('name')=='stdout')
     require('24240' in lines and '0.11180708' in lines,'unknown DE snapshot')
     m=de.DoubleGaussObjective()
+    if GPU_RUN:m._f_loss=receipt.wrap('DE_scalar',m._f_loss)
     lo,hi=m.bounds();iv=np.zeros(m.n_theta,dtype=bool);iv[m.integer_indices]=True
     q,g=m.init_from_templates()
     init=m.pack_theta(q,g)
@@ -59,7 +69,8 @@ def run():
                 with (root/'cache.tmp').open('wb') as f:np.savez_compressed(f,a=data[:used])
                 (root/'cache.tmp').replace(tape)
                 save(root/'progress.json',history)
-            guard.tick(used,n)
+            if GPU_RUN and used%2400==0:receipt.sync()
+            if not GPU_RUN:guard.tick(used,n)
         return r
     res=differential_evolution(value,bounds=list(zip(lo,hi)),integrality=iv,maxiter=100,popsize=10,seed=42,polish=False,workers=1)
     train=process_time()-t
@@ -70,5 +81,8 @@ def run():
     save(root/'result.json',dict(**y,nfev=res.nfev,nit=res.nit,status=res.message,search_cpu=train,search_wall=perf_counter()-b,
           saved_F=0.11180708,gap=best-.11180708,matches_display=(f'{best:.8f}'=='0.11180708'),reused=nprev,
           num_nonfinite=int(np.sum(~np.isfinite(data[:used,-1])))))
+    if GPU_RUN:
+        receipt.sync()
+        require(receipt.counts['DE_scalar']['designs']==res.nfev-nprev+2,'DE actual count')
     print('DE',res.nfev,res.nit,best,f'{best:.8f}'=='0.11180708',flush=True)
 if __name__=='__main__':run()
