@@ -19,6 +19,7 @@ def sources(c):
     paths=(lock(c),*(LOCAL/path for path in ("DATA.md","LOCK.md","competition.py",
             "schedule.py","runner.py","step.py","operators.cu","predict.py","assess_sweep.py",
             "fetch_validation.py")),
+           *(LOCAL.parent/"edge"/v for v in ("response.cu","geometry.py","contour.py","DIRECT.md")),
            *SRC,*(HERE/v for v in ("batch.py","operators.cu","device_io.py")),
            *(CLIMATE/v for v in ("metrics_long.py","solver_long.py","pilot.py","independent/spectra.py",
               "independent/ledger.py","smag/smag.py","smag/symbols.py","smag/operators.cu","smag/__init__.py")),

@@ -1,13 +1,16 @@
 """Create a graph per step size. At a rate change copy *all* persistent state."""
 from time import perf_counter
+import sys
 import numpy as np
-from schedule import H
+from schedule import H,LOCAL
 from step import Sweep,modes,cp,work
 from batch import Batch,work as classic
 from campaign import (Dynamic,NGMR,Wave,Protected,compile_modules,build,
                       dynamic_work,ngmr_work)
 from smag import Smag,work as smag_work
 from smag.smag import smag_functions
+sys.path.insert(0,str(LOCAL.parent/"edge"))
+from geometry import EdgeCN,EdgeControl,EdgeSweep,response
 
 
 def compile_all():
@@ -15,6 +18,7 @@ def compile_all():
     compile_modules()
     smag_functions()
     modes()
+    response()
     return perf_counter()-t
 
 
@@ -39,6 +43,9 @@ def create(j,n,b,k,restart,interval=H):
     else:
         factory,ops=Batch,classic
         kw.update(tail=j.tail)
+    if j.edge or j.model=="jh" and j.family!="wave":
+        factory={Sweep:EdgeSweep,Protected:EdgeControl,Batch:EdgeCN}[factory]
+        kw.update(edge=j.edge,atten=j.atten,jh_gain=j.jh_gain)
     if abs(j.fft(n)-ops(j.model,n))>1.e-10:
         raise ArithmeticError("mismatched transform accounting")
     return build(create=factory,**kw)

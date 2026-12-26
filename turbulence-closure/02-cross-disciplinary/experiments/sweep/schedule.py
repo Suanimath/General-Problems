@@ -24,6 +24,9 @@ class Trial:
     semi:bool=True
     damp:float=.025
     protect:bool=True
+    edge:bool=False
+    atten:float=0.
+    jh_gain:float=1.
 
     def __post_init__(self):
         if (not isinstance(self.k,Integral) or not isinstance(self.pulse,Integral)
@@ -34,6 +37,10 @@ class Trial:
                 or self.k*(2 if self.pulse else 1)>10000
                 or self.family in ("wave","sweep") and self.model not in
                     ("fast","line","balance","visible","jh","leith","ngm4","ngm6")
+                or self.edge and (self.family=="wave" or self.model not in ("line","fast","balance"))
+                or self.atten and (not self.edge or self.model!="balance" or not 0<=self.atten<1)
+                or self.jh_gain!=1. and (self.model!="jh" or self.family=="wave" or
+                                        not 0<self.jh_gain<=4.)
                 or self.law not in ("gaussian","cap","none") or not 0<self.damp<=.05
                 or not 0<self.reach<=16 or not 0<=self.tail<=4):
             raise ValueError("unsupported step schedule")

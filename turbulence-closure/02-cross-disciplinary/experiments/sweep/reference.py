@@ -28,7 +28,7 @@ def extend(w):
     return z*d
 
 
-def multiplier(g,m,w,p,tail):
+def multiplier(g,m,w,p,tail,edge=False,jh_gain=1.):
     q,iq,K,dot=g.q,g.iq,g.h,g.dot
     if not w.any():
         return np.zeros_like(q)
@@ -39,14 +39,19 @@ def multiplier(g,m,w,p,tail):
         return -q*np.sqrt(dot(q*w,w))/(np.sqrt(2.)*K)**3
     if m=="jh":
         rate=np.sqrt(dot(q*w,q*w))/(K**6*(1.-.95/np.log(K)))
-        return rate*q*(.95*dot(q*w,w)/M-q)
+        return jh_gain*rate*q*(.95*dot(q*w,w)/M-q)
     U=dot(iq*w,w)
     S=np.sqrt(M)
     D=(q/K**2)**3
     a,b=dot(iq*w,D*w),dot(w,D*w)
     e,z=dot(iq*w,p),dot(w,p)
-    edge=np.maximum(g.x,abs(g.y))>=.875*K
-    dz=max(0.,-z)+tail*S*dot(w,w*edge)
+    r=K-np.maximum(g.x,abs(g.y))
+    edge_shape=r<=K/8
+    if edge:
+        D=np.where((r>0)&(r<K),K**1.5/(40*(1+3.**((r-1.)*(32./K)**.2))),0.)
+        a,b=dot(iq*w,D*w),dot(w,D*w)
+        edge_shape=D
+    dz=max(0.,-z)+tail*S*dot(w,w*edge_shape)
     de=dz/(K*(K+np.sqrt(S/(np.pi*g.nu))))
     A=np.array([[a,-U],[b,-M]])
     lam=0.
@@ -59,7 +64,8 @@ def multiplier(g,m,w,p,tail):
 
 
 def predict(v,steps,dt,model,nu=.001,axis=1,tail=.5,reach=3.5,
-            law="gaussian",semi=True,damp=.025,protect=True):
+            law="gaussian",semi=True,damp=.025,protect=True,edge=False,atten=0.,
+            jh_gain=1.):
     """One track; no CPU performance claims. Closure and force coordinates match."""
     n=len(v)
     grad=model in ("ngm4","ngm6")
@@ -85,6 +91,9 @@ def predict(v,steps,dt,model,nu=.001,axis=1,tail=.5,reach=3.5,
     for step in range(steps):
         e=norm(w,g.iq)
         M,alpha=weights(g.q,e*e,dt,reach,law)
+        if atten:
+            r=g.h-np.maximum(g.x,abs(g.y))
+            M=M*np.sqrt(1.-np.where((r>0)&(r<g.h),atten*2/(1.+2.**(r-1)),0.))
         u=M*w
         if step%4==0:
             z=ring(u) if model=="line" else extend(u) if model=="fast" else np.zeros_like(u)
@@ -93,7 +102,7 @@ def predict(v,steps,dt,model,nu=.001,axis=1,tail=.5,reach=3.5,
             p=M*(a+b)
         else:
             p=M*quadratic(u,z,n*2)
-        l=multiplier(g,model,w,p,tail)
+        l=multiplier(g,model,w,p,tail,edge,jh_gain)
         if step==0:
             initial=(p+l*w)*(1. if grad else G)
             x=w.copy()
