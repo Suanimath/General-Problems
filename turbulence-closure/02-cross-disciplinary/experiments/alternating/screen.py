@@ -112,7 +112,10 @@ def certified():
             or d["methods"]!=[asdict(p) for p in methods()] or len(tests)!=196
             or d["repair"]["count"]!=7 or d["repair"]["error"]>1.e-10):
         raise ValueError("unverified accelerator")
-    if sorted(int(r["failed_no_prefix"]) for r in tests if int(r["failed_no_prefix"]))!=[21,29,31]:
+    def events(rs):
+        return sorted((int(r["case"]),int(r["member"]),int(r.get("failed_no_prefix",r.get("fail"))))
+                      for r in rs)
+    if events(tests)!=events(common.read(HERE/"validation"/"reference-events.csv")):
         raise ValueError("stress case drift")
     for k,v in (("colors",5e-12),("pair",5e-12),("high",5e-10),("trajectory",1e-10)):
         if any(not (0<=float(r[k])<=v) for r in tests):

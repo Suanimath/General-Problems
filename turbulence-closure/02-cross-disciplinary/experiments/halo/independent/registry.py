@@ -169,6 +169,11 @@ def registration(spec, cfg, previous):
     check(log["code"] == refs and log["fit"] == evidence["halo/fit/provenance.json"]
           and log["records"] == evidence["halo/validation/records.csv"] and log["size"] == 111,
           "gate provenance")
+    expected=[]
+    for s,k in (("kf",144),("kf",288),("case1",112)):
+        failed=[2*k if s=="kf" else 0,0,0]
+        expected.append(dict(src=s,k=k,host=failed,device=failed,injected=k+1))
+    check(log["restarts"]==expected, "wrong end-of-period or injected failure")
     limits = gate(rows(gate_dir/"records.csv"))
     pool, plan = candidates(), load(dev/"plan.json")
     ref = load(EXP/"reserve/tuning/plan.json")

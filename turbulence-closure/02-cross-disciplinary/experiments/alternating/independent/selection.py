@@ -102,6 +102,10 @@ def gate(log, tests):
         i, j = divmod(b, 4)
         p = configs[i]
         fail = {"checker": 21, "oct72": 29, "oct80": 31}[p["rule"]] if not p["guard"] and j == 2 else 0
+        if j == 1:
+            fail = 2*p["k"]
+        if j == 3 and not p["guard"] and p["rule"] == "checker":
+            fail = 38
         check(int(v["case"]) == i and int(v["member"]) == j and v["input"] == inputs[j]
               and int(v["failed_no_prefix"]) == fail and hash_text(v["frame1"])
               and 0 <= int(v["requests"]) <= 16

@@ -74,13 +74,18 @@ def resume_test(e,x,folder):
     state=save_state(e,folder,"sample",4)
     b,w,_=e.run(None,1)
     failed=np.zeros(len(x))
-    if not e.preset.guard:
-        # The first development state is deliberately attempted without the
-        # production fine prefix. Confirm the true first failure on CPU too.
+    # Include forced growth of weak synthetic data and both unguarded KF
+    # transients. Rebuild every expected failure from the CPU trajectory.
+    for i in (1,2,3):
+        if i!=1 and e.preset.guard:
+            continue
         try:
-            reference(e.preset,x[2],2*e.k)
+            reference(e.preset,x[i],2*e.k)
         except Failed as failure:
-            failed[2]=failure.step
+            failed[i]=failure.step
+    if (failed[1]!=2*e.k or np.any(y[-1,failed>0])
+            or failed[3]!=(38 if not e.preset.guard and e.preset.rule=="checker" else 0)):
+        raise ArithmeticError(("output and emergency paths",failed))
     if (not np.array_equal(a,y[:2]) or not np.array_equal(b,y[1:])
             or not np.array_equal(v,w) or not np.array_equal(v[:,5],failed)
             or np.any(v[:,4]!=np.where(failed>0,failed,2*e.k))):

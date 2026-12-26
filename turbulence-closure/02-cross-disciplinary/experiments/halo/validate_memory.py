@@ -60,8 +60,22 @@ def stress_test(e,x):
     from padded import Packed
     y,v,_=e.run(x,2)
     a,_,_=e.run(x,1)
-    if not np.array_equal(y[:2],a) or np.any(v[:,5]):
-        raise ArithmeticError("repeat or health")
+    # The weak broad-band KF input crosses the output guard after two periods.
+    # Preserve the failure in the checkpoint and rederive it with the host solver.
+    expected=[2*e.k if e.source=="kf" else 0,0,0]
+    host=[]
+    for field in x:
+        try:
+            physical(e.source,field,e.preset,2*e.k)
+        except ArithmeticError as error:
+            if error.args!=(("energy",2*e.k),):
+                raise
+            host.append(2*e.k)
+        else:
+            host.append(0)
+    if (not np.array_equal(y[:2],a) or not np.array_equal(v[:,5],expected)
+            or host!=expected or np.any(y[2,np.array(expected)>0])):
+        raise ArithmeticError(("repeat or health",host,expected,v[:,5]))
     with TemporaryDirectory() as folder:
         saved=save_state(e,Path(folder),"trial",4)
         fresh=Packed(e.source,e.n,e.preset,len(x))
@@ -78,7 +92,8 @@ def stress_test(e,x):
     if (not np.array_equal(u[:,[0,2]],y[1:,[0,2]]) or o[1,5]!=e.k+1 or np.any(u[1,1])
         or not np.array_equal(o[[0,2]],v[[0,2]])):
         raise ArithmeticError("latent corruption leaked")
-    return True
+    return dict(src=e.source,k=e.k,host=host,device=v[:,5].astype(int).tolist(),
+                injected=int(o[1,5]))
 
 
 def inspect(src,n,x,raw,p,e):
@@ -117,13 +132,13 @@ def main(work,dest):
     dest.mkdir(exist_ok=True,parents=True)
     if (dest/"records.csv").exists():
         raise ValueError("use new folder")
-    tests=[]
+    tests=[]; restarts=[]
     for src,n,x,a in verify_inputs(work):
         for p in methods(n):
             e=Packed(src,n,p,len(x))
             tests.extend(inspect(src,n,x,a,p,e))
             if p.subset=="odd" and p.guard and p.method=="joint" and not p.angular:
-                stress_test(e,x)
+                restarts.append(stress_test(e,x))
             e.close()
         cp.get_default_memory_pool().free_all_blocks()
         print(n,len(tests),max(t["history_hidden"] for t in tests),flush=True)
@@ -131,7 +146,7 @@ def main(work,dest):
     publish(dest/"proof.json",dict(code={k:digest(HERE/k) for k in
            ("padded.py","physical.py","lattice.py","identify.py","validate_memory.py")},
            fit=digest(FIT/"provenance.json"),hardware=device_info(),size=len(tests),
-           records=digest(dest/"records.csv")))
+           records=digest(dest/"records.csv"),restarts=restarts))
 
 
 if __name__=="__main__":

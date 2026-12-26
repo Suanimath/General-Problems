@@ -86,6 +86,10 @@ def certified():
     if (check["size"]!=111 or len(rows)!=111 or check["records"]!=digest(folder/"records.csv") or
         check["fit"]!=digest(HERE/"fit"/"provenance.json")):
         raise ValueError("invalid accelerator gate")
+    for record,(source,k) in zip(check["restarts"],(("kf",144),("kf",288),("case1",112)),strict=True):
+        want=[k*2 if source=="kf" else 0,0,0]
+        if record!=dict(src=source,k=k,host=want,device=want,injected=k+1):
+            raise ArithmeticError("unexpected checkpoint events")
     from validate_memory import methods
     expected=[(src,n,p,j) for src,n in (("kf",64),("case1",128)) for p in methods(n) for j in range(3)]
     limits=dict(rhs=5.e-12,rhs_hidden=5.e-11,all_history=1.e-10,observed=1.e-10,history_hidden=5.e-10)

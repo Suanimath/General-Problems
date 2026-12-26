@@ -92,7 +92,9 @@ class Tests(unittest.TestCase):
         log = dict(methods=configs, repair=dict(count=7, error=.0),
                    code={v: digest(c.ROOT/v) for v in paths})
         cases = [dict(case=i, member=j, input=str(j)*64, frame1=SHA, requests=0,
-                      failed_no_prefix=({9: 21, 23: 29, 37: 31}.get(i, 0) if j == 2 else 0),
+                      failed_no_prefix=(2*configs[i]["k"] if j == 1 else
+                            {9: 21, 23: 29, 37: 31}.get(i, 0) if j == 2 else
+                            38 if (i,j) == (9,3) else 0),
                       colors=0., high=0., pair=0., trajectory=1.e-12)
                  for i in range(49) for j in range(4)]
         self.assertEqual(s.gate(log, cases)["trajectory"], 1.e-12)

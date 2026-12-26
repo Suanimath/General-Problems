@@ -197,6 +197,8 @@ class Tests(unittest.TestCase):
                 folder.mkdir(parents=True)
             save(gate/"records.csv", gates())
             write(gate/"proof.json", hardware=HW, size=111, fit=digest(d/"provenance.json"),
+                restarts=[dict(src=source,k=k,host=[failure,0,0],device=[failure,0,0],injected=k+1)
+                          for source,k,failure in (("kf",144,288),("kf",288,576),("case1",112,0))],
                 records=digest(gate/"records.csv"), code={f: s.PINS["halo/"+f] for f in
                 ("padded.py", "physical.py", "lattice.py", "identify.py", "validate_memory.py")})
             mocked = {"halo/fit/provenance.json": digest(d/"provenance.json"),
