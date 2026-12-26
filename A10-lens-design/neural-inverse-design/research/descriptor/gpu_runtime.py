@@ -12,9 +12,13 @@ def nvinit():
     h=nv.nvmlDeviceGetHandleByUUID(os.environ['DG_GPU_UUID'])
     return h
 
+def uuid_key(x):
+    """Local NVML selection uses the raw ID. Shared results retain only this fixed digest."""
+    return 'sha256:'+hashlib.sha256(x.encode('ascii')).hexdigest()
+
 def device_info():
     h=nvinit()
-    return dict(model=nv.nvmlDeviceGetName(h),uuid=nv.nvmlDeviceGetUUID(h),
+    return dict(model=nv.nvmlDeviceGetName(h),uuid=uuid_key(nv.nvmlDeviceGetUUID(h)),
                 driver=nv.nvmlSystemGetDriverVersion(),sm=list(nv.nvmlDeviceGetCudaComputeCapability(h)),
                 total_MiB=nv.nvmlDeviceGetMemoryInfo(h).total//2**20)
 
@@ -25,6 +29,8 @@ def initialize():
     for k,v in dict(JAX_PLATFORMS='cuda',JAX_PLATFORM_NAME='cuda',JAX_ENABLE_X64='1',
                     JAX_DEFAULT_MATMUL_PRECISION='highest',XLA_PYTHON_CLIENT_PREALLOCATE='false').items():
         require(os.environ.get(k)==v,k)
+    require(os.environ['CUDA_VISIBLE_DEVICES']==os.environ['DG_GPU_UUID'] and
+            os.environ.get('NVIDIA_TF32_OVERRIDE')=='0','pinned UUID and TF32 disabled')
     import jax
     require(jax.default_backend()=='gpu' and jax.config.x64_enabled and len(jax.devices())==1,'one GPU, x64')
     require(jax.config.jax_default_matmul_precision=='highest','matmul precision')
@@ -54,6 +60,9 @@ class Receipt:
 
     def check(self,tag,a,n=1):
         require(a.dtype==np.float64 and a.devices()=={self.device},f'GPU FP64 required for {tag}')
+        # The original consumer reads the output on the host immediately.
+        # Initiate that same transfer before waiting, without changing arithmetic.
+        a.copy_to_host_async()
         a.block_until_ready()
         if tag not in self.counts:
             self.counts[tag]=dict(device=str(self.device),dtype=str(a.dtype),first_shape=list(a.shape),packets=0,designs=0)
