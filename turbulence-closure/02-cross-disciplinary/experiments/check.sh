@@ -48,6 +48,7 @@ python -B deviator/independent/selftest.py
 python -B alternating/independent/selftest.py
 python -B halo/independent/selftest.py
 python -B -m cascade.blind.selftest -q
+python -B cascade/prior/verify.py > "$host/triads.txt"
 for name in coefficients certificate starter start_certificate verify
 do
     python -B "mosaic2/twostage/$name.py" > "$host/duo-$name.txt"
