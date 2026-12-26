@@ -42,6 +42,7 @@ do
     python -B "alternating/precedents/$name.py" > "$host/tiles-$name.json"
 done
 python -B deviator/independent/selftest.py
+python -B alternating/independent/selftest.py
 for name in coefficients certificate starter start_certificate verify
 do
     python -B "mosaic2/twostage/$name.py" > "$host/duo-$name.txt"
