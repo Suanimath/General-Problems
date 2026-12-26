@@ -166,6 +166,35 @@ def main(available=False,strict=False):
             dest=copy(source,files)
             run("transport","tally.py",dest.parent,"--keys",key)
             compare(source,dest,files)
+        studies={"reserve":("reserve",),"deviator":("reserve",),
+                 "match":("stationary","reserve","stationary64","reserve64")}
+        temporal=["transport/extended","transport/whole"]
+        for kind,groups in studies.items():
+            for key in groups:
+                source=Path(kind)/"results"/key
+                if kind=="match" and key.endswith("64") and not (HERE/kind/"locked"/(key+".json")).exists():
+                    continue  # FP64 experiments are conditional on the prior throughput test.
+                if not (HERE/source/"decision.csv").is_file() and available:
+                    continue
+                names=[*TABLES,"decision","amortized","frontier","bands"]
+                if kind=="match":
+                    names.extend(("effective","even","even_pairs"))
+                files=[n+".csv" for n in names]
+                dest=copy(source,files)
+                if kind=="match":
+                    run(kind,"grade.py","--out",dest.parent,"--cases",key)
+                else:
+                    script={"reserve":"study.py","deviator":"experiment.py"}[kind]
+                    run(kind,script,"tables","--out",dest.parent)
+                compare(source,dest,files)
+                if kind!="deviator":
+                    temporal.append(kind+"/"+key)
+        for key in temporal:
+            folder=HERE/"temporal/results"/key/"summary"
+            if not (folder/"integrity.json").exists() and available:
+                continue
+            run("temporal","analyze.py","replay",key)
+            print("temporal",key,"locked samples and three tables replayed",flush=True)
         for kind in ("climate","sweep","transport"):
             source=Path("reliability/tables")/kind
             if not (HERE/source/"dominance.csv").is_file() and available:
