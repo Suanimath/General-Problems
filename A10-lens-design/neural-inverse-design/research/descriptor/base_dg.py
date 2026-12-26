@@ -65,7 +65,7 @@ def unpack(z,free):
 def metadata():return read(DATA/'DG00/input.json')
 @lru_cache(maxsize=1)
 def catalog():
-    m=metadata()
+    m=read(DATA/'LD01m/catalog.json') if os.environ.get('DG_CATALOG_ONLY')=='1' else metadata()
     return np.array(m['indices']),m['names']
 def inside(q,tol=0.):
     q=np.array(q)
