@@ -19,8 +19,8 @@ inline D root(D a){
     double s=std::sqrt(a.v);
     return D(s,.5*a.x/s,.5*a.y/s);
 }
-struct Ray{D x,y,u,v,opd;double stop2,det,forward,unit;};
-inline int run(const double* a,double p,double q,Ray& out) {
+struct Ray{D x,y,u,v,opd,sx,sy;double stop2,det,forward,unit;};
+inline int run(const double* a,double p,double q,Ray& out,bool stop_only=false) {
     D x(a[0]*p,a[0],0.),y(a[0]*q-a[1]*a[2]/a[3],0.,a[0]),z=0.;
     D u=0.,v=a[2],w=a[3];double n=1.;
     D phase=y*v;
@@ -38,7 +38,10 @@ inline int run(const double* a,double p,double q,Ray& out) {
         if(i)out.forward=std::min(out.forward,len.v*w.v);
         x=x+len*u;y=y+len*v;z=z+len*w;
         phase=phase+n*len;
-        if(i==5)out.stop2=x.v*x.v+y.v*y.v;
+        if(i==5){
+            out.sx=x;out.sy=y;out.stop2=x.v*x.v+y.v*y.v;
+            if(stop_only)return 0;
+        }
         D ax=(-c)*x,ay=(-c)*y,az=1.-c*z;
         D dot=ax*u+ay*v+az*w;
         if(!(dot.v>0.&&az.v>0.))return 30+i;
@@ -104,3 +107,5 @@ extern "C" int wave_pair(const double* a,int count,const double* xy,const double
     }
     return 0;
 }
+
+#include "aim.hpp"
