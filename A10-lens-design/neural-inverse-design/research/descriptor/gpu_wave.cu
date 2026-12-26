@@ -9,7 +9,7 @@ extern "C" __global__ void reference(const double *z,int designs,double *info,in
     if(rc){atomicMax(err,rc);return;}
     info[3*q]=r.y.v;  // common reference is the d-line chief
     info[3*q+1]=r.stop2;
-    rc=run(a,0.,1.,r);
+    rc=run(a,0.,1.,r,true);
     if(rc){atomicMax(err,rc);return;}
     info[3*q+2]=r.stop2;
 }
@@ -55,17 +55,19 @@ extern "C" __global__ void transfer(const double *z,int designs,const double *p,
     double a[38];
     for(int j=0;j<38;++j)a[j]=z[b*38+j];
     a[4]=info[3*(b/3*3)];
+    if(atomicAdd(err,0)!=0)return;
     const double *o=data+(b*count+i)*25;
     double k=lam[b%3];
     double du=k*freq[2*f],dv=k*freq[2*f+1],x=p[2*i],y=p[2*i+1];
     double e=du,g=dv,u=o[2]+du,v=o[3]+dv;
     double ux=o[6],uy=o[7],vx=o[8],vy=o[9],det=o[12];
-    double *s=signals+q*3;
-    s[0]=s[1]=s[2]=0.;
+    double *s=signals+q*4;
+    s[0]=s[1]=s[2]=s[3]=0.;
     Ray r;
     for(int j=0;j<10;++j){
         x+=(vy*e-uy*g)/det;y+=(ux*g-vx*e)/det;
         if(x*x+y*y>1.68*1.68)break;
+        ++s[3];
         int rc=run(a,x,y,r);
         if(rc){
             if(x*x+y*y>1.08*1.08)break;

@@ -56,6 +56,7 @@ class Meter:
         self.until_wall=self.wall+.9*limits['wall_cap']
         self.until_cpu=self.cpu+.9*limits['cpu_cap']
         self.failures=Counter()
+        self.lanes=1
     def available(self):
         a=self.count
         free=self.limits['calls']-(a['calls']+a['gradients']+a['algebraic'])
@@ -64,6 +65,9 @@ class Meter:
         v,g=self.available()
         if n+j+algebra>v:raise Exhausted('ordinary calls')
         if j>g:raise Exhausted('derivative calls')
+        overhead=self.lanes*(self.count['derivative_rays']+drays)
+        if overhead>self.limits['gradients']*NATIVE:raise Exhausted('derivative lane reserve')
+        if overhead+self.count['rays']+rays>self.limits['calls']*NATIVE:raise Exhausted('combined lane reserve')
         if rays>NATIVE*n or drays>NATIVE*j:raise ValueError('split oversized packet')
         if self.guard is not None:self.guard.tick(0,1)
         if perf_counter()>self.until_wall or process_time()>self.until_cpu:raise Exhausted('time reserve')

@@ -11,7 +11,7 @@ import sys,json,math
 def run(root):
     require(os.environ.get('DG_GUARDED')=='1','use gpu_guard')
     r=Receipt(root)
-    a=Accelerator(r)
+    a=Accelerator(r,graph=True)
     lim=dict(calls=10**7,gradients=10000,wall_cap=36000,cpu_cap=36000)
     cuts=Meter(lim)
     L=DeviceSearch(a,cuts)
@@ -55,6 +55,17 @@ def run(root):
             costs.append(dict(gpu={k:after[k]-before[k] for k in after},
                               control={k:L.stop_bill[k]-after[k] for k in after}))
             L.stop_bill=after
+            # Capture, reuse on another input, hit a failure, then recover.
+            for i in [0,6,16,1]:
+                b2,y2,h2,g2,v2=device.work_many(X[i:i+1],grad,True,probe)
+                require(bool(bad[i])==bool(b2[0]),'graph mask')
+                if b2[0]:continue
+                for label,aa,bb in [('y',y2,y),('constraints',h2,h),('derivative',g2,g),('small',v2,v)]:
+                    check('graph_'+label,aa[0],bb[i],1e-13)
+            if not probe:
+                y2,h2,g2,v2=device.work(X[0],grad,False,False)
+                require(v2 is None,'no pencil requested')
+                check('graph_no_pencil',y2,y[0],1e-13)
             print(key,grad,probe,ne,max(d[1] for d in diffs.values()),flush=True)
 
     for i,z in enumerate(X[:16]):
@@ -63,8 +74,24 @@ def run(root):
         cpu=nominal.model(z,grad)
         for k in ['u','f','h','efl','bfl','value','min_forward','clearance']:
             check('nominal_'+k,np.asarray(est[k]),np.asarray(cpu[k]))
+    rng=np.random.default_rng(20260415)
+    pairs=[]
+    for m,n,d in [(3,2,9),(13,41,38),(107,107,253),(64,77,512)]:
+        A,B=rng.normal(size=(m,d)),rng.normal(size=(n,d))
+        pa,pb=rng.random(m),rng.random(n)
+        # One near-cancelling pair plus an exact tie at a different ID.
+        B[0]=-A[0]+1e-10
+        A[-1]=A[0];pa[-1]=pa[0]
+        K=min(m*n,33)
+        cuts.algebra('pair_metric',m*n)
+        values,i,j,stat=L.nearest(A,B,K,pa,pb)
+        ref=(((A[:,None,:]+B)**2).sum(-1)+pa[:,None]+pb).ravel()
+        best=np.argsort(ref,kind='stable')[:K]
+        require(np.array_equal(i*n+j,best),'pair index or tie')
+        check('pair',values,ref[best],1e-12)
+        pairs.append(dict(shape=[m,n,d],k=K,stat=stat))
     require(a.rays==cuts.count['rays'] and a.jrays==cuts.count['derivative_rays'],'meter and CUDA counts')
-    save(root/'kernel.json',dict(diffs=diffs,tests=errors,costs=costs,meter=cuts.export(),cuda=a.export()))
+    save(root/'kernel.json',dict(diffs=diffs,tests=errors,costs=costs,pairs=pairs,meter=cuts.export(),cuda=a.export()))
     s=Scalar(r)
     cases={**data,'template':read(DATA/'DG00/original_0.json'),'template_free':read(DATA/'DG00/original_1.json')}
     rows={}

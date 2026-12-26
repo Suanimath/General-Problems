@@ -9,7 +9,7 @@ from gpu_score import Scalar
 import numpy_dg,numpy_field
 from quality_dg import disk
 import cupy as cp
-import hashlib,sys
+import hashlib,sys,time
 from argparse import ArgumentParser
 
 def source_text():
@@ -74,12 +74,12 @@ class Verify:
         data=cp.empty((len(fields),3,N,25),dtype=cp.float64)
         h=cp.empty((len(fields),3,N,11),dtype=cp.float64)
         g=cp.empty_like(h)
-        info=cp.empty((B,3),dtype=cp.float64)
+        info=cp.zeros((B,3),dtype=cp.float64)
         err=cp.zeros(1,dtype=cp.int32)
         self.launch('reference',B,a,B,info,err)
         self.launch('spot',B*N,a,B,xy,N,int(aim),info,data,h,g,err)
         if wave:
-            complex_parts=cp.empty((len(fields),3,nf,N,3),dtype=cp.float64)
+            complex_parts=cp.empty((len(fields),3,nf,N,4),dtype=cp.float64)
             self.launch('transfer',B*nf*N,a,B,xy,N,info,data,cp.asarray(self.freq),cp.asarray(self.lam),nf,complex_parts,err)
         else:complex_parts=None
         require(all(q.device.id==dev and q.dtype==cp.float64 for q in [data,h,g,info]+([complex_parts] if wave else [])),
@@ -88,6 +88,14 @@ class Verify:
         status=int(err.get()[0])
         report=dict(kind=kind,fields=len(fields),rays=B*N,aim=aim,frequency_trials=B*nf*N if wave else 0,
                     status=status,kernel_event_ms=cp.cuda.get_elapsed_time(start,end),cuda_id=dev,dtype='float64',wall=perf_counter()-t)
+        # Angle/colour references cost one full and one stop-only trace each.
+        # Include all Newton trials in the separate audit ledger on success.
+        report.update(reference_full=B,reference_stop=B)
+        if not status:
+            report['aim_probes']=int(cp.sum(data[...,21]))+B*N if aim else 0
+            report['shifted_rays']=int(cp.sum(complex_parts[...,3])) if wave else 0
+            report['full_attempts']=report['shifted_rays']+report['rays']+B
+            report['stop_attempts']=report['aim_probes']+B
         self.stats.append(report)
         if status:raise ArithmeticError('independent CUDA ray failure '+str(status))
         return data,h,g,info,complex_parts

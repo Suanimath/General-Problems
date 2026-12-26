@@ -56,7 +56,7 @@ def child_cpu():
     return process_time()+stat.ru_utime+stat.ru_stime
 
 def code_id():
-    names=['gpu_joint.py','joint_ldg.py','gpu_bundle.py','gpu_rays.cu','gpu_score.py','gpu_runtime.py',
+    names=['gpu_joint.py','gpu_graph.py','joint_ldg.py','gpu_bundle.py','gpu_rays.cu','gpu_score.py','gpu_runtime.py',
           'gpu_cohort.py','base_dg.py','ld_inputs.py','kernel.py','continuous.py','dgopt.py','half_pair.py',
           'half_map.py','shear.py','pairing.py','catalog_search.py','half_starts.py','search_cost.py',
           'fast_dg.py','pupil_test.py','libdg.so']
@@ -76,6 +76,7 @@ class GpuBranch(Continuation):
         self.start_phase=0
         self.signature=digest(conf)
         super().__init__(source,rc.dir,conf['method'],conf['cap'],accel=accel,total=conf['total'])
+        self.M.lanes=39
         self.M.cpu=0.
         self.M.wall=T0
         self.M.until_wall=T0+.85*self.caps['wall_cap']
@@ -154,7 +155,7 @@ def main(a,access):
     if a.resume:require(read(out/'config.json')==config,'changed implementation or data')
     else:save(out/'config.json',config)
     count=lock_host()
-    acc=Accelerator(rc)
+    acc=Accelerator(rc,graph=True)
     require(a.version=='v1','unregistered algorithm')
     run=GpuBranch(config,rc,acc,src)
     if a.resume:run.restore()
@@ -165,6 +166,9 @@ def main(a,access):
     spent=run.M.export()
     t=spent['spent']
     require(under(t,run.caps),'outside cap')
+    lanes=t['derivative_rays']*run.M.lanes
+    require(lanes<=run.caps['gradients']*NATIVE and lanes+t['rays']<=run.caps['calls']*NATIVE,'lane ceiling')
+    result.update(lanes_per_tangent=run.M.lanes,tangent_lane_bound=lanes)
     official=result['count']*2
     require(official==sum(v['designs']for v in stamp['counts'].values()),'unbilled original calls')
     cuda=acc.export()

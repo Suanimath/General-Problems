@@ -11,7 +11,7 @@ import time
 import cupy as cp
 
 class Accelerator:
-    def __init__(self,receipt):
+    def __init__(self,receipt,graph=False):
         self.rc=receipt
         require(receipt.meta['backend']=='gpu' and cp.cuda.runtime.getDeviceCount()==1,'one CUDA device')
         self.file=ROOT/'gpu_rays.cu'
@@ -19,6 +19,8 @@ class Accelerator:
         self.sha=digest(self.file)
         self.kernels=cp.RawModule(code=self.file.read_text(),options=('--std=c++17','--prec-div=true','--prec-sqrt=true'))
         self.cache={}
+        self.graph=graph
+        self.graphs={}
         self.launched=Counter()
         self.records={}
         self.gpu_events=[]
@@ -57,7 +59,8 @@ class Accelerator:
             row['first_ms']=t
 
     def export(self):
-        return dict(kernels=self.launched,counts=self.records,sha256=self.sha,pid=os.getpid(),device=self.rc.meta['uuid'],
+        return dict(graphs=dict(enabled=self.graph,executions=sum(g.count for g in self.graphs.values()),
+                     captures=len(self.graphs),bytes=sum(g.bytes for g in self.graphs.values())),kernels=self.launched,counts=self.records,sha256=self.sha,pid=os.getpid(),device=self.rc.meta['uuid'],
                     cupy=cp.__version__,compute_capability=self.device.compute_capability,
                     cuda_runtime=cp.cuda.runtime.runtimeGetVersion(),pool_total=cp.get_default_memory_pool().total_bytes(),
                     designs=self.calls,rays=self.rays,derivative_rays=self.jrays,invalid=self.failed)
@@ -102,6 +105,11 @@ class Accelerator:
         return self.cache[e]
 
     def packet(self,holder,z,grad=False,pencil=False,probe=False):
+        if self.graph and len(z)==1:
+            from gpu_graph import Graph,signature
+            key=signature(holder,grad,pencil,probe)
+            if key not in self.graphs:self.graphs[key]=Graph(self,key)
+            return self.graphs[key].run(holder,z)
         L=holder.L
         K=38 if grad else 1
         B=len(z)

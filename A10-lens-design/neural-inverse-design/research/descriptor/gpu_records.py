@@ -25,6 +25,14 @@ def validate(rc,rs):
     require(rs['active'] and rs['used']['status']==0 and rs['used']['pid']==rc['pid'],'GPU process')
     require(rc['counts'] and all(t['dtype']=='float64' and t['device']==rc['device'] for t in rc['counts'].values()),'receipt dtype')
 
+def redact_de(dest,raw):
+    # Early DE receipts predate UUID pseudonymization. Never edit raw files.
+    if raw.startswith('sha256:'):return
+    alias='sha256:'+hashlib.sha256(raw.encode('ascii')).hexdigest()
+    for p in dest.glob('*.json'):
+        s=p.read_text()
+        if raw in s:p.write_text(s.replace(raw,alias))
+
 def de_release(src,run,dest):
     rs=resources(run)
     rc=read(src/'gpu.json');v=read(src/'result.json')
@@ -46,6 +54,7 @@ def de_release(src,run,dest):
     for name in ['gpu.json','result.json','candidates.json','config.json','progress.json','cache.npz']:
         shutil.copyfile(src/name,dest/name)
     shutil.copyfile(run/'telemetry.jsonl',dest/'upstream.jsonl')
+    redact_de(dest,rc['uuid'])
     print(v['F'],v['matches_display'],perf)
 
 def author_release(src,dest):
