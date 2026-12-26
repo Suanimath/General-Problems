@@ -28,7 +28,8 @@ def fixture(c):
     cache = c.root/"scratch"/c.key
     cache.mkdir(parents=True)
     primary = {"reserve": "lean", "transport": "strip", "match": "micro",
-               "deviator": "vector", "alternating": "color"}[c.stage]
+               "deviator": "vector", "alternating": "color", "halo":"halo",
+               "cascade":"ladder", "li50":"ladder"}[c.stage]
     base = "li" if c.match else "jh"
     jobs = [primary, base]
     cfg = dict(group=c.group, primary=primary, jobs=[dict(tag=m) for m in jobs])
@@ -176,7 +177,7 @@ class TemporalTests(unittest.TestCase):
                 run(b, root, right)
             run(b, root, right, left)
             replay(b)
-            for key in ("deviator/reserve", "alternating/reserve"):
+            for key in ("deviator/reserve", "alternating/reserve", "halo/reserve"):
                 study = Case(key, root)
                 samples = fixture(study)
                 seal(study)
@@ -196,6 +197,30 @@ class TemporalTests(unittest.TestCase):
                 f.write("\n")
             with self.assertRaises(ValueError):
                 locked(a)
+            with self.assertRaises(ValueError):
+                locked(b)
+
+    def test_fifty(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as folder:
+            root = Path(folder)
+            a, b = Case("li50/next50", root), Case("cascade/next50", root)
+            left, right = fixture(a), fixture(b)
+            self.assertEqual(b.peer, a)
+            self.assertEqual(a.group["split"], "train")
+            self.assertEqual(a.group["count"], 50)
+            self.assertEqual(a.group["bits"], 32)
+            with self.assertRaises(FileNotFoundError):
+                seal(b)
+            seal(a)
+            seal(b)
+            run(a, root, left)
+            run(b, root, right, left)
+            replay(a)
+            replay(b)
+            with np.load(a.output/"summary"/"tracks.npz", allow_pickle=False) as d:
+                self.assertEqual(int(d["ok"][-1].sum()), 48)
+            with (a.folder/"scores.csv").open("a") as f:
+                f.write("\n")
             with self.assertRaises(ValueError):
                 locked(b)
 

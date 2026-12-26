@@ -34,3 +34,10 @@ temporal_cpu analyze.py replay "$key"
 | `integrity.json` | 组名、评分锁、参考、统计程序和输出摘要 |
 
 `full` 表示所有计分档，`even` 表示相对偶数档。分布与结构函数距离更小只说明时间统计更接近。存在失败时，条件样本可能有选择偏差。全员完成时，亦不能由这些距离声称稳定性更好。
+
+## 已记录的时间统计
+
+[验证外推](results/transport/extended/summary/pairs.csv)和[完整测试档](results/transport/whole/summary/pairs.csv)通过评分锁、独立报告与三段均值的复核。时间平均谱的改善并不保证漂移同步改善。按四个物理量等权平均，`strip` 相对 NGM6 在验证窗 13 对上的漂移误差由 0.36182 增至 0.58544，差的 95% 区间 [−0.37403, −0.05148]。测试全档 15 对则为 0.23869 → 0.29146，差的区间 [−0.16158, 0.06417]。详见[完整比较](../transport/README.md)。两个窗口的 `integrity.json` 保留最初计算的程序摘要。后续兼容版本已离线复算两套表格。
+
+[三组补充窗口](MORE.md)沿用同一组物理量、延迟、中心化、插值和重抽样算法。`halo/reserve` 需要 `match/reserve` 的 `--match-cache`。`li50/next50` 从本组缓存得到真实逐帧量，`cascade/next50` 通过其 `--match-cache` 获取同一份记录。预报缓存彼此隔离，评分锁还独立核对分组、初值和全部参考轨道 SHA。运行 `python -B selftest.py` 可复算五项合成试验，包括 50 路及共用参考被改后的拒绝路径。
+

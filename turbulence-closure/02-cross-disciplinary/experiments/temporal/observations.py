@@ -80,9 +80,9 @@ def reference(c, ledger, work, cache, match_cache=None):
     if c.match:
         peer, directory = c, cache
     else:
-        check(c.name == "reserve" and not c.match and match_cache is not None,
-              "reserve needs --match-cache from the locked match/reserve")
-        peer, directory = Case("match/reserve", c.root), match_cache
+        check(c.peer is not None and match_cache is not None,
+              "supply --match-cache for the independently locked reference group")
+        peer, directory = c.peer, match_cache
     src = directory/"reference_inputs.npz"
     h = digest(src)
     check((peer.folder/"reference_inputs.sha256").read_text().split() == [h, src.name],

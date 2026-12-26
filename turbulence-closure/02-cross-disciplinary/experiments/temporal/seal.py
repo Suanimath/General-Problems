@@ -13,9 +13,11 @@ PLAN = "bd6c7601243593c504c233343e0c45b775153c6e64ddb593c96c03f3a859e567"
 H = 570*np.pi/(256*7)
 TEST = "2461fa5a2ea817c0332f53c17bdb43edeb173602b81a6c5e21418e3967da6441"
 EXTRA = ("deviator/reserve", "alternating/reserve")
+NEW = ("halo/reserve", "cascade/next50", "li50/next50")
+MORE = "1fd9879000e8c2db466667ef53398ec06d117283b1f0d6ac2d4f4e79e93786e7"
 ADDENDUM = "b3209a3941db93f38972e4cf266be2ab5781d7cdec7ca71ae4eb3530f986311f"
 GROUPS = ("transport/extended", "transport/whole", "reserve/reserve",
-          "match/stationary", "match/reserve", "match/stationary64", "match/reserve64", *EXTRA)
+          "match/stationary", "match/reserve", "match/stationary64", "match/reserve64", *EXTRA, *NEW)
 
 
 def check(ok, msg):
@@ -66,15 +68,21 @@ class Case:
 
     @property
     def match(self):
-        return self.stage == "match"
+        return self.stage in ("match", "li50")
+
+    @property
+    def peer(self):
+        if not self.match and self.name in ("reserve", "next50"):
+            return Case({"reserve":"match/reserve", "next50":"li50/next50"}[self.name], self.root)
+        return None
 
     @property
     def group(self):
         extended = self.name == "extended"
         stationary = self.name.startswith("stationary")
-        first, count = (1, 39) if extended else (0, 30)
+        first, count = (1, 39) if extended else (0, 50 if self.name == "next50" else 30)
         stop, burn = (241, 61) if extended else (200, 40) if stationary else (499, 99)
-        split = "validate" if extended else "train" if self.name.startswith("reserve") else "test"
+        split = "validate" if extended else "train" if self.name.startswith(("reserve","next50")) else "test"
         g = dict(name=self.name, src="kf", split=split, n=64, first=first, count=count,
                  horizon=stop, burn=burn, cells=2, origin=25 if stationary else 0)
         if self.match:
@@ -137,7 +145,8 @@ def inspect(c, audit=None):
     reg = c.root/c.stage/"locked"/(c.name+".json")
     cfg, header = read(reg), read(dst/"run.json")
     primary = {"transport": "strip", "reserve": "lean", "match": "micro",
-               "deviator": "vector", "alternating": "color"}[c.stage]
+               "deviator": "vector", "alternating": "color", "halo": "halo",
+               "cascade": "ladder", "li50": "ladder"}[c.stage]
     check(header["config"] == cfg and cfg["group"] == c.group and cfg["primary"] == primary
           and digest(reg) in header["code"].values() and abs(header["step_duration"]-H) < 1e-14
           and [v["trajectory"] for v in header["ids"]] == c.ids, "window or registry mismatch")
@@ -177,8 +186,11 @@ def inspect(c, audit=None):
     if c.key in EXTRA:
         check(digest(HERE/"ADDENDUM.md") == ADDENDUM, "supplement change")
         receipt["supplement"] = ADDENDUM
-    if c.name == "reserve" and not c.match:
-        peer = Case("match/reserve", c.root)
+    if c.key in NEW:
+        check(digest(HERE/"MORE.md") == MORE, "extension changed")
+        receipt["supplement"] = MORE
+    if c.peer is not None:
+        peer = c.peer
         other = locked(peer)
         check(all(header[k] == other["header"][k] for k in ("source", "input", "ids"))
               and [v["sha"] for v in refs] == [v["sha"] for v in other["refs"]],
