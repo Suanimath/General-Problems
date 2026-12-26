@@ -36,6 +36,7 @@ class Model:
     mapping: str="clock"
     scheme: str="if4"
     angular: bool=False
+    folded: bool=False
 
     def __post_init__(self):
         if (self.method not in METHODS or self.mapping not in ("clock","symmetric","advection")
@@ -51,6 +52,8 @@ class Model:
             raise ValueError("only the calibrated two-direction models have angular estimates")
         if self.mapping=="symmetric" and self.method in RINGS:
             raise ValueError("symmetric transformation needs a visible-only model")
+        if self.folded and self.method!="line":
+            raise ValueError("folding is exact only for the single layer")
 
     def base(self):
         return ("fast" if self.method=="ring" else self.method
@@ -66,7 +69,7 @@ class Model:
         work=calls*base
         if self.method in RINGS and frames:
             gates=calls if self.scheme=="rk4" else 13+(s-4)//self.every
-            work+=4*gates
+            work+=(2.+4./(3*n//2) if self.folded else 4.)*gates
             if self.method=="ring":
                 work*=(25./24.)**2*np.log(25.*n/16)/np.log(1.5*n)
         return float(work)

@@ -96,4 +96,3 @@ python -B angular.py "$work" fit
 python -B -m pytest -q -p no:cacheprovider test_transport.py
 (cd ring_fit && python -B -m pytest -q -p no:cacheprovider test_ring_profile.py)
 ```
-

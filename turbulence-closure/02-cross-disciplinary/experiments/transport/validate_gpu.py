@@ -15,6 +15,9 @@ from development import validation
 def problems(src,n,k):
     for m in METHODS:
         yield Model(m,k)
+        if m=="line":
+            for r in (1,4):
+                yield Model(m,k,scheme="wide4",angular=True,every=r,folded=True)
         if n==64:
             for s in MULTISTEP:
                 yield Model(m,k,scheme=s,guard=False,cap=.12,

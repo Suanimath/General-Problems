@@ -1,13 +1,37 @@
 """GPU graphs for a single new bracket per step and a full RK4 control."""
 from functools import lru_cache
 from time import perf_counter_ns
+import ctypes as ct
 import sys
 import numpy as np
 from law import HERE,AXIS,NU,DT,MULTISTEP,Model,table
 
 CUDA=HERE.parent/"climate"/"cuda"
 sys.path.insert(0,str(CUDA))
-from batch import Batch,cp,D,functions,maps
+from batch import Batch,cp,D,functions,maps,fft_api,checked
+
+
+class Lines:
+    """Four one-dimensional complex transforms per trajectory, in place."""
+    def __init__(self,m,b,stream):
+        self.lib=lib=fft_api()
+        lib.cufftExecZ2Z.argtypes=[ct.c_int,ct.c_void_p,ct.c_void_p,ct.c_int]
+        size=(ct.c_int*1)(m)
+        h=ct.c_int()
+        checked(lib.cufftPlanMany(ct.byref(h),1,size,None,1,m,None,1,m,0x69,4*b))
+        self.handle=h.value
+        checked(lib.cufftSetStream(self.handle,stream.ptr))
+
+    def __call__(self,x):
+        checked(self.lib.cufftExecZ2Z(self.handle,x.data.ptr,x.data.ptr,-1))
+
+    def close(self):
+        if getattr(self,"handle",None):
+            checked(self.lib.cufftDestroy(self.handle))
+            self.handle=0
+
+    def __del__(self):
+        self.close()
 
 
 def source(scheme):
@@ -17,13 +41,15 @@ def source(scheme):
     header="\n".join(f"constexpr double {name}={float(x):.17g};"
                    for name,x in zip(names,(*b,*c),strict=True))
     return "\n".join(((CUDA/"operators.cu").read_text(),
-                (HERE.parent/"edge"/"response.cu").read_text(),header,(HERE/"lowcost.cu").read_text()))
+                (HERE.parent/"edge"/"response.cu").read_text(),header,
+                (HERE/"lowcost.cu").read_text(),(HERE/"folded.cu").read_text()))
 
 
 @lru_cache(None)
 def compile_step(scheme):
     mod=cp.RawModule(code=source(scheme),options=("-std=c++17",))
-    return {s:mod.get_function(s) for s in ("clock_begin","clock_step","clock_finish","tuned_jh")}
+    return {s:mod.get_function(s) for s in ("clock_begin","clock_step","clock_finish","tuned_jh",
+                                            "thirds","rows","line_prep")}
 
 
 class Four(Batch):
@@ -67,6 +93,15 @@ class Four(Batch):
                 self.f*=cp.asarray(sig)
             self.stress=cp.zeros((3,*self.io_shape),self.w.dtype)
             self.tmp=cp.zeros_like(self.w)
+            if self.preset.folded:
+                m,b=self.m,self.batch
+                if m%12 or m>256:
+                    raise ValueError("unsupported pruned line size")
+                self.lines=cp.empty((b,4,m),self.w.dtype)
+                self.totals=cp.empty((b,m),D)
+                self.vertical=cp.empty((b,m//6,m,4),D)
+                self.line_transform=Lines(m,b,self.stream)
+                self.plans.append(self.line_transform)
             self.ready=True
         super().begin()
         self.restart=True
@@ -79,10 +114,21 @@ class Four(Batch):
                 self.launch("gate_prep",b*p,b,c,n,u,p,self.idx,self.op,self.obs,
                             field,self.gate,self.phase)
                 self.inv2(self.gate,self.vector)
-                self.launch("gate_weight",b*256,r,self.obs,self.vector,self.weighted)
-                self.fwd2(self.weighted,self.gate)
-            self.launch("combined_prep",b*p,b,c,u,p,f,self.idx,self.f,self.op,self.obs,
-                        field,self.phase,self.gate,self.lift)
+                if self.preset.folded:
+                    self.kernels["thirds"]((b*(self.m//12),),(384,),
+                        (np.int32(self.m),self.vector,self.obs,self.lines,self.totals,self.vertical),
+                        stream=self.stream)
+                    self.launch("rows",b*256,self.m,self.vertical,self.totals,self.obs,self.lines)
+                    self.line_transform(self.lines)
+                else:
+                    self.launch("gate_weight",b*256,r,self.obs,self.vector,self.weighted)
+                    self.fwd2(self.weighted,self.gate)
+            if self.preset.folded:
+                self.launch("line_prep",b*p,b,self.m,u,p,self.idx,self.f,self.op,self.obs,
+                            field,self.phase,self.lines,self.lift)
+            else:
+                self.launch("combined_prep",b*p,b,c,u,p,f,self.idx,self.f,self.op,self.obs,
+                            field,self.phase,self.gate,self.lift)
         else:
             self.launch("base_prep",b*p*f,b,u,p,f,self.idx,self.f,field,self.lift)
         self.back(self.lift,self.real)
