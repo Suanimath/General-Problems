@@ -1,0 +1,22 @@
+checking lc
+lc {'jax': '0.10.0', 'backend': 'gpu', 'bits': 32, 'device': 'cuda:0', 'precision': 'highest', 'conv': 7, 'fft': 3, 'ifft': 3, 'graph_mac': 764411904, 'lowered': '84f2b409a29fc0db5bcab61226404346d403fdc4e10151e56796b9c1aeaa8312', 'compiled': '3daf99d0887737ff420d2e69ea6a278beaed68cf50e02a99417a2feb1b343ebe', 'raw': 'e303d3b72a5cca659299b2e5f4c27c899f64db777a81ecc573276697afd98836', 'steps': 285, 'output': '8ebe1f9bb05dc8b66bda83119336169b6dc982cd66679da4376b1e98aee82eed', 'speed': 1.1229084730148315, 'peak': 14.835433006286621, 'restart': True, 'sample': [[0.00017958672833628953, 0.3091559410095215, 0.0002696230076253414, 0.0018644769443199039], [0.00019792263628914952, 1.1229084730148315, 0.0012242733500897884, 0.0006260059308260679]]}
+checking epd
+epd {'jax': '0.10.0', 'backend': 'gpu', 'bits': 32, 'device': 'cuda:0', 'precision': 'highest', 'conv': 15, 'fft': 0, 'ifft': 0, 'graph_mac': 2240806912, 'lowered': '980a4aa4427894a8be0d1d2fddcaaf8323126fdeb805e762febd1b0a4337f275', 'compiled': '8e77c5894afe86bc2b8f4b7849fff936be83230eb70342180df7de0c00d60f38', 'raw': 'f230fba01f83fad88232e4df226f2b79d01f85ce0166698d9d0d97e790212d09', 'steps': 285, 'output': '19ac16b4caf358e39d05dfca74f669ad66db80384864ee013c5ede9515bf9438', 'speed': 1.124220609664917, 'peak': 14.844098091125488, 'restart': True, 'sample': [[0.0017808584962040186, 0.3084646463394165, -0.0004288274794816971, 0.0008084609871730208], [0.001491129514761269, 1.124220609664917, -0.0011598416604101658, 0.0012927288189530373]]}
+host vs GPU lc [4.93640005e-07 6.52076852e-07]
+host vs GPU epd [3.29890966e-05 1.45352848e-05]
+Traceback (most recent call last):
+  File "experiments/companions/calibrate.py", line 146, in <module>
+    run(**vars(p.parse_args()))
+  File "experiments/companions/calibrate.py", line 133, in run
+    impacts=compare_costs(work,50)
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "experiments/companions/calibrate.py", line 93, in compare_costs
+    z,q,t,_=model.block(x if i==0 else None,i,1)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "experiments/companions/native.py", line 152, in block
+    z,self.u,self.stats,d=self.blocks[n](self.params,self.u,self.stats)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "WORK/mosaic/vendor_tmp/jax/_src/stages.py", line 884, in __call__
+    return self._call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
