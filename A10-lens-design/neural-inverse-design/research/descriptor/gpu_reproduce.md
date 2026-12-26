@@ -152,3 +152,8 @@ bash gpu_run.sh swap_control gpu_swap.py data/MYPAIR
 
 默认的单卷复跑不需要调整路径。分盘时可用独立数据盘上的执行目录，复制源码、本地编译库、共同首代、发布的目录和求积文件，校验摘要和 `gpu_joint.code_id()`、`gpu_panel.measure_id()`。所有可写的实验数据、`GG`、临时目录、JAX、CUDA 和 CuPy 缓存必须实际落在数据盘上。`DG_SOURCE_ROOT` 指向受监视的原工作目录，`TMPDIR` 和 `CUDA_CACHE_PATH` 指向已建好的数据盘子目录。两侧执行同样的约束。每次训练启动前检查两个目录中的停止信号。若运行中改变后端、代码或硬件，比较程序应拒绝该次配对。
 
+
+## 逐组复核计算量与选材变化
+
+`gpu_effects.py` 只读已经完成的提交和计费文件。例如 `"$LDGPY" gpu_effects.py data/EFFECTS data/MYPAIR data/MYPAIR2`。对共同代全额收费，分别列出保守调用数、梯度包、实测 CPU 及墙钟。自研分支的时间含本地编译费且不扣自身暂停，基准分支只取方法阶段并扣除暂停。代数筛选次数也计入普通调用。表中 `minimum_joint_changes_from_prefix` 是对每一份共同代处方分别求半径符号和实际折射率的 Hamming 距离之和，再取最小值。若仅玻璃名称不同、三色折射率相同，该位置不计玻璃变化。阶段最低分使用所有提名结束后的作者重评分，不代表在线提前停止可以取得等同成绩。
+
