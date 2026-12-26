@@ -92,6 +92,9 @@ def author_release(src,dest):
             require(used==g['progress']['batch_values'] and used==g['progress']['reused']+g['progress']['new'],'shared batches')
             file=dp/f"group_{g['indices'][0]:05d}.bin"
             require(sha(file)==g['tape_hash'],'group signature')
+    if info['dispatch']=='cohort' and not (src/'segments.json').exists():
+        from gpu_tape import check as check_tape
+        check_tape(src,dest/'packet_check.json',True)
     actual=rc['counts']
     seen=sum(t['designs'] for k,t in actual.items() if not k.startswith('gradient'))
     jac=sum(t['designs'] for k,t in actual.items() if k.startswith('gradient'))

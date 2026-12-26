@@ -6,6 +6,7 @@ must be nominated before the audits, even if a different lens images better.
 """
 from gpu_records import *
 from collections import Counter
+from gpu_prefix import audit_packets
 
 def optical_descriptor(t,physical):
     signs=tuple(int(x>0.) for x in t['q'][:10])
@@ -50,6 +51,13 @@ def compare(root,prefix,branch,guard,verify_log,target):
     receipt=read(root/'receipt.json')
     orig=read(root/'records.json')
     before=verify(orig,tables(root/'history.csv'),template_tol=1.e-13)
+    measured,f,g=audit_packets(receipt,orig['records'])
+    ledger=read(root/'checked.json')
+    require(f==ledger['actual_forward'] and g==ledger['actual_gradient'],'settled counts')
+    if 'cut' in receipt:
+        require(receipt['cut']==orig['cut'] and measured==receipt['observed_designs'],'prefix counters')
+    else:
+        require(measured==Counter({k:t['designs']for k,t in receipt['worker']['counts'].items()}),'full counters')
     prefix_state=read(prefix/'first.json')
     caps=read(prefix/'limits.json')
     origin=read(prefix/'gpu_origin.json')
@@ -70,6 +78,11 @@ def compare(root,prefix,branch,guard,verify_log,target):
             before['cost']['jac']==p['g']+q['g'],'baseline counts')
     full_budget=bool(part['full']==25000000 and not receipt['config']['shortened'] and
                  int(orig['summary']['descriptor_optimizer_max_evals_per_descriptor'])==100000)
+    for rows,detail in [(receipt['groups'][:1],p),(receipt['groups'][1:],q)]:
+        stops=read(root/'hardware_cost.json')['used']['cooling_periods']
+        paused=sum(max(0.,min(t['end'],b)-max(t['start'],a))for t in rows for a,b in stops)
+        require(sum(t['cpu']for t in rows)==detail['cpu'] and sum(t['wall']for t in rows)==detail['wall'] and
+          detail['cooling_s']==paused and detail['active_wall']==detail['wall']-paused,'measured group times')
     hw=resources(guard)
     rc=read(branch/'gpu.json')
     validate(rc,hw);same_device(rc,device)
@@ -97,7 +110,9 @@ def compare(root,prefix,branch,guard,verify_log,target):
               gradients=[bill['gradients'],q['g']],derivative_rays=[bill['derivative_rays'],q['g']*FWD_RAYS],
               tangent_bound=[lanes,q['g']*FWD_RAYS],combined_bound=[lanes+bill['rays'],q['n']*FWD_RAYS],
               wall=[hw['used']['elapsed'],q['active_wall']],cpu=[hw['used']['cpu'],q['cpu']])
-    passed=all(x<=y for x,y in tests.values()) and used['within_time']
+    passed=all(0<=x<=y for x,y in tests.values()) and used['within_time']
+    require(q['n']==sum(v['n']for v in receipt['bills'][26:]) and q['g']==sum(v['grad']for v in receipt['bills'][26:]),
+            'branch budget from underlying jobs')
     reads=read(branch/'reads.json')
     require(all(('LD01m/catalog.json'==k or k in {f'DG08/order_{t}.json'for t in [4,5,7]} or
             k in {prefix.name+'/'+t+'.json'for t in ['first','gpu_origin','limits']}) for k in reads),'outside data')
@@ -139,7 +154,9 @@ def compare(root,prefix,branch,guard,verify_log,target):
           actual=dict(original=before['cost'],original_f=1+p['f']+q['f'],shared_charged=common,alternative_n=common+n,
                     branch=bill,reason=used['reason'],submissions=len(proposals),max_replay_gap=used['max_abs_difference']),
           diversity=diversity,original=ref,joint=alt,ratio=ratios,F_improved=lower,sharpness_improved=sharper,
-          paired_win=win,with_stop_and_fine=strict)
+          original_valid=bool(ref.get('valid')),original_real_valid=bool(ref.get('real_valid')),
+          paired_win=win,with_stop_and_fine=strict,
+          both_physical_win=bool(strict and ref.get('real_valid') and ratios.get('real_max_poly_um',np.inf)<1.))
     save(target/'paired.json',out)
     save(branch/'hardware_cost.json',hw)
     save(target/'verification_cost.json',dict(resources=ars,device=ar))

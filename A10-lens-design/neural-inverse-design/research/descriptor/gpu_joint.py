@@ -59,7 +59,12 @@ def code_id():
     names=['gpu_joint.py','gpu_graph.py','focus_envelope.py','joint_ldg.py','gpu_bundle.py','gpu_rays.cu','gpu_score.py','gpu_runtime.py',
           'gpu_cohort.py','base_dg.py','ld_inputs.py','kernel.py','continuous.py','dgopt.py','half_pair.py',
           'half_map.py','shear.py','pairing.py','catalog_search.py','half_starts.py','search_cost.py',
-          'fast_dg.py','pupil_test.py','libdg.so']
+          'fast_dg.py','pupil_test.py','libdg.so','libbundle.so','libcatalog.so',
+          'image_dg.py','cold.py','coupled.py','cylinder.py','envelope.py','exec_ldg.py','joint.py',
+          'lattice_fit.py','ldg_cli.py','ledger.py','lift.py','mechanical.py','media.py','moves.py',
+          'nominal.py','path_dg.py','pivot.py','quality_dg.py','../cooke/common.py',
+          '../joint_design/box_price.py','../joint_design/boxls.py','../joint_design/rays.cpp',
+          'bundle.cpp','catalog_tree.cpp','aimed_rim.hpp','build.sh']
     return fingerprint(names)
 
 def arrays(rows):
