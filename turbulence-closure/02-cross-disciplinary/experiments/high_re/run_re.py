@@ -14,7 +14,8 @@ from campaign import (compile_modules,build,Batch,Dynamic,NGMR,Wave,cp,
                       SRC,diagnostics,publish,save_state,restore)
 from device_io import device_info,KD
 from fields import ft,resize
-from metrics_long import describe,SCALARS
+from metrics_long import SCALARS
+from extended_store import trace_values
 
 SHA="fc4a690c1b92ab1cd8fb7d3caa48a3949ebdb3f39fd44f43670326c88f442ffe"
 
@@ -58,6 +59,8 @@ def engine(c,j,batch,k=None):
 
 def manifest(c):
     source=(HERE/"plan.py",HERE/"PLAN.md",HERE/"run_re.py",CLIM/"solver_long.py",
+            HERE/"EXPANSION.md",HERE/"extended_store.py",
+            CLIM/"independent/spectra.py",CLIM/"independent/ledger.py",
             CLIM/"metrics_long.py",CLIM/"cuda/batch.py",CLIM/"cuda/operators.cu",
             CLIM/"cuda/device_io.py",KD/"run_kf.py",KD/"../public_dns/fields.py",*SRC)
     return dict(source=SHA,api="Zenodo 17173020",file="Case1-test.mat",interval=STEP,
@@ -81,6 +84,8 @@ def prepare(c,root,out,cache,resume,compile_s):
             return
     else:
         need=(c.horizon+1)*len(PAIR)*c.n*(1+c.n//2)*16*len(jobs(c))
+        need+=((c.horizon+1)*20*2*(round(c.n/np.sqrt(2))+1)*8+
+               20*c.n*(1+c.n//2)*16)*len(jobs(c))
         if shutil.disk_usage(cache).free<need+2**30:
             raise OSError("insufficient space")
         publish(path,dict(**meta,modules_s=compile_s))
@@ -89,20 +94,6 @@ def prepare(c,root,out,cache,resume,compile_s):
     w,ids=starts(root,c.n)
     prep=perf_counter()-t
     simulate(c,w,ids,out,cache,resume,prep)
-
-
-def trace_values(values,y,o,j,left):
-    """Scalar QA for all 20 starts, outside timing. Never score extra members."""
-    for t in range(0 if left==0 else 1,len(y)):
-        ok=(o[:,5]==0)|(o[:,5]>(t+left)*j.k)
-        if np.any(y[t,~ok]):
-            raise ArithmeticError("failed member is not latched")
-        values[left+t]=np.nan
-        if ok.any():
-            _,diag=describe(y[t,ok])
-            values[t+left,ok]=diag
-            if (diag[:,:2]>100*values[0,ok,:2]).any():
-                raise ArithmeticError("missed sampled norm threshold")
 
 
 def simulate(c,w,ids,out,cache,resume,prep):
@@ -124,6 +115,7 @@ def simulate(c,w,ids,out,cache,resume,prep):
     setup=[]
     fields={}
     traces={}
+    shells={}
     for tag,j in plans.items():
         g,s=engine(c,j,count)
         gpu[tag]=g
@@ -135,6 +127,8 @@ def simulate(c,w,ids,out,cache,resume,prep):
                                 shape=(c.horizon+1,len(PAIR),*w.shape[1:]))
         traces[tag]=np.lib.format.open_memmap(cache/(tag+"-qa.npy"),mode=mode,dtype=np.float64,
                                 shape=(c.horizon+1,count,len(SCALARS)))
+        shells[tag]=np.lib.format.open_memmap(cache/(tag+"-shells.npy"),mode=mode,dtype=np.float64,
+                                shape=(c.horizon+1,count,2,round(c.n/np.sqrt(2))+1))
     save(out/(f"setup-resume{b0}.csv" if resume else "setup.csv"),setup)
     print(c.name,count,"members",len(gpu),"models from",b0,flush=True)
     for b in range(b0,c.blocks):
@@ -148,16 +142,17 @@ def simulate(c,w,ids,out,cache,resume,prep):
                 if np.linalg.norm(y[0]-w)>1.e-14*np.linalg.norm(w):
                     raise ArithmeticError("initial-state difference")
                 fields[tag][0]=w[list(PAIR)]
+                np.save(cache/(tag+"-first.npy"),y[1],allow_pickle=False)
             elif (array_id(y[0])!=previous[tag] or
                   not np.array_equal(y[0,list(PAIR)],fields[tag][left])):
                 raise ArithmeticError((tag,b,"discontinuity"))
             previous[tag]=array_id(y[-1])
             fields[tag][left+1:right+1]=y[1:,list(PAIR)]
-            trace_values(traces[tag],y,o,j,left)
+            audit=trace_values(traces[tag],y,o,j,left,shells[tag])
             times.append(dict(block=b,slot=slot,tag=tag,k=j.k,dt=STEP/j.k,
                     fft_units=units(c,j)*count*c.block,batch=count,
                     failed=int((o[:,5]>0).sum()),projects=int(o[:,7].sum()),
-                    final_state=previous[tag],**r))
+                    final_state=previous[tag],block_sha256=array_id(y),**audit,**r))
             for i,v in enumerate(o):
                 rec=diagnostics(v,j.k*right)
                 tracks.append(dict(tag=tag,trajectory=i,raw=ids[i][0],input=ids[i][1],
@@ -169,18 +164,21 @@ def simulate(c,w,ids,out,cache,resume,prep):
         print(c.name,"time",right*STEP,"wall",round(sum(t["wall_s"] for t in times),2),
               "failed",sum(r["failed_step"]>0 for r in tracks),flush=True)
         if (b+1)%4==0 and right<c.horizon:
-            for a in (*fields.values(),*traces.values()):
+            for a in (*fields.values(),*traces.values(),*shells.values()):
                 a.flush()
             states={m:save_state(g,cache,m,b+1) for m,g in gpu.items()}
             publish(cache/"checkpoint.json",dict(done=b+1,input=start,times=times,
                                                 end=previous,states=states))
     for g in gpu.values():
         g.close()
-    for a in (*fields.values(),*traces.values()):
+    for a in (*fields.values(),*traces.values(),*shells.values()):
         a.flush()
     np.savez_compressed(out/"diagnostics.npz",**traces)
     keys=("setup.csv","run.json","tracks.csv","times.csv","diagnostics.npz")
+    supplemental={m+"-"+name+".npy":digest(cache/(m+"-"+name+".npy"))
+                  for m in plans for name in ("shells","first")}
     publish(out/"complete.json",dict(data={k:digest(out/k) for k in keys},prepare_s=prep,
+            supplemental=supplemental,
             hashes={m:digest(cache/(m+".npy")) for m in plans},resumed=resume))
 
 
