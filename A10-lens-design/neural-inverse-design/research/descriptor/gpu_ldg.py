@@ -45,7 +45,10 @@ class Author:
         self.build=worker._build_descriptor_problem
         worker._load_objective_class=self.load
         worker._build_descriptor_problem=self.problem
-        if mode=='vmap':
+        if mode=='cohort':
+            from gpu_cohort import ask
+            self.block=lambda pts:ask(self,pts)
+        if mode in ('vmap','cohort'):
             import cma
             self.fmin=cma.fmin2
             cma.fmin2=self.batched_cma
@@ -175,6 +178,9 @@ def install(runner,author,ident):
         def run_jobs(self,jobs):
             results=[]
             require(self.max_workers==1,'one CUDA context')
+            if jobs and author.mode=='cohort' and jobs[0]['mode']=='descriptor_search':
+                from gpu_cohort import cohort
+                return cohort(self,jobs,author,ident)
             for job in jobs:
                 idx=self._next_job_index
                 self._next_job_index+=1
@@ -215,7 +221,7 @@ def main():
     ap.add_argument('dest',type=Path)
     ap.add_argument('--mode',choices=['smoke','pair','full'],required=True)
     ap.add_argument('--seed',type=int,default=20260415)
-    ap.add_argument('--dispatch',choices=['serial','vmap'],default='serial')
+    ap.add_argument('--dispatch',choices=['serial','vmap','cohort'],default='serial')
     ap.add_argument('--tape',action='store_true')
     ap.add_argument('--gens',type=int,default=None,help='explicitly shortened outer budget, not official full run')
     ap.add_argument('--cap',type=int,default=None,help='alternate inner budget for a labelled pilot')
@@ -236,6 +242,10 @@ def main():
     info=dict(upstream=UPSTREAM,device=rc.meta,versions=versions,options=opts,dispatch=args.dispatch,tape=args.tape,
               mode=args.mode,shortened=args.gens is not None,affinity=sorted(os.sched_getaffinity(0)),
               driver=fingerprint([__file__,'gpu_runtime.py','ldg_cli.py']))
+    if args.dispatch=='cohort':
+        from importlib.metadata import version
+        info['driver'].update(fingerprint(['gpu_cohort.py']))
+        info['versions']['greenlet']=version('greenlet')
     stamp=dest/'launch.json'
     if stamp.exists():require(info==read(stamp),'CPU, device, code or budget mismatch')
     else:save(stamp,info)

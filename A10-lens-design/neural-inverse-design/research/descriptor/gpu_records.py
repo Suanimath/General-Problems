@@ -1,0 +1,170 @@
+"""Check immutable CUDA receipts, budgets and timings; export only the common prefix."""
+from check_ldg import *
+from ldg_split import stage,encode_hash
+from gpu_ldg import hashfile
+import statistics
+
+def resources(where):
+    rows=[json.loads(t) for t in (where/'telemetry.jsonl').read_text().splitlines()]
+    require(rows,'no telemetry')
+    act=[r for r in rows if r['own_MiB'] and not r.get('cooling',False)]
+    used=read(where/'usage.json')
+    def summary(k):
+        a=[float(r[k]) for r in act if r.get(k) is not None]
+        return dict(n=len(a),minimum=min(a),median=statistics.median(a),maximum=max(a)) if a else dict(n=0)
+    pause=sum(b['elapsed']-a['elapsed'] for a,b in zip(rows,rows[1:]) if b.get('cooling'))
+    return dict(hardware=read(where/'hardware.json'),used=used,sampled=len(rows),active=len(act),
+           shared_samples=sum(1 for t in act if t['other']),cooling_s=pause,
+           metrics={k:summary(k)for k in ['CPU_C','pinned_C','gpu_C','gpu_W','gpu_busy','own_MiB','own_sm_pct',
+                  'other','sm_MHz','rss_MiB','ram_GiB','disk_GiB','cpu_busy']})
+
+def validate(rc,rs):
+    hw=rs['hardware']
+    require(rc['backend']=='gpu' and rc['x64'] and rc['matmul']=='highest' and rc['tf32_override']=='0','device mode')
+    require(all(rc[k]==hw[k] for k in ['uuid','model','driver','sm']),'hardware match')
+    require(rs['active'] and rs['used']['status']==0 and rs['used']['pid']==rc['pid'],'GPU process')
+    require(rc['counts'] and all(t['dtype']=='float64' and t['device']==rc['device'] for t in rc['counts'].values()),'receipt dtype')
+
+def de_release(src,run,dest):
+    rs=resources(run)
+    rc=read(src/'gpu.json');v=read(src/'result.json')
+    validate(rc,rs)
+    require(v['nfev']==24240 and v['nit']==100 and v['reused']==0 and rc['counts']['DE_scalar']['designs']==24242,'DE count')
+    x=np.load(src/'cache.npz',allow_pickle=False)['a']
+    y=np.load(DATA/'LD01/cache.npz',allow_pickle=False)['a']
+    require(x.shape==y.shape==(24240,25),'DE trajectory shape')
+    same=(x[:,:-1]==y[:,:-1]).all(axis=1)
+    err=abs(x[:,-1]-y[:,-1])/np.maximum(1.,abs(y[:,-1]))
+    scores=err[same&np.isfinite(err)]
+    perf=dict(common_candidates=int(sum(same)),first_difference=int(np.argmax(~same)) if not same.all() else None,
+                max_scaled_delta=max(scores),p99=np.percentile(scores,99),
+                nonfinite_changes=int(np.sum(same&(np.isfinite(x[:,-1])!=np.isfinite(y[:,-1])))),
+                best_delta=v['F']-read(DATA/'LD01/result.json')['F'],best_at=int(np.nanargmin(x[:,-1])),
+                hashes=dict(cpu=sha(DATA/'LD01/cache.npz'),gpu=sha(src/'cache.npz')))
+    save(dest/'hardware_cost.json',rs)
+    save(dest/'cpu_trajectory_check.json',perf)
+    for name in ['gpu.json','result.json','candidates.json','config.json','progress.json','cache.npz']:
+        shutil.copyfile(src/name,dest/name)
+    shutil.copyfile(run/'telemetry.jsonl',dest/'upstream.jsonl')
+    print(v['F'],v['matches_display'],perf)
+
+def author_release(src,dest):
+    rs=resources(src)
+    rc=read(src/'gpu.json')
+    validate(rc,rs)
+    info=read(src/'launch.json')
+    require(hashfile(info)==read(src/'finished.json')['id'],'launcher id')
+    report=record(src,dest)
+    checked=verify(report,tables(dest/'history.csv'),template_tol=1.e-13)
+    dp=locate(src,'subprocess_io')
+    rows=report['records']
+    bills=[];nforward=ngrad=nsearch=0
+    for i in range(len(rows)+1):
+        p=dp/f'job_{i:05d}'
+        bill=read(p.with_suffix('.receipt.json'))
+        require(bill['id']==hashfile(info) and bill['in_hash']==sha(p.with_suffix('.in.json')) and
+                bill['out_hash']==sha(p.with_suffix('.out.json')),'job receipt')
+        if i:
+            v=rows[i-1]
+            require(bill['n']==v['evaluations_used'] and bill['grad']==v['post_optimization_gradient_evaluations_used'],'billing disagreement')
+            nsearch+=bill['n'];ngrad+=bill['grad'];nforward+=bill['forward']
+        else:
+            require(sum(bill['gpu_counts'].values())==1,'one template')
+            nforward+=1
+        bills.append(bill)
+    cost=checked['cost']
+    require(nsearch==cost['calls'] and ngrad==cost['jac'] and cost['forward_min']<=nforward<=cost['forward_max'],'budget')
+    groups=[read(t) for t in sorted(dp.glob('group_*.done.json'))]
+    if info['dispatch']=='cohort':
+        require([j for g in groups for j in g['indices']]==list(range(1,len(rows)+1)),'groups')
+        for g in groups:
+            used=sum(bills[i]['gpu_counts']['search_shared'] for i in g['indices'])
+            require(used==g['progress']['batch_values'] and used==g['progress']['reused']+g['progress']['new'],'shared batches')
+            file=dp/f"group_{g['indices'][0]:05d}.bin"
+            require(sha(file)==g['tape_hash'],'group signature')
+    actual=rc['counts']
+    seen=sum(t['designs'] for k,t in actual.items() if not k.startswith('gradient'))
+    jac=sum(t['designs'] for k,t in actual.items() if k.startswith('gradient'))
+    if not (src/'segments.json').exists():
+        require(nforward==seen and ngrad==jac,f'GPU calls actually observed {seen} {jac} expected {nforward} {ngrad}')
+    checked.update(template=report['meta']['baseline_loss'],actual_forward=nforward,actual_gradient=ngrad,
+                   forward_rays=nforward*FWD_RAYS,gradient_rays=ngrad*FWD_RAYS,rect_forward=nforward*MASKED_RAYS,
+                   rect_gradient=ngrad*MASKED_RAYS)
+    checked['best_index']=min(report['winners'],key=lambda i:rows[i-1]['after']['F'])
+    best=rows[checked['best_index']-1]['after']
+    save(dest/'champion.json',{'original':best})
+    save(dest/'checked.json',checked)
+    save(dest/'hardware_cost.json',rs)
+    save(dest/'receipt.json',dict(groups=groups,bills=bills,worker=rc,config=info))
+    print('actual',nforward,ngrad,'best',checked['best_index'],best['F'])
+    return report
+
+def split_gpu(root,dest):
+    table=read(root/'records.json')
+    config=read(root/'receipt.json')
+    records=table['records']
+    launch=config['config']
+    require(launch['upstream']==UPSTREAM and launch['mode']=='full' and launch['dispatch']=='cohort','official cohort')
+    groups=config['groups']
+    require(groups[0]['indices']==list(range(1,26)) and len(groups)>1,'at least two generations')
+    bills=config['bills']
+    require(not any(g['progress']['reused'] for g in groups),'restarted segment needs separate accounting')
+    full=int(table['summary']['max_evals'])
+    first=stage(records,int(table['summary']['seed']))
+    suffix=job_cost(records[25:])
+    require(first['budget']['calls']+suffix['calls']==full,'segmentation error')
+    cuts=[]
+    for name,l in [('common',groups[:1]),('remaining',groups[1:])]:
+        u=sum(g['cpu'] for g in l);w=sum(g['wall'] for g in l)
+        js=[j for g in l for j in g['indices']]
+        cuts.append(dict(name=name,cpu=u,wall=w,batch_wall=sum(g['progress']['batch_wall'] for g in l),
+                    first_job=min(js),last_job=max(js),f=sum(bills[i]['forward'] for i in js),
+                    n=sum(bills[i]['n'] for i in js),g=sum(bills[i]['grad'] for i in js)))
+    detail=cuts[1]
+    require(detail['n']==suffix['calls'] and detail['g']==suffix['jac'],'segmentation costs')
+    limits=dict(first_sha256=encode_hash(first),calls=detail['n'],gradients=detail['g'],
+                cpu_cap=detail['cpu'],wall_cap=detail['wall'])
+    save(dest/'first.json',first);save(dest/'limits.json',limits)
+    save(dest/'gpu_origin.json',dict(input=encode_hash(first),limits=encode_hash(limits),total=full,
+               device=launch['device'],affinity=launch['affinity'],dispatch=launch['dispatch'],upstream=launch['upstream']))
+    save(root/'portions.json',dict(parts=cuts,template=1,full=full))
+    print('split',first['seed'],limits)
+
+def compare_tape(left,right,out):
+    d,e=[locate(x,'subprocess_io') for x in (left,right)]
+    rows=[]
+    for f in sorted(d.glob('job_*.out.npz')):
+        g=e/f.name
+        v=f.name[:9]
+        key=v+'.in.json'
+        if not g.exists() or sha(d/key)!=sha(e/key):
+            rows.append(dict(job=v,same_input=False));continue
+        x,y=(np.load(q,allow_pickle=False)['trace'] for q in [f,g])
+        require(x.shape==y.shape,'same number of calls')
+        same=np.all(x[:,:-1]==y[:,:-1],axis=1)
+        loc=np.flatnonzero(~same)
+        diff=np.abs(x[same,-1]-y[same,-1])
+        err=diff/np.maximum(1.,np.abs(x[same,-1]))
+        a,b=[read(k/(v+'.out.json')) for k in [d,e]]
+        rows.append(dict(job=v,same_input=True,matched=int(sum(same)),n=len(y),
+           first_divergence=int(loc[0]) if len(loc) else None,absolute=max(diff),scaled=max(err),q99=np.percentile(err,99),
+           search=[a['bipop_objective_value'],b['bipop_objective_value']],post=[a['objective_value'],b['objective_value']],
+           max_pre_theta=float(np.max(abs(np.array(a['bipop_result']['raw_theta'])-b['bipop_result']['raw_theta']))),
+           max_theta=float(np.max(abs(np.array(a['raw_theta'])-b['raw_theta']))),
+           gradients=[a['post_optimization_gradient_evaluations_used'],b['post_optimization_gradient_evaluations_used']]))
+    require(rows,'no tape')
+    save(out/'trajectory.json',rows)
+    print(len(rows),sum(r.get('matched',0)for r in rows),'same input points')
+
+if __name__=='__main__':
+    p=ArgumentParser()
+    p.add_argument('action',choices=['author','de','split','compare'])
+    p.add_argument('src',type=Path)
+    p.add_argument('dest',type=Path)
+    p.add_argument('extra',type=Path,nargs='?')
+    a=p.parse_args()
+    if a.action=='de':de_release(a.src,a.extra,a.dest)
+    elif a.action=='author':author_release(a.src,a.dest)
+    elif a.action=='compare':compare_tape(a.src,a.extra,a.dest)
+    else:split_gpu(a.src,a.dest)
+

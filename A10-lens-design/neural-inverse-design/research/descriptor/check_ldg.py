@@ -41,9 +41,9 @@ def update(pmf,elite,offset,alpha,eps):
         out.append(q)
     return out,K
 
-def verify(report,hist):
+def verify(report,hist,template_tol=0.):
     s=report['summary'];m=report['meta'];allrows=report['records']
-    require(report['upstream']==UPSTREAM and m['baseline_loss']==THRESHOLD,'pin and baseline')
+    require(report['upstream']==UPSTREAM and abs(m['baseline_loss']-THRESHOLD)<=template_tol,'pin and baseline')
     require(s['ablation_distribution']=='False' and s['inverse_curvatures']=='False','distribution and encoding')
     offset=m['descriptor_lower_bounds'];ncat=m['descriptor_support_sizes']
     require(offset==[1]+[0]*15 and ncat==[1]+9*[2]+6*[120],'support')
