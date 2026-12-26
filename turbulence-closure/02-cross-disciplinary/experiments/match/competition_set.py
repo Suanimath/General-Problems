@@ -75,7 +75,8 @@ def load_input(folder,c):
 def pins(c):
     local=[HERE/name for name in ("competition_set.py","rules.py","tune.py","bridge.py",
           "backend.py","run.py","records.py","grade.py","REGISTER.md","TUNE.md",
-          "tuning/batches.csv","tuning/windows.csv","tuning/selection.csv","tuning/choice.json",
+          "tuning/plan.json","tuning/batches.csv","tuning/windows.csv","tuning/selection.csv",
+          "tuning/choice.json",
           "validation/gpu32.json",f"validation/gpu{c.bits}.json","validation/spectral.csv")]
     local.extend([group_file(c),PREVIOUS,RESERVE/"tuning"/"choice.json",
                   HERE.parent/"climate"/"results"/"steady64"/"tracks.csv",
