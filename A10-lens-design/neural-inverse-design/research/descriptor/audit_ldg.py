@@ -1,7 +1,7 @@
 """Blind optical audit of immutable selected designs. No optimization here."""
 from physical_psf import *
 from argparse import ArgumentParser
-import numpy_dg
+import numpy_dg,numpy_field
 
 def digest(v):
     import json,hashlib
@@ -72,6 +72,12 @@ def one(root,label,y,guard,extras=True):
     out['valid']=bool(source['feasible_box'] and source['terms']['dropped_x10']==0.
                        and a['min_gap']>0. and a['min_forward']>0. and 'issue'not in npy)
     out['common_valid']=bool(out['valid'] and a['common_gap']is not None and a['common_gap']>0.)
+    independent=piece('numpy_field41',lambda:numpy_field.grid(y,41,18,72,guard=guard))
+    if 'issue' in independent:
+        out.update(independent_issue=independent['issue'],valid=False,common_valid=False)
+    else:
+        error=numpy_field.compare(independent,a)
+        out.update(field_delta_um=error['max_poly_um'],max_field_error=max(error.values()))
     high=piece('grid81',lambda:dense(z,g,y['f'],24,96,81))
     if 'issue'not in high:
         out['refined_max_poly_um']=high['max_poly_um']

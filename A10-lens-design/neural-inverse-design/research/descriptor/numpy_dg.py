@@ -38,9 +38,7 @@ def rays():
     a=np.c_[np.tile(xy,(1,9)),np.array([[0.]*6,[-1.,1.]*3])]
     return a*(33.33*.5),h,k
 
-def audit(v):
-    c,d,n,f,b,ep=data(v)
-    p,h,k=rays()
+def propagate(c,d,n,ep,p,h,k):
     nx,ny=0.,np.sin(h);nz=np.cos(h)
     x,y,z=p[0],p[1]-ep*np.tan(h),0.
     step=[];angles=[];heights=[]
@@ -68,17 +66,22 @@ def audit(v):
         angles.append(min(cosa.min(),cost.min(),nz.min()))
         z=z-d[i]
     step.append(-z);t=-z/nz
-    X=np.stack([x+t*nx,y+t*ny],axis=-1)[:-6].reshape((3,3,710,2))
+    return np.stack([x+t*nx,y+t*ny],axis=-1),np.array(step),heights,min(angles)
+
+def audit(v):
+    c,d,n,f,b,ep=data(v)
+    p,h,k=rays()
+    hit,distances,heights,cos=propagate(c,d,n,ep,p,h,k)
+    X=hit[:-6].reshape((3,3,710,2))
     chief=X[:,:,-1:]
     rms2=np.mean(np.sum((X[:,:,:-1]-chief)**2,axis=-1))
-    distances=np.array(step)
     edge=distances[:,-6:].min(axis=1)
     axis=(d if v['free'] else d[:-1])
     terms=dict(rms2=rms2,dropped_x10=0.,edge=np.sum(np.minimum(edge-.25,0.)**2),
                   axis=np.sum(np.minimum(axis-.1,0.)**2),working=min(d[-1]-3.,0.)**2,efl=(f-v['f'])**2)
     center=X[:,:,:-1].mean(axis=(1,2))
     poly=np.sqrt(((X[:,:,:-1]-center[:,None,None,:])**2).sum(-1).mean(axis=(1,2)))*1000.
-    return dict(terms=terms,F=sum(terms.values()),efl=f,bfl=b,ep=ep,sensor=d.sum(),min_cos=min(angles),
+    return dict(terms=terms,F=sum(terms.values()),efl=f,bfl=b,ep=ep,sensor=d.sum(),min_cos=cos,
            min_step=distances.min(),edge=edge,max_heights=heights,poly_um=poly,chief_mm=chief[:,:,0,1],
            ntrace=len(k))
 
