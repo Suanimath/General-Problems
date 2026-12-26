@@ -6,7 +6,7 @@
 
 |来源|可以核对的内容|不可直接比较之处|
 |---|---|---|
-|[2026 年 1 月预印本](https://arxiv.org/html/2601.22075v1)，`4.2–4.3|95.5 mm，内层 HV-EA/CMSA-ES，λ=50、μ=5、α=1，每次 7500 万次搜索。报告最佳搜索约 0.0007，另做后处理约 0.0003，局部优化参考约 0.00007|焦距、内层算法、预算及后处理资格均有变化。见 [DG 审计](STATUS.md)|
+|[2026 年 1 月预印本](https://arxiv.org/html/2601.22075v1)，`4.2–4.3`|95.5 mm，内层 HV-EA/CMSA-ES，λ=50、μ=5、α=1，每次 7500 万次搜索。报告最佳搜索约 0.0007，另做后处理约 0.0003，局部优化参考约 0.00007|焦距、内层算法、预算及后处理资格均有变化。见 [DG 审计](STATUS.md)|
 |[PPSN XIX 正式版](https://link.springer.com/chapter/10.1007/978-3-032-36229-2_25)，LNCS 16988，第 407–423 页|摘要报告五次运行共 403 份设计优于局部优化的参照|未核实对应的参照全精度值、正式版最佳 F、任务参数和逐份结果文件。[莱顿大学记录](https://scholarlypublications.universiteitleiden.nl/handle/1887/5006277) 标注出版商版本封存至 2027-02-26。当前不能给出相对正式版最优分的数值差距|
 |[作者 10 月实现说明](https://github.com/AntKirill/CameraLensSimulation/blob/9cf0d2594c870baa43856a856d46bbc146c2ce12/README.md#ldg-ea-implementation)、[启动参数](https://github.com/AntKirill/CameraLensSimulation/blob/9cf0d2594c870baa43856a856d46bbc146c2ce12/examples/ldg-ea-application/run_lens_ldgea_parallel.bash#L8-L53)、[种子](https://github.com/AntKirill/CameraLensSimulation/blob/9cf0d2594c870baa43856a856d46bbc146c2ce12/examples/ldg-ea-application/run_lens_ldgea_batch.py#L162-L165)|可执行 LDG-EA，99.5 mm，BIPOP-CMA-ES，末端逐任务 L-BFGS-B，20260415 至 20260419，每次 2500 万次|固定版本中未见这五次官方原始成绩或处方，故用实跑结果建立同机基准，附上与公开样例的差距|
 

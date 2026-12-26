@@ -23,7 +23,31 @@ def require(value,message):
 class Guard(ParentGuard):
     def tick(self,i,total,force=False):
         if (ROOT/'STOP').is_file():raise SystemExit('STOP')
-        super().tick(i,total,force)
+        if os.environ.get('DG_WAIT_FOR_COOL')!='1':
+            return super().tick(i,total,force)
+        # Optional foreground wait for a guarded local audit or search.
+        # Keep the same trip thresholds and a cooler re-entry, with a timeout.
+        from common import cpu_temp,BASE
+        import time,psutil,json
+        def stopped():
+            return any((d/'STOP').is_file()for d in (ROOT,self.folder,BASE))
+        if stopped():raise SystemExit('STOP')
+        try:return super().tick(i,total,force)
+        except SystemExit as ex:
+            if stopped() or not str(ex).startswith('paused:'):raise
+        start=perf_counter()
+        while perf_counter()-start<900.:
+            time.sleep(2.)
+            if stopped():raise SystemExit('STOP')
+            t=cpu_temp()
+            free=psutil.virtual_memory().available/2**30
+            disk=psutil.disk_usage(self.folder).free/2**30
+            with (self.folder/'cooling.jsonl').open('a')as f:
+                print(json.dumps(dict(paused=perf_counter()-start,temp=t,free_GiB=free,disk_GiB=disk)),file=f)
+            if t is not None and t<=76. and free>5. and disk>6.:
+                self.hot=0
+                return super().tick(i,total,True)
+        raise SystemExit('cooling timeout')
 def theta(q,ids):return np.r_[q,ids]
 def radii(z):
     return np.divide(100.,z[:10],out=np.full(10,np.inf),where=z[:10]!=0.)
