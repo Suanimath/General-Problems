@@ -101,6 +101,20 @@ def test_registration():
         assert not certify({**base,**patch})["meets_joint"]
 
 
+def test_registry_paths():
+    from proposals import proposed,asdict
+    for opt in (dict(layer=None,ijh=None,safe=None,rapid=None),
+                dict(layer="layer112_185_150",ijh="ijh160_150",safe="safe200",rapid="rapid135")):
+        jobs=proposed(opt)
+        assert len(jobs)==51 and list(jobs)[:2]==["ngm6","jh"]
+        assert jobs["lean"].main.guard and not jobs["lean_free"].main.guard
+        assert jobs["lean"].k==jobs["jh_tuned_twin_clock"].k
+        assert jobs["jh_tuned_twin_clock"].main.A==jobs["tuned_clock_jh"].main.A
+        for j in jobs.values():
+            assert common.restore_spec(asdict(j))==j
+            assert sum(j.charge(64,t,n) for t,n in C.blocks())==pytest.approx(j.work(64,499))
+
+
 def test_panel_criterion():
     r=[dict(origin=o,drop_pool=.1,log_E=.2,d_E=.04,d_Z=.06) for o in ORIGINS]
     assert loss(r)==pytest.approx(.14)

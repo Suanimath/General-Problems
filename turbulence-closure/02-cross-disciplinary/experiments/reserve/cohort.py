@@ -17,7 +17,7 @@ from source import iter_trajectories, verified_info
 # Group 3 uses the same seed policy as the first three, with a fresh order.
 C = Group("reserve","kf","train",64,0,30,499,99)
 LOCK = ROOT/"locked"/"reserve.json"
-if not C in common.GROUPS:
+if C not in common.GROUPS:
     common.GROUPS += (C,)
 if common.GROUPS.index(C)!=3 or SEED!=2026122611:
     raise ValueError("changed time order")
@@ -65,7 +65,8 @@ def previous(work):
     raw = np.fromfile(dev,dtype="<f4",count=256**2).reshape(1,1,256,256)
     from dataclasses import replace
     _, first = initial(raw,replace(C,count=1))
-    if ([r["trajectory"] for r in test]!=list(range(30))
+    if (first[0]["raw"]!="712bfc0d44913e590a501018ab35f02ddb501238cdb042e8453ad04401103548"
+            or [r["trajectory"] for r in test]!=list(range(30))
             or [r["trajectory"] for r in extra]!=list(range(1,40))):
         raise ValueError("invalid comparison material")
     return [("test",test),("validate",first+extra)]
@@ -100,7 +101,7 @@ def prepare(work,spool,folder):
     w,ids = initial(stack,C)
     np.save(folder/"input.npy",w,allow_pickle=False)
     state = dict(ids=ids,input=array_id(w),source=meta["npy_sha256"],plan=digest(LOCK),
-                 groups_compared={"test":30,"validate":40},missing=[],
+                 groups_compared={"test":30,"validate":40},
                  duplicates=check_duplicates(ids,previous(work)))
     write_j(folder/"starts.json",state)
     launch_fields(folder,C)

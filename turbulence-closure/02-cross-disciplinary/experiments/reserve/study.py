@@ -13,7 +13,9 @@ def forecast(folder,out,cache,resume):
     jobs,cfg=authorized()
     provenance=march.sources(common.KEYS["whole"])
     paths=[ROOT/f for f in ("cohort.py","proposals.py","study.py","SPLIT.md",
-             "REGISTER.md","source/cache.py","source/catalog.py","source/stream.py")]
+             "REGISTER.md","source/cache.py","source/catalog.py","source/stream.py",
+             "panel.py","TUNE.md","tuning/plan.json","tuning/choice.json",
+             "tuning/batches.csv","tuning/selection.csv","tuning/windows.csv")]
     paths.extend((LOCK,ROOT.parent/"sweep"/"results"/"pressure"/"run.json",
                   ROOT.parent/"kf256"/"data"/"short_tracks.csv"))
     provenance.update({os.path.relpath(p,TRANSPORT):digest(p) for p in paths})
