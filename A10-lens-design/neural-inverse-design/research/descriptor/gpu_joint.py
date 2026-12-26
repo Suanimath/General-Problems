@@ -15,7 +15,7 @@ def arguments():
     p.add_argument('--method',default='left')
     p.add_argument('--cap',type=int,help='optional smaller Jacobian cap')
     p.add_argument('--resume',action='store_true',help='debug only, recovered runs require separate resource review')
-    p.add_argument('--version',choices=['v1','v1plane'],default='v1')
+    p.add_argument('--version',choices=['v1','v1plane','v2sec','v2chord'],default='v1')
     a=p.parse_args()
     require(os.environ.get('DG_GUARDED')=='1','use gpu_guard')
     require(all(re.fullmatch('[A-Za-z0-9_-]+',v)for v in (a.prefix,a.out)) and a.out!=a.prefix,'groups')
@@ -64,7 +64,7 @@ def code_id():
           'lattice_fit.py','ldg_cli.py','ledger.py','lift.py','mechanical.py','media.py','moves.py',
           'nominal.py','path_dg.py','pivot.py','quality_dg.py','../cooke/common.py',
           '../joint_design/box_price.py','../joint_design/boxls.py','../joint_design/rays.cpp',
-          'bundle.cpp','catalog_tree.cpp','aimed_rim.hpp','build.sh']
+          'secant_fit.py','bundle.cpp','catalog_tree.cpp','aimed_rim.hpp','build.sh']
     return fingerprint(names)
 
 def arrays(rows):
@@ -79,9 +79,10 @@ class GpuBranch(Continuation):
         self.conf=conf
         self.rc=rc
         self.start_phase=0
-        if conf['version']=='v1plane':self.phases+=('plane',)
+        if conf['version']!='v1':self.phases+=('plane',)
         self.signature=digest(conf)
         super().__init__(source,rc.dir,conf['method'],conf['cap'],accel=accel,total=conf['total'])
+        self.L.calibration={'v2sec':'secant','v2chord':'chord'}.get(conf['version'])
         self.M.lanes=39
         self.M.cpu=0.
         self.M.wall=T0
@@ -172,7 +173,7 @@ def main(a,access):
     else:save(out/'config.json',config)
     count=lock_host()
     acc=Accelerator(rc,graph=True)
-    require(a.version in {'v1','v1plane'},'unregistered algorithm')
+    require(a.version in {'v1','v1plane','v2sec','v2chord'},'unregistered algorithm')
     run=GpuBranch(config,rc,acc,src)
     if a.resume:run.restore()
     reason=run.perform()

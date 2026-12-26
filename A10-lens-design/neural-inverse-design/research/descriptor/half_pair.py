@@ -231,7 +231,11 @@ def exchange(L,z,*,how='joint',transport='left',count=200,width=10,style=0,keep=
     a,b=side(False),side(True)
     if mode=='single':k=len(a.ids)*len(b.ids)
     rows,info=P.solve_pairs(a,b,keep,k,rule,seen=seen,single=(mode=='single'))
-    if hasattr(P.packet,'work_many'):
+    if getattr(L,'calibration',None) is not None:
+        from secant_fit import calibrated
+        corrected,details=calibrated(P,rows,passes,L.calibration)
+        info['calibration']=details
+    elif hasattr(P.packet,'work_many'):
         corrected=correction_packets(P,rows,passes)
     else:
         corrected=[]
