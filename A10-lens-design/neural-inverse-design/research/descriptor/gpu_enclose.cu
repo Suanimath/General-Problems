@@ -42,6 +42,8 @@ DI V operator+(V a,V b){return V(a.x+b.x,a.y+b.y,a.t+b.t);}
 DI V operator-(V a,V b){return V(a.x-b.x,a.y-b.y,a.t-b.t);}
 DI V operator*(I r,V a){return V(r*a.x,r*a.y,r*a.t);}
 DI bool ok(V a){return ok(a.x)&&ok(a.y)&&ok(a.t);}
+DI V meet(V a,V b){return V(meet(a.x,b.x),meet(a.y,b.y),meet(a.t,b.t));}
+DI void grad(I *p,V a){p[0]=a.x;p[1]=a.y;p[2]=a.t;}
 struct J {
     I c; V d; // exact central value enclosure and gradient over the entire box
     DI J(I a=I(),V b=V()):c(a),d(b){}
@@ -243,12 +245,18 @@ __device__ int certify(const Model *m, int color, int mode, const Box &b, double
             tight=fmin(tight,spare.l);
         }
         if(mode==2){
-            debug[i]=E.c;
-            if(i==5){debug[11]=p.c;debug[12]=h.c;debug[13]=p.d.x*h.d.y-p.d.y*h.d.x;}
+            debug[i]=span(E,b);
+            if(i==5){
+                debug[11]=P;debug[12]=Q;debug[13]=p.d.x*h.d.y-p.d.y*h.d.x;
+                grad(debug+19,p.d);grad(debug+22,h.d);
+            }
         }
-        // dr = dL - c²n² ds. dg = -(g/q) dr.
+        // r=L-c*n²*s, also r²=L²-c²*n²*|X|². Differentiate both.
+        // The coefficient of ds must have the sign of -c.
         I g0=delta/(r0+q0),g=delta/(r+q);
-        V dr=w.d-k*(U*a.d+Vv*f.d+A*u.d+B*v.d)-power*ds;
+        V dL=w.d-k*(U*a.d+Vv*f.d+A*u.d+B*v.d);
+        V dr=meet(dL-(k*sq(n))*ds,rec(r)*(L*dL-power*(A*a.d+B*f.d)));
+        if(!ok(dr))return 260+i;
         V dg=(-g/q)*dr;
         J un(u.c-k*g0*p.c,u.d-k*(g*p.d+P*dg));
         J vn(v.c-k*g0*h.c,v.d-k*(g*h.d+Q*dg));
@@ -273,8 +281,10 @@ __device__ int certify(const Model *m, int color, int mode, const Box &b, double
     I tail=span(J()-previous,b);
     if(!pos(tail)||!ok(a)||!ok(f))return 52;
     if(mode==2){
-        debug[14]=a.c;debug[15]=f.c;debug[16]=u.c;debug[17]=v.c;
+        debug[14]=span(a,b);debug[15]=span(f,b);debug[16]=U;debug[17]=Vv;
         debug[18]=u.d.x*v.d.y-u.d.y*v.d.x;
+        grad(debug+25,a.d);grad(debug+28,f.d);
+        grad(debug+31,u.d);grad(debug+34,v.d);
     }
     metrics[0]=fmin(gap,tail.l);metrics[1]=worst;metrics[2]=tight;
     return 0;
@@ -304,13 +314,13 @@ extern "C" __global__ void octants(const Model *m,const unsigned long long *keys
     Box b={(2*x+1)*hn*R,(2*y+1)*hn*R,(2*t+1)*hn*maxT,hn*R,hn*R,hn*maxT};
     out[i]=certify(m,color,mode,b,R,half,lim,nullptr,metrics+3*i);
 }
-extern "C" __global__ void points(const Model *m,const double *p,int count,double half,int *out,I *data){
+extern "C" __global__ void points(const Model *m,const double *p,int count,double half,double h,int *out,I *data){
     int i=blockIdx.x*blockDim.x+threadIdx.x;
     if(i>=count)return;
     const double *u=p+4*i;
-    Box b={u[0],u[1],u[2],0.,0.,0.};
+    Box b={u[0],u[1],u[2],h,h,h*.25};
     double tmp[3];
-    out[i]=certify(m,int(u[3]),2,b,1.,half,nullptr,data+19*i,tmp);
+    out[i]=certify(m,int(u[3]),2,b,1.,half,nullptr,data+37*i,tmp);
 }
 extern "C" __global__ void sentinels(const double *p,int count,I *data){
     int i=blockIdx.x*blockDim.x+threadIdx.x;

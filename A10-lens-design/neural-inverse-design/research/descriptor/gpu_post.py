@@ -114,7 +114,11 @@ def enclosures(path,dest,files):
         r=read(path/name/'enclosures.json')
         require(sha(source)==r['file'] and r['F']==v['F'] and r['audit']==sha(audit/'verification.json'),'submitted aperture')
         if spec['fixture']:
-            require(r['checks']['maximum_outside_mm_or_derived_units']<1.e-7,'point comparison')
+            pt=r['checks']
+            require(pt['sweeps']==2*pt['n']==2*pt['box']['n'] and
+                   all(t['maximum_outside_mm_or_derived_units']<1.e-7 and len(t['max_by_column'])==37 and
+                       t['gradient_count']==18*t['n'] and t['max_derivative_gap']<1.e-7
+                       for t in (pt,pt['box'])),'point and box comparison')
         for label in ('nominal','actual'):
             if label not in r:continue
             d=r[label]

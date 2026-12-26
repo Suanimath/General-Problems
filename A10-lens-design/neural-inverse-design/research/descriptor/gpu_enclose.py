@@ -14,7 +14,7 @@ import numpy as np
 import cupy as cp
 from gpu_runtime import Receipt,digest
 from gpu_score import Scalar
-from gpu_verify import Verify
+from gpu_verify import Verify,source_text,vectors
 from base_dg import DATA,ROOT,EPD,catalog,save,read,require
 import numpy_dg
 
@@ -23,6 +23,45 @@ OPTIONS=('--std=c++17','--fmad=false','--prec-div=true','--prec-sqrt=true','--ft
 LABELS=['gap_mm','min_discriminant','clearance_sq_mm2']
 SIZES=60  # 11 + 11 + 3*11 + 5 pairs of doubles
 CHUNK=1<<16
+
+def differential_source():
+    """Two independent Cartesian dual sweeps, xy then tan(field).
+
+    Preserve the reference vector Snell law, propagate from the last
+    intersection, and differentiate its own sphere root. Only the input
+    differential and the determinant acceptance test change in the t pass.
+    """
+    src=source_text().split('extern "C" __global__ void reference')[0]
+    for old,new in (
+        ('bool stop_only=false','bool stop_only=false,bool field=false'),
+        ('D phase=y*v;', '''if(field){
+            // The axial cos is w=(1+t*t)^(-1/2), v=t*w.
+            x.x=0.;y.x=-a[1];v.x=a[3]*a[3]*a[3];w.x=-a[2]*a[3]*a[3];
+        }
+        D phase=y*v;'''),
+        ('out.det>1.e-9','field || out.det>1.e-9')):
+        require(src.count(old)==1,'reference source changed')
+        src=src.replace(old,new)
+    return src+'''
+extern "C" __global__ void differential(const double *bank,const double *xy,
+                             int count,int pupil,double *data,int *status){
+    int i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i>=count)return;
+    const double *a=bank+38*(i/pupil);
+    double x=xy[2*(i%pupil)],y=xy[2*(i%pupil)+1];
+    for(int sweep=0;sweep<2;++sweep){
+        Ray r;
+        int j=run(a,x,y,r,false,sweep!=0);
+        if(j){status[i]=j;return;}
+        D d[]={r.sx,r.sy,r.x,r.y,r.u,r.v};
+        for(int k=0;k<6;++k){
+            double *p=data+18*i+3*k;
+            if(sweep)p[2]=d[k].x;
+            else{p[0]=d[k].x;p[1]=d[k].y;}
+        }
+    }
+}
+'''
 
 def above_tangent():
     # Machin identity, with alternating Taylor polynomials ending on
@@ -60,8 +99,8 @@ class Encloser:
         self.events=Counter()
         self.devices=set()
         self.code=digest(src)
-    def call(self,name,n,*args):
-        kernel=self.mod.get_function(name)
+    def call(self,name,n,*args,module=None):
+        kernel=(module if module is not None else self.mod).get_function(name)
         start=cp.cuda.Event();end=cp.cuda.Event()
         start.record()
         kernel(((n+63)//64,), (64,), tuple(np.int32(x)if isinstance(x,(int,np.integer))else x for x in args))
@@ -124,18 +163,34 @@ class Encloser:
         z=np.asarray([[x,y,t,k]for t in np.tan(np.deg2rad(angles)) for k in range(3) for x,y in p])
         n=len(z)
         status=cp.zeros(n,dtype=cp.int32)
-        data=cp.empty((n,19,2),dtype=cp.float64)
-        self.call('points',n,self.model,cp.asarray(z),n,self.half,status,data)
-        require(int(cp.max(cp.abs(status)))==0,'point ray')
+        data=cp.empty((n,37,2),dtype=cp.float64)
         a,h,_,_,_=verifier.trace(v,angles,p,'enclosure_fixture')
-        ref=cp.concatenate([h*h,a[...,[22,23,17,0,1,2,3,12]]],axis=-1).reshape(n,19)
-        d=cp.maximum(0.,cp.maximum(data[...,0]-ref,ref-data[...,1]))
-        gap=float(cp.max(d))
-        width=cp.max(data[...,1]-data[...,0],axis=0).get()
-        require(bool(cp.isfinite(data).all()) and bool((data[...,0]<=data[...,1]).all()) and
-                bool(cp.isfinite(ref).all()) and gap<1.e-7 and max(width)<1.e-5,'independent point calibration')
-        return dict(n=n,maximum_width=width,maximum_outside_mm_or_derived_units=gap,max_by_column=d.max(axis=0).get(),
-              inside_counts=cp.sum(d==0.,axis=0).get(),receipt=verifier.stats[-1])
+        base=cp.concatenate([h*h,a[...,[22,23,17,0,1,2,3,12]]],axis=-1).reshape(n,19)
+        derivatives=cp.empty((n,18),dtype=cp.float64)
+        code=differential_source()
+        self.call('differential',n,cp.asarray(vectors(v,angles)[0]),cp.asarray(p),n,len(p),derivatives,status,
+                  module=cp.RawModule(code=code,options=OPTIONS))
+        require(int(cp.max(cp.abs(status)))==0,'Cartesian derivatives')
+        ref=cp.concatenate((base,derivatives),axis=1)
+        require(bool(cp.isfinite(ref).all()),'Cartesian values')
+        def trial(half):
+            center=z.copy()
+            requested=half*np.array([1.,1.,.25])
+            if half:
+                center[:,:3]+=np.random.default_rng(38142).uniform(-.95,.95,(n,3))*requested
+                require(np.all(np.abs(center[:,:3]-z[:,:3])<requested),'point in test box')
+            self.call('points',n,self.model,cp.asarray(center),n,self.half,np.float64(half),status,data)
+            require(int(cp.max(cp.abs(status)))==0,'point or box ray')
+            d=cp.maximum(0.,cp.maximum(data[...,0]-ref,ref-data[...,1]))
+            gap=float(cp.max(d))
+            width=cp.max(data[...,1]-data[...,0],axis=0).get()
+            require(bool(cp.isfinite(data).all()) and bool((data[...,0]<=data[...,1]).all()) and
+                    gap<1.e-7 and (half>0 or max(width)<1.e-5),'independent point calibration')
+            return dict(n=n,maximum_width=width,maximum_outside_mm_or_derived_units=gap,max_by_column=d.max(axis=0).get(),
+                      inside_counts=cp.sum(d==0.,axis=0).get(),half_widths=requested,center=sha_bytes(center),
+                      gradient_count=n*18,max_derivative_gap=float(cp.max(d[:,19:])))
+        return dict(**trial(0.),box=trial(2.**-16),receipt=verifier.stats[-1],
+                    reference_source=hashlib.sha256(code.encode()).hexdigest(),sweeps=2*n)
     def level(self,keys,depth,actual,R):
         require(0<=depth<=18 and R in (1.,1.0625,1.125,1.1875,1.25,1.375,1.5),'dyadic representation')
         codes=Counter();parts=[];margins=np.full(3,np.inf)
