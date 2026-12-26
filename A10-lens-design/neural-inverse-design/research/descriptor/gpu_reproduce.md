@@ -139,3 +139,16 @@ bash gpu_run.sh cross_control check_cross.py
 
 `"$LDGPY" gpu_view.py data/MYVIEW data/MYPAIR data/MYPAIR2` 读取一组或多组已核验的配对。它核对冠军、同一处方的原分和独立审计摘要，输出可离线打开的 `comparison.html`，并生成配对评分、逐视场数据、两侧 11 个面和分支用量的四个 CSV。首选项由命令顺序决定。切换实验只改变展示，不会重新优化。表中第六面为光阑，最后一个间距为像面到最后一个有光焦度面的距离。玻璃编号遵循作者从零开始的顺序。几何截面优先采用实际光阑，若该模型光线缺失则采用名义入瞳形状。组间隙采用抽样包络的放宽值，属于几何假设，不能作为装配合格证。
 
+
+[压缩对偶排序](cone_exchange.md)与[互换试验](swap_test.md)的运行方式如下。`MYPAIR` 已经完成固定提交面审核。互换试验只作事后诊断。
+
+```bash
+"$LDGPY" check_cone.py data/MYCONEALG --synthetic
+bash gpu_run.sh cone_control check_cone.py
+"$LDGPY" check_cone.py "$GG/cone_control" --publish data/MYCONE
+bash gpu_run.sh swap_control gpu_swap.py data/MYPAIR
+"$LDGPY" gpu_swap.py "$GG/swap_control" data/MYPAIR --publish data/MYSWAP
+```
+
+默认的单卷复跑不需要调整路径。分盘时可用独立数据盘上的执行目录，复制源码、本地编译库、共同首代、发布的目录和求积文件，校验摘要和 `gpu_joint.code_id()`、`gpu_panel.measure_id()`。所有可写的实验数据、`GG`、临时目录、JAX、CUDA 和 CuPy 缓存必须实际落在数据盘上。`DG_SOURCE_ROOT` 指向受监视的原工作目录，`TMPDIR` 和 `CUDA_CACHE_PATH` 指向已建好的数据盘子目录。两侧执行同样的约束。每次训练启动前检查两个目录中的停止信号。若运行中改变后端、代码或硬件，比较程序应拒绝该次配对。
+

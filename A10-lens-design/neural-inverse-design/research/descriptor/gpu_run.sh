@@ -23,10 +23,10 @@ export JAX_PLATFORMS=cuda JAX_PLATFORM_NAME=cuda JAX_ENABLE_X64=1
 export JAX_DEFAULT_MATMUL_PRECISION=highest XLA_PYTHON_CLIENT_PREALLOCATE=false
 export JAX_COMPILATION_CACHE_DIR="$GG/jax-cache" JAX_PERSISTENT_CACHE_MIN_COMPILE_TIME_SECS=0.15
 export CUPY_CACHE_DIR="$GG/cupy-cache"
-mkdir -p "$GG" "$CUPY_CACHE_DIR" "$JAX_COMPILATION_CACHE_DIR"
+mkdir -p "$GG" "$CUPY_CACHE_DIR" "$JAX_COMPILATION_CACHE_DIR" "$MPLCONFIGDIR"
 case "${1:-}" in
     de_reference.py) export DG_DE_GPU="$GG/$label" ;;
-    gpu_ldg.py|gpu_score.py|gpu_verify.py|gpu_diagnostic.py|gpu_psf.py|gpu_derivatives.py|check_cross.py|gpu_enclose.py|gpu_archive.py|check_gpu.py)
+    gpu_ldg.py|gpu_score.py|gpu_verify.py|gpu_diagnostic.py|gpu_psf.py|gpu_derivatives.py|check_cross.py|check_cone.py|gpu_swap.py|gpu_enclose.py|gpu_archive.py|check_gpu.py)
         script="$1"
         shift
         set -- "$script" "$GG/$label" "$@" ;;
