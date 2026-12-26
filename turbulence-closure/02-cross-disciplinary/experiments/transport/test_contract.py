@@ -186,3 +186,31 @@ def test_distinguish_missing_reference_from_solver_failure():
     a=decision(c,"new","base",costs,scores,fail)
     assert a["common"]==18 and a["rescued"]==1 and not a["registered"]
     np.testing.assert_allclose([a["low95"],a["high95"]],[.1,.1])
+
+
+def test_frontier_tie_and_clustered_failures(tmp_path):
+    from tally import frontier,risks
+    from contract import read
+    c=KEYS["viscous"]
+    empty=np.zeros(c.count,bool)
+    g=np.arange(c.count)<5
+    r=risks(c,empty,g)
+    assert r["failure_low"]==0. and r["failure_high"]==.6
+    cost={k:dict.fromkeys(("wall_s","device_s","fft_units"),v) for k,v in (("a",2.),("b",1.))}
+    scores={k:{"log_E":np.ones(c.count)} for k in cost}
+    frontier(c,tmp_path,cost,scores,cost,{k:empty for k in cost})
+    a,b=read(tmp_path/"frontier.csv")
+    assert not a["frontier"]=="True" and a["best_within"]==b["tag"] and b["frontier"]=="True"
+
+
+def test_no_shared_finishers(tmp_path):
+    from tally import compare_kf
+    from contract import read
+    c=KEYS["extended"]
+    f=np.arange(c.count)%2==0
+    jobs=dict(a=1,b=2)
+    cfg=dict(primary="a",comparators=["b"],detail=[])
+    scores={k:{"log_E":np.full(c.count,np.nan)} for k in jobs}
+    costs={k:dict.fromkeys(("wall_s","device_s","fft_units","job_s"),1.) for k in jobs}
+    compare_kf(tmp_path,c,jobs,cfg,costs,None,scores,dict(a=f,b=~f))
+    assert read(tmp_path/"pairs.csv")==[] and len(read(tmp_path/"survival.csv"))==2

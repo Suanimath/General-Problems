@@ -6,7 +6,7 @@ import numpy as np
 from contract import HERE,KEYS,participants,save,read,digest
 from release import verify
 from reader import pack
-from assess_sweep import comparisons,summarize,costs,clock_ratio
+from assess_sweep import comparisons,summarize,costs,clock_ratio,ranking
 from score_extended import outcomes,compare,verify_arrays
 from metrics_long import signed_rates
 from paired import paired,weights
@@ -26,11 +26,19 @@ def interval(x,ok,level,ordered):
     return tuple(np.quantile(y,[(1.-level)/2.,(1.+level)/2.]))
 
 
+def risks(c,f,g):
+    result=signed_rates(f,g)
+    if c.src=="case1":
+        lower,upper=interval(g.astype(float)-f,np.ones(c.count,bool),.95,True)
+        result.update(failure_low=lower,failure_high=upper)
+    return result
+
+
 def decision(c,m,b,costs,scores,fail):
     """Accuracy is explicitly conditional if there are any failures."""
     f,g=fail[m],fail[b]
     mask=~(f|g)&np.isfinite(scores[m]["log_E"])&np.isfinite(scores[b]["log_E"])
-    stats=signed_rates(f,g)
+    stats=risks(c,f,g)
     diff=scores[b]["log_E"]-scores[m]["log_E"]
     data=paired(scores[m]["log_E"][mask],scores[b]["log_E"][mask]) if mask.any() else {}
     ordered=c.src=="case1"
@@ -99,8 +107,10 @@ def frontier(c,out,jobs,scores,resources,fail):
     for m in jobs:
         a=resources[m]
         q=np.array([a[k] for k in columns])
-        eligible=sorted((x[3],k) for k,x in values.items() if np.all(x[:3]<=q))
-        better=[b for e,b in eligible if b!=m and (m not in values or e<values[m][3])]
+        eligible=sorted(((x[3],k) for k,x in values.items() if np.all(x[:3]<=q)),
+                        key=lambda z:(z[0],*values[z[1]][:3],z[1]))
+        better=[b for e,b in eligible if b!=m and (m not in values or
+                (e<=values[m][3] and np.any(values[b]<values[m])))]
         rows.append(dict(tag=m,successful=int(c.count-fail[m].sum()),
               scored=int(np.isfinite(scores[m]["log_E"]).sum()),
               log_E=values[m][-1] if m in values else None,
@@ -136,7 +146,9 @@ def high_tables(c,dst,jobs,cfg,records,resources,times):
             verify_arrays(sp,st,short,good[name])
             data.update({name+"_shells":sp,name+"_moments":st,name+"_short":short})
     scores,rows,group,pooled=outcomes(c,data,good,records)
-    pairs,sensitivity=compare(scores,good,jobs,choices=cfg["detail"])
+    pairs,sensitivity=[],[]
+    if any((good[m]&good[b]).any() for m in cfg["detail"] for b in jobs if b!=m):
+        pairs,sensitivity=compare(scores,good,jobs,choices=cfg["detail"])
     survival=[]
     for m,j in jobs.items():
         for b,h in jobs.items():
@@ -144,15 +156,42 @@ def high_tables(c,dst,jobs,cfg,records,resources,times):
                 continue
             a=dict(tag=m,base=b,available=int(available.sum()),
                 common=int((good[m]&good[b]).sum()),**costs(resources[m],resources[b]),
-                **signed_rates(failed[m],failed[b]),wall_lo=None,wall_hi=None)
+                **risks(c,failed[m],failed[b]),wall_lo=None,wall_hi=None)
             if m in cfg["detail"]:
                 a.update(clock_ratio(j,h,times[m],times[b]))
             survival.append(a)
     for key,res in (("cost",list(resources.values())),("scores",rows),("means",group),
                      ("pooled",pooled),("pairs",pairs),("survival",survival),
                      ("block_pairs",sensitivity)):
-        save(dst/(key+".csv"),res)
+        if res:
+            save(dst/(key+".csv"),res)
+        else:
+            (dst/(key+".csv")).write_text("tag,base,cohort,metric,common,gain,block,low,high\n")
     return scores,failed
+
+
+def compare_kf(dst,c,jobs,cfg,resources,times,scores,fail):
+    if any((~(fail[m]|fail[b])).any() for m in jobs for b in jobs if b!=m):
+        comparisons(dst,c,jobs,cfg,resources,times,scores,fail)
+        return
+    # The frozen second-round scorer expects at least one identifiable pair.
+    # Keep the full deployment ledger even when all pairwise scores are missing.
+    out=[]
+    for m,j in jobs.items():
+        for b,k in jobs.items():
+            if m==b:
+                continue
+            f,g=fail[m],fail[b]
+            r=dict(tag=m,base=b,primary=m==cfg["primary"] and b in cfg["comparators"],
+                   common=0,**risks(c,f,g),**costs(resources[m],resources[b]),
+                   **ranking(scores[m]["log_E"],scores[b]["log_E"],f,g),
+                   wall_lo=None,wall_hi=None)
+            if m in cfg["detail"]:
+                r.update(clock_ratio(j,k,times[m],times[b]))
+            out.append(r)
+    save(dst/"survival.csv",out)
+    (dst/"pairs.csv").write_text("tag,base,primary,metric,n_pairs,candidate,reference,gain,"
+                           "reduction_pct,low,high,wins,ties,losses,minimum,maximum\n")
 
 
 def main(out,keys,root,cache):
@@ -169,7 +208,7 @@ def main(out,keys,root,cache):
             scores,fail=high_tables(c,dst,jobs,cfg,records,resources,times)
         else:
             scores,fail=summarize(c,dst,jobs,records,resources)
-            comparisons(dst,c,jobs,cfg,resources,times,scores,fail)
+            compare_kf(dst,c,jobs,cfg,resources,times,scores,fail)
         rows=[decision(c,cfg["primary"],b,resources,scores,fail) for b in jobs if b!=cfg["primary"]]
         save(dst/"decision.csv",rows)
         amortize(c,dst,jobs,cfg,resources)

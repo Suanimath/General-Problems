@@ -57,8 +57,8 @@ def verify(out,c,jobs,config):
             fft=j.charge(c.n,t,size)*c.count
             high=conservative(j,c.n,t,size)*c.count
             if (any(r[k]!=str(v) for k,v in expected.items()) or float(r["dt"])!=h/j.rate(t)
-               or not 0<fft<=high or abs(float(r["fft_units"])/fft-1.)>1.e-12
-               or abs(float(r["full_charge"])/high-1.)>1.e-12
+               or not 0<fft<=high or not np.isclose(float(r["fft_units"]),fft,rtol=1.e-12,atol=0.)
+               or not np.isclose(float(r["full_charge"]),high,rtol=1.e-12,atol=0.)
                or (b and r["first"]!=groups[m][-1]["last"])
                or (t+size==c.horizon and int(r["projects"])!=sum(
                          int(v["rescales"]) for v in monitors[m]))):
@@ -76,8 +76,8 @@ def verify(out,c,jobs,config):
         v={k:sum(float(row[k]) for row in groups[m])
                     for k in (*TIMERS,"transfer_s","transfer_device_s","full_charge")}
         if (int(r["k"])!=j.k or int(r["pulse"])!=j.pulse or int(r["steps"])!=j.steps(c.horizon)
-            or abs(float(r["fft_units"])/v["fft_units"]-1.)>1.e-11
-            or abs(v["fft_units"]/(j.work(c.n,c.horizon)*c.count)-1.)>1.e-11
+            or not np.isclose(float(r["fft_units"]),v["fft_units"],rtol=1.e-11,atol=0.)
+            or not np.isclose(v["fft_units"],j.work(c.n,c.horizon)*c.count,rtol=1.e-11,atol=0.)
             or not 0.<float(r["setup_s"])<1.e4 or not int(r["buffer_bytes"])>0):
             raise ValueError("wrong plan, total work or memory")
         resources[m]=dict(tag=m,steps=j.steps(c.horizon),setup_s=float(r["setup_s"]),

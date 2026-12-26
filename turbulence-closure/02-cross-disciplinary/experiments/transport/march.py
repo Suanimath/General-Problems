@@ -19,11 +19,11 @@ from device_io import publish,device_info
 def sources(c):
     paths=[HERE/path for path in ("contract.py","access.py","executor.py","profile_fit.py",
         "propagate.py","law.py","lowcost.cu","folded.cu","RESERVE.md","MODEL.md","FOLD.md",
-        "FIXED.md","specify.py","march.py","release.py","tally.py","reader.py",
+        "FIXED.md","VISCOUS.md","specify.py","kf_proposals.py","march.py","release.py","tally.py","reader.py",
         "fit/layers.csv","fit/splitting.csv","fit/angular.csv","ring_fit/layers.csv",
         "device_fit.py","fit/calibration_cost.csv","fit/calibration_verification.csv",
         "fit/calibration.json","fit/forecast.csv","fit/fold_times.csv","fit/fold_summary.csv",
-        "validation.csv","dev_check.py","validate_gpu.py","fold_speed.py")]
+        "validation.csv","dev_check.py","validate_gpu.py","fold_speed.py","direct.py")]
     paths.extend((HIGH/"plan.py",HIGH/"blocks.py",HIGH/"score_extended.py",HIGH/"score_re.py",
                   HIGH/"extended_store.py",file(c)))
     paths.extend(SWEEP/f for f in second_sources(window("pressure")))
