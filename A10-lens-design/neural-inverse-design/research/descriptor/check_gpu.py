@@ -72,6 +72,11 @@ def run(root):
         grad=i%4==0
         est=L.nominal(z,grad,profile=True)
         cpu=nominal.model(z,grad)
+        if not grad:
+            # The legacy C++ ABI leaves 25 scratch columns after the value
+            # in its fixed-width info record. They are not derivatives.
+            require(cpu['clearance'].shape==(11,26),'C++ ABI')
+            cpu['clearance']=cpu['clearance'][:,:1]
         for k in ['u','f','h','efl','bfl','value','min_forward','clearance']:
             check('nominal_'+k,np.asarray(est[k]),np.asarray(cpu[k]))
         if grad:

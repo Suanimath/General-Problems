@@ -5,7 +5,35 @@ Save separate launch, billing and result provenance under a GD qualification tag
 """
 from gpu_records import read,save,sha,require,DATA,validate,resources,np,Path,ArgumentParser
 from gpu_runtime import fingerprint
-import shutil
+import shutil,gzip,json
+from collections import Counter
+
+def kernel_evidence(src,target):
+    """Preserve a compact CUDA event trace with no host paths or addresses."""
+    files=list(src.rglob('*.trace.json.gz'))
+    if not files:return dict(available=False)
+    f=files[-1]
+    rec=read(src/'qualification.json')
+    if rec['profiler'].get('count',0)==0:return dict(available=False)
+    require(sha(f)==rec['profiler']['sha'],'trace hash')
+    records=json.loads(gzip.decompress(f.read_bytes()))['traceEvents']
+    names={e['pid']:e.get('args',{}).get('name','') for e in records if e.get('name')=='process_name'}
+    pids={k for k,v in names.items()if 'gpu' in v.lower() or 'cuda' in v.lower()}
+    groups={};events=[]
+    for tag in ('author_on_gpu','alternative_on_gpu'):
+        region=next(e for e in records if e.get('name')==tag and e.get('ph')=='X')
+        matches=[e for e in records if e.get('pid') in pids and e.get('ph')=='X'
+                 and region['ts']<=e['ts']<region['ts']+region['dur']]
+        hist=Counter(e.get('name','unknown') for e in matches)
+        require(hist and all('/home/' not in name and '/Users/' not in name for name in hist),'named device events')
+        groups[tag]=dict(duration_us=region['dur'],n=len(matches),frequency=hist,
+            noncopy=sum(n for name,n in hist.items()if not name.startswith(('Memcpy','Memset'))))
+        events.extend([tag,e['name'],e['ts']-region['ts'],e['dur']] for e in matches)
+    for k in ('paraxial','propagate','footprint','slacks','residual'):
+        require(groups['alternative_on_gpu']['frequency'][k]==1,k)
+    save(target/'device_events.json',dict(sha256=sha(f),units='microseconds',columns=['annotation','name','relative_start','duration'],
+                                      groups=groups,events=events))
+    return {k:dict(n=v['n'],noncopy=v['noncopy'])for k,v in groups.items()}
 
 def compare_wave(folder):
     cpu=DATA/'DG32'
@@ -69,7 +97,7 @@ def run(a):
     shutil.copytree(a.fixture,a.dest/'wave'/'fixtures',dirs_exist_ok=True)
     driver=fingerprint(['gpu_qualification.py','gpu_diagnostic.py','check_gpu.py','gpu_graph.py',
            'gpu_bundle.py','gpu_rays.cu','gpu_verify.py','gpu_wave.cu','aim.hpp','wave.cpp'])
-    out=dict(error=field,driver=driver,numeric=gpu['diffs'],graphs=gpu['cuda']['graphs'],cuda_uuid=x['uuid'],
+    out=dict(error=field,events=kernel_evidence(a.scalar,a.dest/'scalar'),driver=driver,numeric=gpu['diffs'],graphs=gpu['cuda']['graphs'],cuda_uuid=x['uuid'],
         jax={k:terms[k]for k in ('mask_disagreements','relative_delta','term_delta','sum_delta','same_order','profiler')})
     save(a.dest/'check.json',out)
     print('maxima',max(abs(x)for y in field.values()for x in y.values()),max(v[1]for v in out['numeric'].values()))

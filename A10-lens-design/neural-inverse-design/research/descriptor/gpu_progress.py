@@ -19,7 +19,7 @@ def status(where):
         try:r=json.loads(row)
         except ValueError:pass
     age=max(0.,time.time()-r.get('utc',time.time()))
-    result=dict(job=where.name,status=used.get('status'),finished=bool(final.get('complete')),
+    result=dict(job=where.name,status=used.get('status'),finished=bool(final.get('complete') or used.get('status')==0),
                 age_s=round(age,1),elapsed=int(used.get('elapsed',r.get('elapsed',0.))))
     result.update({k:r.get(k)for k in ('gpu_C','gpu_W','own_MiB','other','CPU_C','pinned_C','cooling','disk_GiB')})
     if not rec:return result
