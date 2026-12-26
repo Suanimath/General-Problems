@@ -10,6 +10,8 @@ from datetime import datetime,timezone
 from argparse import ArgumentParser
 import subprocess
 HOLDOUT=(20260416,20260417,20260418,20260419)
+EXTRA_SHORT=(20260420,20260421,20260422,20260423)
+SHORT=5000000
 SUMMARY=('F','max_poly_um','fine_um','avg_poly_um','real_max_poly_um','max_lateral_um','max_distortion','mtf50','mtf100')
 
 def measure_id():
@@ -44,7 +46,7 @@ def frozen(target,pairs):
         choices[budget]=dict(settings=q['settings'],device=device,development=p.name,
                  development_sha=sha(p/'paired.json'),full=q['full'],affinity=conf['origin']['affinity'])
     require(choices,'no registered data')
-    state=dict(seeds=HOLDOUT,development_seed=20260415,unit='single independent seed',choices=choices,upstream=UPSTREAM,
+    state=dict(seeds=HOLDOUT,supplement_5M=EXTRA_SHORT,development_seed=20260415,unit='single independent seed',choices=choices,upstream=UPSTREAM,
            git_commit=git(),created=datetime.now(timezone.utc).isoformat(),checks=measure_id(),
            primary='same winner, lower author F and lower 41-field worst common-centroid RMS, valid joint, all hard caps',
            secondary='81-field and actual stop, nominal signed OTF diagnostics, sample throughput and clearance',
@@ -57,7 +59,8 @@ def gate(lock,prefix):
     z=read(lock)
     src=read(prefix/'gpu_origin.json')
     seed=read(prefix/'first.json')['seed']
-    require(z['seeds']==list(HOLDOUT) and seed in HOLDOUT,'held-out input')
+    require(z['seeds']==list(HOLDOUT) and z['supplement_5M']==list(EXTRA_SHORT) and
+            (seed in HOLDOUT or (src['total']==SHORT and seed in EXTRA_SHORT)),'held-out input')
     q=z['choices'][str(src['total'])]
     require(q['device']==src['device'] and src['affinity']==q['affinity'] and src['upstream']==z['upstream']==UPSTREAM,'device')
     require(encode_hash(code_id())==q['settings']['hash'] and z['checks']==measure_id(),'unfrozen implementation')
@@ -111,17 +114,20 @@ def diversity(cases):
     cutoff=next(iter(threshold))
     return dict(original=describe(ref,cutoff),joint=describe(more,cutoff),template=cutoff)
 
-def panel(lock,dirs,output):
+def panel(lock,dirs,output,extension=False):
     manifest=read(lock)
-    require(manifest['seeds']==list(HOLDOUT) and manifest['upstream']==UPSTREAM,'study')
+    require(manifest['seeds']==list(HOLDOUT) and manifest['supplement_5M']==list(EXTRA_SHORT) and manifest['upstream']==UPSTREAM,'study')
     require(manifest['checks']==measure_id(),'measurement code changed')
     table=sorted([(d,read(d/'paired.json'))for d in dirs],key=lambda o:o[1]['seed'])
     cases=[p for d,p in table]
     seeds=[q['seed']for q in cases]
-    require(len(cases)>0 and len(set(seeds))==len(seeds) and set(seeds)<=set(HOLDOUT),'unique held-out seeds only')
+    expected=HOLDOUT+EXTRA_SHORT if extension else HOLDOUT
+    require(len(cases)>0 and len(set(seeds))==len(seeds) and set(seeds)<=set(expected),'unique held-out seeds only')
     totals={q['budget']for q in cases}
     require(len(totals)==1,'do not pool budgets')
     n=totals.pop()
+    if extension:
+        require(n==SHORT and tuple(seeds)==expected[:len(seeds)] and len(seeds)>len(HOLDOUT),'ordered extra short seeds only')
     check=manifest['choices'][str(n)]
     for q in cases:
         require(not q['development'] and q['settings']==check['settings'] and q['full']==check['full'],'frozen method')
@@ -140,11 +146,17 @@ def panel(lock,dirs,output):
     eligible=[r for r in cases if r['training_caps_pass']]
     wins=sum(q['paired_win']for q in cases)
     possible=len(cases)
-    all_four=set(seeds)==set(HOLDOUT)
+    all_four=set(HOLDOUT)<=set(seeds)
+    both=[q for q in cases if q['original_valid'] and q['joint'].get('valid') and q['training_caps_pass']]
+    ci=binomtest(wins,possible).proportion_ci(confidence_level=.95,method='exact')
     stats=dict(budget=n,full=check['full'],frozen=sha(lock),method=check['settings'],held_out=seeds,
-              missing=sorted(set(HOLDOUT)-set(seeds)),all_four=all_four,eligible=[r['seed']for r in eligible],
-              registered_order=list(HOLDOUT),pairs={d.name:sha(d/'paired.json')for d,p in table},
+              missing=sorted(set(expected)-set(seeds)),all_four=all_four,eligible=[r['seed']for r in eligible],
+              supplemental=extension,all_planned=tuple(seeds)==expected,
+              registered_order=list(expected),pairs={d.name:sha(d/'paired.json')for d,p in table},
               dual_wins=wins,denominator=possible,minimum_p=2.**(-possible),
+              dual_fraction_exact_95=[float(ci.low),float(ci.high)],both_valid_within=len(both),
+              dual_wins_both_valid=sum(r['paired_win']for r in both),
+              valid_pair_metrics={k:compare_values(both,k)for k in SUMMARY},
               exact_one_sided_if_equal_odds=binomtest(wins,possible,.5,alternative='greater').pvalue,
               valid_baselines=sum(r['original_valid']for r in cases),
               valid_real_baselines=sum(r['original_real_valid']for r in cases),
@@ -182,10 +194,12 @@ if __name__=='__main__':
         s.add_argument('lock',type=Path)
         if mode=='gate':s.add_argument('prefix',type=Path)
         else:
-            if mode=='panel':s.add_argument('output',type=Path)
+            if mode=='panel':
+                s.add_argument('output',type=Path)
+                s.add_argument('--extension',action='store_true',help='additional 5M seeds, combined short table only')
             s.add_argument('cases',type=Path,nargs='+')
     a=p.parse_args()
     if a.mode=='freeze':frozen(a.lock,a.cases)
     elif a.mode=='gate':gate(a.lock,a.prefix)
-    else:panel(a.lock,a.cases,a.output)
+    else:panel(a.lock,a.cases,a.output,a.extension)
 
