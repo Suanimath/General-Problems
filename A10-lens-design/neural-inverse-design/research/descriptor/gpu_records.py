@@ -4,6 +4,9 @@ from ldg_split import stage,encode_hash
 from gpu_ldg import hashfile
 import statistics
 
+# First reattachment in the development run, git 200c78d:gpu_rewatch.py
+OBSERVER_V1='ad8ceb4395ff665f5e236567d69e11abe8851b107ad63803fd1452d285202cac'
+
 def check_observer(where,rows,used):
     """Only LDG can finish by independently verified, same-process completion."""
     require(used['status']=='completed_by_worker' and used['reconstructed'] and used['reason'] is None,'observer stop')
@@ -22,10 +25,14 @@ def check_observer(where,rows,used):
     for entry in sup['gaps']:
         i=entry['after'];a,b=entry['deducted']
         require(0<i<len(rows) and rows[i]['reattached'] and rows[i-1]['utc']==entry['last'] and
-               entry['observer']==sha(ROOT/'gpu_rewatch.py') and
+               entry['observer'] in (OBSERVER_V1,sha(ROOT/'gpu_rewatch.py')) and
                [a,b]in sup['exclusions'] and a<=sup['origin']+rows[i-1]['elapsed'] and
                b-a>=entry['resumed_at']-entry['last'] and rc['utc']>=entry['resumed_at'],'uncovered gap')
-    require(all(a<b for a,b in sup['exclusions']) and
+        if entry.get('isolated'):
+            first=rows[entry['initial_sample']]
+            require(first['isolated'] and first['data_disk_GiB']>=6 and
+                    first['disk_GiB']>=2.5 and first['console_bytes']<2**20,'separate drive telemetry')
+    require('pending' not in sup and all(a<b for a,b in sup['exclusions']) and
             all(b<=c for (_,b),(c,_) in zip(sup['exclusions'],sup['exclusions'][1:])),'nonoverlapping exclusions')
     require(all(t['elapsed']<=u['elapsed']for t,u in zip(rows,rows[1:])),'monotone readings')
     return sup

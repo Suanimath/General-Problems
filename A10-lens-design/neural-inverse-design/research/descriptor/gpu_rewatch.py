@@ -27,7 +27,20 @@ def same_process(pid,p,root):
         and all(rc[k]==hw[k]==saved['device'][k]==v for k,v in device_info().items()),'original device')
     return hashfile(saved)
 
-def one(base,pid):
+def isolated_check(p,dest):
+    """Same in-memory job. Only its small pre-opened console may be off the data drive."""
+    env=p.environ()
+    device=dest.stat().st_dev
+    require(device!=ROOT.stat().st_dev and env['PYTHONDONTWRITEBYTECODE']=='1','separate writable drive')
+    require(all(Path(env[k]).resolve(strict=True).stat().st_dev==device for k in
+            ('JAX_COMPILATION_CACHE_DIR','CUPY_CACHE_DIR')),'cache placement')
+    console=(Path(env['GG'])/(dest.name+'.log')).resolve(strict=True)
+    extras=[f for f in p.open_files() if f.mode!='r' and os.stat('/proc/%s/fd/%s'%(p.pid,f.fd)).st_dev!=device]
+    require(sorted(f.fd for f in extras)==[1,2] and all(Path(f.path)==console for f in extras),'open writers')
+    require(console.stat().st_size<2**20,'console budget')
+    return console
+
+def one(base,pid,isolated=False):
     dest=base.resolve()
     require(dest.is_dir() and not (dest/'usage.json').exists()and not (dest/'finished.json').exists(),'live job')
     token=(Path(os.environ['GG'])/'dg_gpu.lock').open('a')
@@ -38,6 +51,10 @@ def one(base,pid):
     poll=select.poll()
     poll.register(fd,select.POLLIN)
     ident=same_process(pid,p,dest)
+    if isolated:
+        console=isolated_check(p,dest)
+        require(psutil.disk_usage(ROOT).free>=3.25*2**30 and psutil.disk_usage(dest).free>=7*2**30,
+                'startup on separate drive')
     def send(sig):signal.pidfd_send_signal(fd,sig)
     def abort(sig,frame):raise KeyboardInterrupt()
     for sig in (signal.SIGINT,signal.SIGHUP,signal.SIGTERM):signal.signal(sig,abort)
@@ -62,9 +79,14 @@ def one(base,pid):
     t0=log['origin']
     now=time.monotonic()
     require(t0+data[-1]['elapsed']<=now and abs(p.create_time()-data[0]['utc'])<10.,'clock identity')
-    start=t0+data[-1]['elapsed']-.2
-    reattach=dict(after=len(data),last=data[-1]['utc'],recheck=time.time(),at=now,observer=digest(__file__))
-    log['gaps'].append(reattach)
+    # If a recheck failed before a continuation, include that entire interval
+    # on the next recheck instead of giving the challenger idle time.
+    index=len(data)
+    if 'pending' in log:index=log['pending']['after']
+    start=t0+data[index-1]['elapsed']-.2
+    reattach=dict(after=index,last=data[index-1]['utc'],recheck=time.time(),at=now,observer=digest(__file__),
+                  isolated=isolated,initial_sample=len(data))
+    log['pending']=reattach
     cooling=now
     intervals=log['exclusions']
     hot=high=0;reason=None
@@ -76,6 +98,9 @@ def one(base,pid):
             while not poll.poll(0):
                 row=snapshot(h,pid,t0,dest)
                 row.update(cooling=cooling is not None,reattached=True)
+                if isolated:
+                    row.update(isolated=True,console_bytes=console.stat().st_size)
+                    if row['console_bytes']>=2**20:reason='console write budget'
                 if row['own_MiB']==0 and poll.poll(0):break
                 try:last_cpu=max(last_cpu,sum(p.cpu_times()[:4]))
                 except psutil.NoSuchProcess:pass
@@ -85,7 +110,8 @@ def one(base,pid):
                 hot=hot+1 if t>=85 or pin>=82 or row['gpu_W']>195 else 0
                 high=high+1 if row['other'] and (row['own_sm_pct'] or 0)>60 and row['gpu_busy']>96 else 0
                 if row['gpu_C']>=80 or row['thermal']:reason='GPU temperature'
-                if row['free_MiB']<4096 or row['ram_GiB']<4 or min(row['disk_GiB'],row['data_disk_GiB'])<5:reason='memory or disk'
+                if row['free_MiB']<4096 or row['ram_GiB']<4:reason='memory'
+                if row['data_disk_GiB']<(6 if isolated else 5) or row['disk_GiB']<(2.5 if isolated else 5):reason='disk'
                 if high>=10:reason='sustained shared high GPU load'
                 if any((d/'STOP').exists()for d in (dest,ROOT,ROOT.parent,ROOT.parent/'cooke')):reason='STOP'
                 if cooling is not None and time.monotonic()-cooling>900:reason='cooling timeout'
@@ -100,6 +126,7 @@ def one(base,pid):
                         intervals.append([start,end])
                         if 'resumed_at' not in reattach:
                             reattach.update(resumed_at=time.time(),deducted=[start,end])
+                            log['gaps'].append(log.pop('pending'))
                         save(record,log)
                         send(signal.SIGCONT)
                         print('continued, deducted',round(end-start,2),flush=True)
@@ -127,6 +154,7 @@ if __name__=='__main__':
     parser=ArgumentParser()
     parser.add_argument('folder',type=Path)
     parser.add_argument('pid',type=int)
+    parser.add_argument('--isolated',action='store_true',help='verify that the experiment writes to a separate drive')
     a=parser.parse_args()
-    one(a.folder,a.pid)
+    one(a.folder,a.pid,a.isolated)
 
