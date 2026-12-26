@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "./raw/gpu/active/descriptor/gpu_psf.py", line 209, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "./raw/gpu/active/descriptor/gpu_psf.py", line 180, in main
+    save(store/'airy.json',[airy(verify,stats,*levels)for levels in LEVELS])
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./raw/gpu/active/descriptor/gpu_psf.py", line 105, in airy
+    q=metrics(image[1])
+      ^^^^^^^^^^^^^^^^^
+  File "./raw/gpu/active/descriptor/gpu_psf.py", line 83, in metrics
+    i=int(cp.searchsorted(cdf,level))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./research-work/ldg_gpu/cupy/_sorting/search.py", line 422, in searchsorted
+    return _searchsorted(a, v, side, sorter, True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./research-work/ldg_gpu/cupy/_sorting/search.py", line 434, in _searchsorted
+    raise NotImplementedError('Only int or ndarray are supported for v')
+NotImplementedError: Only int or ndarray are supported for v
