@@ -82,7 +82,42 @@ def simplex(A,C,v,B,h,mu,rho,meter,limit=14):
         w[b]=max(0.,w[a]+w[b]-target)
         w[a]=target
         w/=w.sum()
-    best.update(dual=dual,qp=k+1)
+    # Simultaneously active fields can make pairwise exchanges oscillate.
+    # Warm start a reduced smooth dual on the simplex only when needed.
+    n=k+1
+    scale=max(abs(dual),np.max(abs(A[:,0,0])),1.e-12)
+    if len(w)>1 and best['upper']-dual>scale*1.e-7:
+        from scipy.optimize import minimize
+        class Done(Exception):pass
+        def objective(weights):
+            nonlocal dual,best,n
+            if n>=48:raise Done()
+            weights=np.maximum(0.,weights)
+            weights=weights/weights.sum()
+            G=np.einsum('i,ijk->jk',weights,A)
+            H=G[1:,1:].copy()
+            H.flat[::d+1]+=mu**2
+            meter.algebra('field_qp',1)
+            n+=1
+            p=substep(H,G[0,1:],C,v,B,h,rho)
+            if not np.isfinite(p).all() or np.min(C.T@p-v,initial=0.) < -1.e-7:raise Done()
+            y=np.r_[1.,p]
+            errors=A@y@y
+            reg=mu**2*(p@p)+penalty(h+B@p,rho)
+            upper=float(np.max(errors)+reg)
+            lower=float(weights@errors+reg)
+            dual=max(lower,dual)
+            if upper<best['upper']:
+                best=dict(step=p,upper=upper,mixture=weights.copy(),errors=errors)
+            if best['upper']-dual<=scale*1.e-9:raise Done()
+            # Envelope gradient, projected to the simplex tangent.
+            return -lower/scale,-(errors-weights@errors)/scale
+        try:
+            minimize(objective,best['mixture'].copy(),jac=True,method='SLSQP',
+                     constraints=[dict(type='eq',fun=lambda z:z.sum()-1.,jac=lambda z:np.ones_like(z))],
+                     bounds=[(0.,1.)]*len(w),options={'ftol':1.e-14,'maxiter':32})
+        except (ValueError,Done):pass
+    best.update(dual=dual,qp=n)
     return best
 
 def blocks(y,e):

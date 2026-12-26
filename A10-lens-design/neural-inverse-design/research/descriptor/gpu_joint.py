@@ -7,7 +7,7 @@ from argparse import ArgumentParser
 from ld_inputs import watch,ROOT,DATA,require,read,save
 import sys,os,re,hashlib,json,resource
 from collections import Counter
-VERSIONS=('v1','v1plane','v2sec','v2chord','v3cross','v3zero','v4cone','v4add')
+VERSIONS=('v1','v1plane','v2sec','v2chord','v3cross','v3zero','v4cone','v4add','v5risk','v5mean')
 
 def arguments():
     p=ArgumentParser(description=__doc__)
@@ -65,7 +65,7 @@ def code_id():
           'lattice_fit.py','ldg_cli.py','ledger.py','lift.py','mechanical.py','media.py','moves.py',
           'nominal.py','path_dg.py','pivot.py','quality_dg.py','../cooke/common.py',
           '../joint_design/box_price.py','../joint_design/boxls.py','../joint_design/rays.cpp',
-          'secant_fit.py','cross_fit.py','gpu_cross.cu','cone_fit.py','gpu_cone.cu',
+          'secant_fit.py','cross_fit.py','gpu_cross.cu','cone_fit.py','gpu_cone.cu','field_profile.py',
           'bundle.cpp','catalog_tree.cpp','aimed_rim.hpp','build.sh']
     return fingerprint(names)
 
@@ -81,6 +81,7 @@ class GpuBranch(Continuation):
         self.conf=conf
         self.rc=rc
         self.start_phase=0
+        if conf['version'].startswith('v5'):self.phases+=('field',)
         if conf['version']!='v1':self.phases+=('plane',)
         self.signature=digest(conf)
         super().__init__(source,rc.dir,conf['method'],conf['cap'],accel=accel,total=conf['total'])
@@ -134,6 +135,21 @@ class GpuBranch(Continuation):
         except Exhausted as ex:reason=str(ex)
         self.save(reason)
         return reason
+
+    def polish(self):
+        if 'field' not in self.phases:return super().polish()
+        from field_profile import reserve
+        # Change the ceiling only here. The catalogue trajectory is identical
+        # to that of v1plane until the final continuous polish.
+        full=self.G
+        self.G-=2*reserve(self.G)
+        try:super().polish()
+        finally:self.G=full
+
+    def field(self):
+        from field_profile import run
+        self.traces.append(dict(kind='field',detail=run(self)))
+        self.checkpoint('field',self.selected)
 
     def plane(self):
         from focus_envelope import project
