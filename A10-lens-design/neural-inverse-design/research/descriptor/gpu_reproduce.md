@@ -157,3 +157,6 @@ bash gpu_run.sh swap_control gpu_swap.py data/MYPAIR
 
 `gpu_effects.py` 只读已经完成的提交和计费文件。例如 `"$LDGPY" gpu_effects.py data/EFFECTS data/MYPAIR data/MYPAIR2`。对共同代全额收费，分别列出保守调用数、梯度包、实测 CPU 及墙钟。自研分支的时间含本地编译费且不扣自身暂停，基准分支只取方法阶段并扣除暂停。代数筛选次数也计入普通调用。表中 `minimum_joint_changes_from_prefix` 是对每一份共同代处方分别求半径符号和实际折射率的 Hamming 距离之和，再取最小值。若仅玻璃名称不同、三色折射率相同，该位置不计玻璃变化。阶段最低分使用所有提名结束后的作者重评分，不代表在线提前停止可以取得等同成绩。
 
+
+运行 `"$LDGPY" gpu_lengths.py data/MYPAIR data/ALL415 data/TRACK415`，对档案全检中的双方施加相同的总长上限。每份总长都用各段长度之和重建，核对两份原冠军的传感器位置，不查询额外处方。
+
