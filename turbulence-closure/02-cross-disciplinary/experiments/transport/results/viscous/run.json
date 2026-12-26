@@ -1,0 +1,885 @@
+{
+  "code": {
+    "../climate/PLAN.md": "d1e20b7aeb95b54f081d5b15050943253fa161e44f257bf1cc49fcc82a15c70c",
+    "../climate/cuda/batch.py": "f6e71df074f62e5c64ffdf717e77694b6cc5e602c261b164d8e5547f176b81e9",
+    "../climate/cuda/campaign.py": "f08adf9c3db9ddad244d8442c14ebadc85716a9e3732c8ec59bad926f848c53c",
+    "../climate/cuda/device_io.py": "584d92534d892267c32496f53e47aa294ba980fcef34fbc6fedf2cff7876b4e6",
+    "../climate/cuda/envelope.cu": "ff2552de5408c614c309e4d94d225a7bf759f43171dc0fbd23e53b2b5c93e81e",
+    "../climate/cuda/envelope.py": "200719dfff0f847f5a902bbb17565039edd6b9276acc8fa44c824d4507c9c76b",
+    "../climate/cuda/leap.cu": "6d318c20b8b03d16a738e2bf61a96dc797e18f84d9855ac424f79d893dc1c669",
+    "../climate/cuda/leap.py": "08d27bb0ed179e8ec8b2cab2966ac1a0587b693e0579aa9b23c134b9beeb4182",
+    "../climate/cuda/operators.cu": "1c14669146ef3c2ca10280a6da61038b497299a02ffc6d65fd4aca5607176d3d",
+    "../climate/diagnose.py": "b342c45f4bf90d088809f02e29edc45f84c71accfda7f1124c4353be492da9b3",
+    "../climate/dynamic/__init__.py": "09dc877d669157efc880653239140634bb97a5f3f8752cb8c19cfc15c037f2b8",
+    "../climate/dynamic/dynamic.py": "6b413c580a37b19841b6c91c56a1968908d2576fb268ef8baa2d35df75e6bfb4",
+    "../climate/dynamic/operators.cu": "124c3bcb1d4a5b6b9c7277755fa908db766812eabf728a733c5bc3c47ca4bd17",
+    "../climate/independent/ledger.py": "bca4adaad4edb5337c28fbe17686f20c2c92a7c1ae1a6fb33a61b42146c939f7",
+    "../climate/independent/spectra.py": "7638cdc0736852944f86f15a807454e52ad43c3263ede0e8363739b5b1cf8086",
+    "../climate/metrics_long.py": "f628628121f7bfd7305a3dabc380fb1b36cade24a4a8151ad1b13b5f6cf29bad",
+    "../climate/ngmr/__init__.py": "32db23729d02ccd1e69f86929335a43ecfa71fb65a19cdad9b681d072808c95e",
+    "../climate/ngmr/ngmr.py": "6b3d387fb96c4ce4e7d499a1004158bac084826091fd66053585a08938b3604f",
+    "../climate/ngmr/operators.cu": "9b380d3bc9cbe5325935dde6dbfb11ecafa4d2636fcfd81d243092b907007c4e",
+    "../climate/pilot.py": "615155c8879cb440c3ddfdfcb24f2e547b2eb29544b19881c52b2ecce019e146",
+    "../climate/protocol.py": "ec3379bf8b5c36ff26c4d09a33626954fb9c5f121fae881bc169dd7f2c71b50d",
+    "../climate/smag/__init__.py": "0d8614b67fc15fedadb3e9ddb0ec741ec50981c8594226ad6ebc4d5e5f1becf4",
+    "../climate/smag/operators.cu": "2d9ad14d318af92c9a6c56dddc09fd1ea22b98450fc0493fe631b72531ed51e8",
+    "../climate/smag/smag.py": "2cc4cae7b6866508fd346afb8588dae2355be1c1f7b7470d480d86e457c42f2a",
+    "../climate/smag/symbols.py": "5904f544a51d0340fee5a60e80393a69f4f79ca614f028e0fa84a5a6fcafb72f",
+    "../climate/solver_long.py": "e22cbacf9b0ba37586ee2f8b4196bc694da54bc55babf4da4cf0a2a477db5076",
+    "../edge/DIRECT.md": "4ae9e286ebb00ff0890305c6d305da02332c4821343f10ccb298dbf1e97a3d26",
+    "../edge/contour.py": "2a3ba6c77fb9f8d1fc52effb781131b420f26fcf34191fff50f7d5f58ffe182c",
+    "../edge/geometry.py": "184b715ef3c7a976933ad7df7aaf24ac157ca059d3a8a86cf9f1d93aeefb0436",
+    "../edge/response.cu": "614b513c5bfa7ac994ed22e075f0683ed8966b99cfc83062dd505606a28e2f3e",
+    "../high_re/blocks.py": "c71e215640ca3b8edf65b1fed7c9b90ed27e8a53e5b7b601a90f26977f221f90",
+    "../high_re/extended_store.py": "e3eaac080153502fc0629e5864a446cc59846c162c859daa450d790186ba2e79",
+    "../high_re/plan.py": "6277948e7222df5df8d285f3f3efdc7b89c9a18b831c8b96fbdf2131a0c9a099",
+    "../high_re/score_extended.py": "bb8b62f3f61519a92b3d98e78f52d5aff5bb32a9b3054e7a1369c8c5fd98fc3e",
+    "../high_re/score_re.py": "32bb76a27a40d142a11cae95ea75cbc70997cfb7024fd9ffae63dd98fc2c9ff0",
+    "../kf256/download.py": "7ea1d4643179e27d9103f8ee94e934dbe13bbde6dc84d50a3e58febaa4dc98e3",
+    "../kf256/metrics.py": "72f32c47af70a073259581ad21345f90ea1492587e59c003bc60377cc103663f",
+    "../kf256/paired.py": "ab077dd07500e6b6b32ee4bdfc6a4d42e642f60b00796eca6203789430b7a223",
+    "../kf256/run_kf.py": "626f0d737e1e6660c9e36ddcf0a7e031b22a6fda456278a0d6764fa37102e9a9",
+    "../public_dns/fields.py": "38672e5d06022c36edcdd1f0b7b1763164f90655f7df39090e785a61f47546ac",
+    "../sweep/DATA.md": "ea82a01ace190209b59205aeac6c4d006f12825b5b53987a2ae0002800e29c89",
+    "../sweep/LOCK.md": "6c6ac7b1079bf3656f4701101814b5b98f0665285405bf85fa6b4921078d1d94",
+    "../sweep/assess_sweep.py": "95c8832bb4a2791f5dffa86bd0ea02fe2d5db3e6710e6c135be3a0f8ffde3ed1",
+    "../sweep/competition.py": "003a0a0d1b36029aba25b1db5e681742f045bddda5398d0cf62dfd3ae6c75829",
+    "../sweep/fetch_validation.py": "f959966bdeb6d1ec6678c0aae5b6b3eec3fb7a218d34da7be45d205a2876d983",
+    "../sweep/locked/pressure.json": "d458c43f2006424aa0bc67652d0392decad982f6e90323c86c2756e2cdf9b592",
+    "../sweep/operators.cu": "1f9280c929767b32399aa5e0c999dd628246d57a10684d3d1db5f98ae5c5458a",
+    "../sweep/predict.py": "569c86bb5e166e6aa7f108dccdfd17fd75cfd52cabec5c0a9636f75132d194e5",
+    "../sweep/runner.py": "50274f15d9135a7701c855eca4d50a5a6ab04e8ead92c8494ba91c9f6258385a",
+    "../sweep/schedule.py": "7697f8c48fbe9accad0b0a2c74c285b615ded2cb68d2d1f0db937f4a435e392d",
+    "../sweep/step.py": "f89aac2e261c0a12e9a97c69b57285d8211e1f5224a03d12811258414f7272de",
+    "../sweep/validation_ranges.json": "40ec5d218c347ee88590bf7956a3e1a0cf43f8724db283a21bb0c0af244e2cb7",
+    "FIXED.md": "d1e38ae9320a93c1e31ba3b00b694ad9428fe67f2548ff06afbcc7f9bd3191a0",
+    "FOLD.md": "d7761c7dd89038098e0cb05159ffbd12174421876fc70f406f0b2a44e4dcae6a",
+    "MODEL.md": "27f37137fa6134eb0b1588feb4724a797fb7fb74c0007bc1758c0b4cafa1b0b2",
+    "RESERVE.md": "9bf5c93860f2a493e6f3dc6c735f3d5eeca6938c20fb4522f071a202a63785af",
+    "VISCOUS.md": "8f15777f4fde5c4e8d03e95ba755d8a401093c3f4278a50b1bad5417a18d118c",
+    "access.py": "4db7667ea554bf3876307d4c1a624aa221fd7fb063c7d749cb3520ab98ef93e6",
+    "contract.py": "63d85dfd355b37fd55944d81b759d1c541270f78b543f7e07836e70b4fb2369f",
+    "dev_check.py": "1369618a587e2de0fc479ecef176e23972b642f16499d61b03d057eba5b00cf6",
+    "device_fit.py": "4c664249b56880726b0dd609fc3456cec42ea5f6eab96ccfb4394166010553d0",
+    "direct.py": "2e515a6b9febe2580e2e7cd7539460afab616070bcd7a21327e2e86b84c2ee99",
+    "executor.py": "982555ff4d61ec6db2713358b34dd91ae8b7d30dc7f5ec24a61fa4261a5d2ec3",
+    "fit/angular.csv": "bee08f167cbe03ee99f0abe4347343a45ba63f4dcc609269f1304679f20a4f13",
+    "fit/calibration.json": "c05ced6092fbeefcc7df8f0e09c2903845502d22d1332aea9474cf54fdd54554",
+    "fit/calibration_cost.csv": "7520858251c8b7024c667457fb8e0f4c966886bd9fc0e85455143f6f55c26556",
+    "fit/calibration_verification.csv": "d903b4b674ddb29530a95c6607bb29cd521cfc2c9eb7f8c9e8f2d88e1f05938c",
+    "fit/fold_summary.csv": "4f22c922e39d7daddb624ed5ae78c2b5c4d28642c99ebeaed32170262d87f497",
+    "fit/fold_times.csv": "d0d037a8a4719c0f6c1792bb337846fd52d002417c6d3ed86bbe42c87688f2c3",
+    "fit/forecast.csv": "362cb783c3e9084d3054ba3c5827e1046dd9757fc7ab626527ebb5c8a5e2fbb0",
+    "fit/layers.csv": "4fa87293b1027716d702225f63e237584d577780aa9d3d691b9bd43739a8da90",
+    "fit/splitting.csv": "7824a92b65d26859c59768e7a4dc57933b6052f1d3294c27940d54175472fe0e",
+    "fit/workload.csv": "fc546521134a44c5fea4ce306ab2e12718d571b48e3864a13699156e01ce8c26",
+    "fold_speed.py": "5e5ccc4ffe8c97687c4b1fa2e802e9ae5feebaacd978b484a6ac8059e142e453",
+    "folded.cu": "6f8fca26e9a6da9b79d153085644b8712e36b03881176f6402c761adc54f8348",
+    "kf_proposals.py": "ab1d2b610753572b4ad4a61ebb08a7d772c4066bf4d7368f746b69af46824d51",
+    "law.py": "e11ff37174e652ba3c9a70ac42a7d72aafbf7453d5aee6b2d60cdd9c33013eb0",
+    "locked/viscous.json": "bf6e91973d4709fd34746a2c3ca66511596d2e23de85a3f3e680227547c42eb7",
+    "lowcost.cu": "372cf0090372802a44bd84eeb5ed8f3a3833e888ec7ba0cc78c0a94bcfbb52b7",
+    "march.py": "02f537264af610173a8d2354909a61cc18b4aa2c1e3589f7a7f831507f278eaa",
+    "profile_fit.py": "9cfa82d0c4d2df6995eff8b2b136a3c6047c7ce81eaa43462837ecb09da11188",
+    "propagate.py": "fc7e5d973f2a1d27cd71880892a45bffce9207df74be712136324d38a19b4d94",
+    "reader.py": "d0a6bdb4df961f6d658605bbfeebf8307502658e6bf3414fd36e601010f70cc4",
+    "release.py": "6c92378232a1300157a16dd16767f7708edff2dd441302f4b9183479f13f31f4",
+    "ring_fit/layers.csv": "d763a66fdefea4184ebf1221f06fb02900a43b2834cb9d354d3fb56e36a39fb4",
+    "specify.py": "f85a5ae5a1cce3e22c9617aed27964dbd488f139dca55a6ee8f85277537ac78f",
+    "tally.py": "cf5f2afbb1b4ed333e5995278a25f412a9d2c0b3993f2d251f2addd6349349c9",
+    "validate_gpu.py": "1666a9f76eb9e057184f1d5ec51f47b019def7c775c7d750e4cafea3f55f5078",
+    "validation.csv": "8e20a56a4cf7febceeb16e62dc15452d88f49572782f4e465da5d3c56601da18",
+    "workload.py": "19c58070a19bb1deb9192239d4ed459e9f846ab3852bf36e8e9b8baffde74c05"
+  },
+  "compile_s": 7.009133696556091e-06,
+  "config": {
+    "comparators": [
+      "ngm6",
+      "jh",
+      "band",
+      "fast",
+      "jh32",
+      "clock_jh",
+      "clock_ngm6",
+      "drift",
+      "outer"
+    ],
+    "detail": [
+      "strip",
+      "strip_four",
+      "drift",
+      "drift_low",
+      "outer"
+    ],
+    "group": {
+      "burn": 100,
+      "cells": 2,
+      "count": 20,
+      "first": 0,
+      "horizon": 200,
+      "n": 128,
+      "name": "viscous",
+      "origin": 0,
+      "split": "test",
+      "src": "case1"
+    },
+    "jobs": [
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 64,
+          "law": "gaussian",
+          "model": "ngm6",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "ngm6",
+          "tail": 0.5
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "ngm6"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 64,
+          "law": "gaussian",
+          "model": "jh",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "jh",
+          "tail": 0.5
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "jh"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 64,
+          "law": "gaussian",
+          "model": "ngm4",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "ngm4",
+          "tail": 0.5
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "ngm4"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 64,
+          "law": "gaussian",
+          "model": "band",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "band",
+          "tail": 0.5
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "band"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 64,
+          "law": "gaussian",
+          "model": "fast",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "fast",
+          "tail": 0.5
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "fast"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 64,
+          "law": "gaussian",
+          "model": "visible",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "visible",
+          "tail": 0.5
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "visible"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 64,
+          "law": "gaussian",
+          "model": "fast",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "strong_tail",
+          "tail": 0.75
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "strong_tail"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 20,
+          "law": "gaussian",
+          "model": "ngm6",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "ngm620",
+          "tail": 0.5
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "ngm620"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 20,
+          "law": "gaussian",
+          "model": "jh",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "jh20",
+          "tail": 0.5
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "jh20"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 24,
+          "law": "gaussian",
+          "model": "ngm6",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "ngm624",
+          "tail": 0.5
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "ngm624"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 24,
+          "law": "gaussian",
+          "model": "jh",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "jh24",
+          "tail": 0.5
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "jh24"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 32,
+          "law": "gaussian",
+          "model": "ngm6",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "ngm632",
+          "tail": 0.5
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "ngm632"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 32,
+          "law": "gaussian",
+          "model": "jh",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "jh32",
+          "tail": 0.5
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "jh32"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": true,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 32,
+          "law": "gaussian",
+          "model": "balance",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "edge",
+          "tail": 1.0
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "edge"
+      },
+      {
+        "baseline": {
+          "atten": 0.0,
+          "damp": 0.025,
+          "edge": false,
+          "family": "cn",
+          "jh_gain": 1.0,
+          "k": 32,
+          "law": "gaussian",
+          "model": "fast",
+          "protect": true,
+          "pulse": 0,
+          "reach": 3.5,
+          "semi": true,
+          "tag": "quick",
+          "tail": 0.75
+        },
+        "early": null,
+        "main": null,
+        "src": "case1",
+        "tag": "quick"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": true,
+          "cap": 0.145,
+          "every": 1,
+          "folded": true,
+          "guard": true,
+          "k": 112,
+          "mapping": "clock",
+          "method": "line",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "strip"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": true,
+          "cap": 0.145,
+          "every": 1,
+          "folded": false,
+          "guard": true,
+          "k": 112,
+          "mapping": "clock",
+          "method": "line",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "strip_full_fft"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": true,
+          "cap": 0.145,
+          "every": 1,
+          "folded": true,
+          "guard": false,
+          "k": 112,
+          "mapping": "clock",
+          "method": "line",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "strip_free"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": false,
+          "cap": 0.145,
+          "every": 1,
+          "folded": true,
+          "guard": true,
+          "k": 112,
+          "mapping": "clock",
+          "method": "line",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "strip_flat"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": true,
+          "cap": 0.145,
+          "every": 1,
+          "folded": true,
+          "guard": true,
+          "k": 112,
+          "mapping": "clock",
+          "method": "line",
+          "rate": 1.0,
+          "scheme": "if4"
+        },
+        "src": "case1",
+        "tag": "strip_old"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": true,
+          "cap": 0.145,
+          "every": 4,
+          "folded": true,
+          "guard": true,
+          "k": 88,
+          "mapping": "clock",
+          "method": "line",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "strip_four"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": true,
+          "cap": 0.145,
+          "every": 1,
+          "folded": false,
+          "guard": true,
+          "k": 112,
+          "mapping": "clock",
+          "method": "ring",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "outer"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": true,
+          "cap": 0.145,
+          "every": 4,
+          "folded": false,
+          "guard": true,
+          "k": 88,
+          "mapping": "clock",
+          "method": "ring",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "outer4"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": true,
+          "cap": 0.145,
+          "every": 1,
+          "folded": false,
+          "guard": true,
+          "k": 112,
+          "mapping": "clock",
+          "method": "joint",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "drift"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": false,
+          "cap": 0.145,
+          "every": 1,
+          "folded": false,
+          "guard": true,
+          "k": 112,
+          "mapping": "clock",
+          "method": "flux",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "flux"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": false,
+          "cap": 0.145,
+          "every": 1,
+          "folded": false,
+          "guard": true,
+          "k": 112,
+          "mapping": "clock",
+          "method": "joint",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "drift_flat"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": true,
+          "cap": 0.145,
+          "every": 1,
+          "folded": false,
+          "guard": true,
+          "k": 68,
+          "mapping": "clock",
+          "method": "joint",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "drift_low"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": true,
+          "cap": 0.145,
+          "every": 1,
+          "folded": false,
+          "guard": false,
+          "k": 112,
+          "mapping": "clock",
+          "method": "joint",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "drift_free"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": false,
+          "cap": 0.145,
+          "every": 1,
+          "folded": false,
+          "guard": true,
+          "k": 112,
+          "mapping": "clock",
+          "method": "jh",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "clock_jh"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": false,
+          "cap": 0.145,
+          "every": 1,
+          "folded": false,
+          "guard": true,
+          "k": 112,
+          "mapping": "clock",
+          "method": "ngm6",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "clock_ngm6"
+      },
+      {
+        "baseline": null,
+        "early": null,
+        "main": {
+          "A": 2.0,
+          "angular": false,
+          "cap": 0.145,
+          "every": 1,
+          "folded": false,
+          "guard": true,
+          "k": 112,
+          "mapping": "clock",
+          "method": "visible",
+          "rate": 1.0,
+          "scheme": "wide4"
+        },
+        "src": "case1",
+        "tag": "clock_visible"
+      }
+    ],
+    "primary": "strip",
+    "seed": 2026122611
+  },
+  "hardware": {
+    "capacity": 33685504000,
+    "cuda": 12090,
+    "cufft": 11401,
+    "cupy": "14.3.0",
+    "device": "NVIDIA RTX PRO 4500 Blackwell",
+    "driver": 13000,
+    "numpy": "2.5.5",
+    "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+    "precision": "float64/complex128",
+    "python": "3.12.3",
+    "shared": true
+  },
+  "ids": [
+    {
+      "input": "205f411f2b5be290a32c03e9984b8aae5f18944acf3ef99419b1af67a0fa6e99",
+      "raw": "8d10dddc65ad156e2064db85b4e4aa6f88a7d5db50fe737f3f4af07ce043991d",
+      "trajectory": 0
+    },
+    {
+      "input": "bab5f218bb59cf0d3eebab99bb0a8f81b3d929e871a6bbce0f5d21964b78cada",
+      "raw": "08e3ecc233f2df449206c6502eaaeaf68daf4d857f87166efae08d114846b4d7",
+      "trajectory": 1
+    },
+    {
+      "input": "79c5ce57044308413b7bbfa97b292c788f7c2f3b3588cf1c83608505d3c94d5d",
+      "raw": "6b99689a5b163c4cc58e5d5f68291884d98018b6a27bb2c51bcd43ce470479de",
+      "trajectory": 2
+    },
+    {
+      "input": "d2d7acb8e1b39507dfe152dbe7775ba04e407d666624c7f2ad4a703657e563c6",
+      "raw": "9d5a7c5c231001b71a655d7aab3835a572dc19d0d73428c249be51e41f2f1fe4",
+      "trajectory": 3
+    },
+    {
+      "input": "16d1e24e62b775e3321616c119671b09e62b63c4d52f34bc9a7ba0c09be03bde",
+      "raw": "5fa29ac7ff3c3e932f540fe28da0ec754599bb94e027d5d5bfc5b920adb5e913",
+      "trajectory": 4
+    },
+    {
+      "input": "ebddd4f2df6f519af5e9b1ab17ebaec89e7ff85ca71b16e71ce012fcd79cf91b",
+      "raw": "56abd83f081b91141345059f7cb1870ea9dc5be9ed4b41ce93adf2e098e79045",
+      "trajectory": 5
+    },
+    {
+      "input": "8dca538813b72680b781887676e5e0e8657ecdf6117401f01d686d8bed49a923",
+      "raw": "9cce5b51fcf495982222b0263cafb5c5c966361c9d2e2a7794166eb6e4d790d6",
+      "trajectory": 6
+    },
+    {
+      "input": "c5889a792dbc4be88e5397fb9a2d75329ed46a1d3a03dfafbfb07e76aee29ff0",
+      "raw": "db5c4b8f6061b8d19a135fd26819620c75c99afdf3bf051f4f37a22e0df32cdf",
+      "trajectory": 7
+    },
+    {
+      "input": "9902fa62698caa738735dd11357bf7e6821758a29e354b8997674c408f5e9bc2",
+      "raw": "308c2d26c9f387dab0c597bb5bff267bd2cce53f8bdc5d0ba0427aefa659c090",
+      "trajectory": 8
+    },
+    {
+      "input": "99ddcb524e068d79596c897dd91afc3f4c4387de056170ae0d1bbce236a6562a",
+      "raw": "69cc4c2a3ee84be216f5ff280e1efa4f5da5771d95079b2e812d2289deab2f0f",
+      "trajectory": 9
+    },
+    {
+      "input": "1abda95c7ce800424ad255f9c9a6fcce200a992ed08cc8b681d83b3471b84c19",
+      "raw": "5ac61107f5f92aa5bb0ef73fe6ed42d910b70de37f2bb175966691a5c2d53e0d",
+      "trajectory": 10
+    },
+    {
+      "input": "c273837d48e8e9863ce429d66a69bba9bd04631dd77c86a30ee9da644f033f54",
+      "raw": "bb61fdb70e8ef7c235fd3ae59c8763a51e2c90fde8c44964d1bc9181e0eafa37",
+      "trajectory": 11
+    },
+    {
+      "input": "4616dd790cb77fb602d7c1ae4992f6b071d12efca48fb8f2dba8f762d9560747",
+      "raw": "97994ec2db9ec367a8b990373414dc9596dce040dc655d4ab04698582746a354",
+      "trajectory": 12
+    },
+    {
+      "input": "5df29d6d3461a1b6d46277acc926a974c7934aa599718abc0e04607506ce6d2b",
+      "raw": "8e9565a38c78df820ba8f887a159fe050287a0a37d8c50d7c1ceab87fbd50403",
+      "trajectory": 13
+    },
+    {
+      "input": "bca9a4f7db8c8c3bf39b511ff3c60db8ccb3b311e0d2b59f810fa743a4f74617",
+      "raw": "a411094dfb7f9f364aab8d504b22b5e4d504608c1615bb29e4d8033851b2cf42",
+      "trajectory": 14
+    },
+    {
+      "input": "7f32a53edd8c6b15f75aac7d78059d8b77821729ee55b3593c43d8338cb7d978",
+      "raw": "d3afec9dd14276b73a886ae912f79bb7a33b7f39ecd83391bf129c7df353415e",
+      "trajectory": 15
+    },
+    {
+      "input": "611b7e60a33cbd929f142a2f9bf84120b7f933b1c1e4eb6a881f7ac71186df23",
+      "raw": "cd2cf3c3d40feca22011c93f4be46bbfe76c7e3c1245fc3b12cb596209f2cd8a",
+      "trajectory": 16
+    },
+    {
+      "input": "df3bed51f9ceddd27e6348f10bb7d33e5aa9372e8af1c3c7d41f2c2435527f0d",
+      "raw": "63902dd61e8a8f6b5bea20f2bd4ddd3cc03b484df8780d593ef0e7b91b16dd55",
+      "trajectory": 17
+    },
+    {
+      "input": "4ca9bfd87d7ac8912b9476abc729be7604887a47122cd4a1b19cc2adfc995ce7",
+      "raw": "22a8a4ceff6e6a4679a60038bfe3cb21006ddc0df04a78ea50f8d9b016649701",
+      "trajectory": 18
+    },
+    {
+      "input": "3da58d1419fba5091917dbc822947ee254f76aea4ba37267c1cd7168155aee2e",
+      "raw": "2a06306613cd77c7d3e82909eab788f72f68803d7844eba56d87bdb966f2af5c",
+      "trajectory": 19
+    }
+  ],
+  "input": "53dc7f0429c67d1840e7ad0835cc8a3e133965512ce0763260134bf0d9991454",
+  "prepare_s": 1.2077006688341498,
+  "seed": 2026122611,
+  "source": "fc4a690c1b92ab1cd8fb7d3caa48a3949ebdb3f39fd44f43670326c88f442ffe",
+  "step_duration": 0.25
+}
