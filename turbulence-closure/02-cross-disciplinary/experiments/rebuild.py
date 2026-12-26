@@ -145,7 +145,7 @@ def main(available=False,strict=False):
                     (dest/name).unlink()
                 run("high_re","score_extended.py",dest.parent,"--sizes",n)
                 compare(key,dest,names)
-        for campaign in ("mosaic","mosaic2"):
+        for campaign in ("mosaic","mosaic2","mosaic3"):
             source=Path(campaign)/"results"
             if available and not (HERE/source/"audit.json").is_file():
                 continue

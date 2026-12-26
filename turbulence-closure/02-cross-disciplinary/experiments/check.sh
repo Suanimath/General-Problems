@@ -22,7 +22,8 @@ compile_shared kf256/flow.cpp "$KF_LIB"
 compile_shared climate/climate.cpp "$CLIMATE_LIB"
 for group in phase two_wave audit_dns public_dns rollout refine long_run symmetry \
              fused harmonic multirate kf256 climate climate/independent high_re sweep edge \
-             sweep/independent mosaic mosaic2 transport transport/ring_fit reliability \
+             sweep/independent mosaic mosaic2 mosaic3 transport transport/ring_fit reliability \
+             reserve match deviator \
              reference50 reference50/rk reference50/rk/extra17
 do
     printf '\n%s\n' "$group"
@@ -32,6 +33,30 @@ python -B kf256/independent/selfcheck.py
 python -B transport/independent/test_archive.py -q
 python -B transport/independent/algebra.py > "$host/transposed.json"
 python -B -m reserve.source.selftest > "$host/member.json"
+python -B reserve/independent/test_reserve.py -q
+python -B match/independent/test_match.py -q
+python -B temporal/selftest.py -q
+python -B deviator/independent/selftest.py
+for name in coefficients certificate starter start_certificate verify
+do
+    python -B "mosaic2/twostage/$name.py" > "$host/duo-$name.txt"
+done
+python -B deviator/bounds/certificate.py > "$host/stress-count.json"
+python -B deviator/bounds/verify_stress.py > "$host/stress-check.json"
+python -B deviator/bounds/radial_certificate.py
+python -B deviator/bounds/jet_certificate.py
+python -B deviator/bounds/orbit_rank.py > "$host/monomials.txt"
+python -B mosaic3/suppression.py "$host/octagon.json"
+python -B - "$host/octagon.json" <<'PY'
+import json, sys, numpy as np
+x, y = (json.load(open(p)) for p in [sys.argv[1], "mosaic3/synthetic.json"])
+if x["grids"] != y["grids"]:
+    raise ValueError("octagon support changed")
+for d, r in zip(x["rates"], y["rates"], strict=True):
+    if d["rule"] != r["rule"] or not np.allclose(d["relative"], r["relative"],
+                                                  rtol=1.e-7, atol=1.e-13):
+        raise ValueError("octagon convergence changed")
+PY
 python -B mosaic2/alternating/selection.py > "$host/selection-dyadic.json"
 "${SYMPY_PYTHON:-python}" -B mosaic2/alternating/exact.py > "$host/rotation.json"
 cmp mosaic2/alternating/certificate.json "$host/rotation.json"
