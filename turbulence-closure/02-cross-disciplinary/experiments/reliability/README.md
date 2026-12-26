@@ -29,3 +29,23 @@
 | 同预算包络 | [frontier](tables/climate/frontier.csv) | [frontier](tables/sweep/frontier.csv) |
 
 运行 `python -B joint.py tables --programs climate sweep` 可由封存的费用和逐起点评分重算。表中 `worst_difference` 和 `best_difference` 的单位为条数，`max_lower` 为比例。个别浮点自助均值比 1 高一个舍入单位，报告按 100% 显示。
+
+## 单次平流与折叠带外重建
+
+[达标率与区间](tables/transport/acceptance.csv) · [全阈值](tables/transport/dominance.csv) · [同预算](tables/transport/frontier.csv) · [对应的预报协议](../transport/RESERVE.md)
+
+| `strip` 的窗口与对照 | 全程 | 0.10 | 0.15 | 0.20 | 经验占优 | 预算通过 |
+|---|---:|---:|---:|---:|---|---|
+| 验证外推 / NGM6 | 39 / 13 | 34 / 0 | 39 / 0 | 39 / 0 | 是 | 是 |
+| 验证外推 / Jansen–Held | 39 / 14 | 34 / 9 | 39 / 13 | 39 / 14 | 是 | 是 |
+| 验证外推 / 原 band | 39 / 6 | 34 / 2 | 39 / 6 | 39 / 6 | 是 | 是 |
+| 验证外推 / 保护 Jansen–Held | 39 / 39 | 34 / 22 | 39 / 36 | 39 / 39 | 是 | 是 |
+| 验证外推 / `flux` | 39 / 39 | 34 / 38 | 39 / 39 | 39 / 39 | 否 | 否 |
+| 测试全档 / NGM6 | 30 / 15 | 29 / 0 | 30 / 0 | 30 / 0 | 是 | 是 |
+| 测试全档 / Jansen–Held | 30 / 13 | 29 / 8 | 30 / 13 | 30 / 13 | 是 | 是 |
+| 测试全档 / 原 band | 30 / 8 | 29 / 4 | 30 / 7 | 30 / 8 | 是 | 是 |
+| 测试全档 / 保护 Jansen–Held | 30 / 30 | 29 / 23 | 30 / 30 | 30 / 30 | 是 | 是 |
+| 测试全档 / `flux` | 30 / 30 | 29 / 30 | 30 / 30 | 30 / 30 | 否 | 否 |
+
+容差 0.10 时，验证组在 `strip` 成本内还有 `flux` 与 `drift_high` 达到 38/39，测试全档有多个对手 30/30。表中统计不能据以称单层重建是最佳选择。重算命令为 `python -B joint.py tables --programs transport`。
+
