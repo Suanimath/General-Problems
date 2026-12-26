@@ -15,7 +15,7 @@ SUMMARY=('F','max_poly_um','fine_um','avg_poly_um','real_max_poly_um','max_later
 def measure_id():
     return fingerprint(['gpu_compare.py','gpu_verify.py','gpu_wave.cu','gpu_score.py','wave.cpp','aim.hpp',
         'gpu_runtime.py','gpu_records.py','gpu_prefix.py','gpu_ldg.py','gpu_cohort.py','ldg_cli.py',
-        'check_ldg.py','ldg_split.py','gpu_protocol.md','ldg_protocol.md','numpy_dg.py','numpy_field.py',
+        'check_ldg.py','record_ldg.py','gpu_rewatch.py','gpu_guard.py','ldg_split.py','gpu_protocol.md','ldg_protocol.md','numpy_dg.py','numpy_field.py',
         'quality_dg.py','gpu_panel.py',DATA/'LD01m/catalog.json',*[DATA/f'DG08/order_{k}.json'for k in (4,5,7)]])
 
 def git():

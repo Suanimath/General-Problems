@@ -40,7 +40,15 @@ def locate(p,name):
 def record(src,dest):
     src=Path(src);dest=Path(dest)
     dest.mkdir(parents=True,exist_ok=True)
-    usage=read(src/'usage.json');require(usage['status']==0,'unfinished source')
+    usage=read(src/'usage.json')
+    if usage['status']=='completed_by_worker':
+        from gpu_records import resources,validate
+        from gpu_tape import check as verify_tape
+        rs=resources(src)
+        require(rs.get('observer') and rs['used']==usage,'missing observer chain')
+        validate(read(src/'gpu.json'),rs)
+        verify_tape(src,require_full=True)
+    else:require(usage['status']==0,'unfinished source')
     dp=locate(src,'subprocess_io')
     meta=read(dp/'job_00000.out.json')
     hs=locate(src,'history.csv')
