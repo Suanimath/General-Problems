@@ -32,6 +32,10 @@ def offline(event,args):
 
 
 if __name__ == "__main__":
+    # shutil removes temporary fixtures with open(child_name, dir_fd=...).
+    # The audit event omits dir_fd. Resolve these bare names inside the
+    # fixture tree regardless of whether we start in li50/ or independent/.
+    os.chdir(LOCAL)
     sys.addaudithook(offline)
 
 import panel as p
