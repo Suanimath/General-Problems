@@ -32,3 +32,9 @@ wave 的墙钟、CUDA 和等效变换分别为 NGM6 的 43.68%、43.62%、34.57%
 **低价对照。** wave 对加保护的 Jansen–Held 降低对数谱误差，却超过其墙钟预算 44.2%。即使减少到单层方环、128 小步，仍超出它的墙钟预算 14.2%。后者能进入两层 Jansen–Held 的预算，但两层 Jansen–Held 使用显式高阶耗散，触发收缩 87,754 次，且两层对照的误差受少量极差结果影响。不能把这个对照当作最强 Jansen–Held。
 
 **逐项记录。** 全 21 法见[原始台账](results/stress64/tracks.csv)、[各块计时](results/stress64/times.csv)、[全额成本](results/stress64/cost.csv)、[统计汇总](results/stress64/means.csv)、[逐轨误差](results/stress64/scores.csv)、[轨道配对](results/stress64/pairs.csv)、[失败方向及预算](results/stress64/survival.csv)。生存差区间端点在全部同向时随舍入可能偏离 1 约 $2\times10^{-16}$。以整数计数为准。
+
+### 为什么两个能谱指标方向不同
+
+[事后分解](DIAGNOSTICS.md)显示，使用同样两层格式的 NGM6 与 wave 在第 17–32 壳的对数误差分别为 0.48835 和 0.14267，前者高频能量偏高。第 1–4 壳却分别为 0.16290 和 0.18159。wave 的普通相对能谱误差平方中约 99.87% 来自这四个低壳。不同试验轨道间的真值均谱对数距离平均为 0.11217，不能忽略有限时窗的轨道差异。详见[三段谱和协方差](results/stress64/bands.csv)。
+
+[独立核算](checks/stress64.json)覆盖 630 条轨道和 120 组预算判断。21,120 个分壳谱值的最大绝对差为 $1.78\times10^{-15}$。[循环移动块的描述区间](results/stress64/clock_blocks.csv)中，wave 对常规 NGM6 的墙钟比为 0.437，区间 [0.422, 0.448]。
