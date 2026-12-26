@@ -82,3 +82,28 @@ def test_transfer_path(monkeypatch):
     assert fn is law.split
     with pytest.raises(ValueError):
         replace(p,rate=1.25)
+
+
+def test_blind_group():
+    from run_tail import duplicates
+    from roster_tail import configure,equiv
+    from config import previous
+    import study,tally
+    jobs=options()
+    methods=configure({k:jobs[v] for k,v in FALLBACK.items()})
+    old=previous.plan()[0]
+    assert len(methods)==45 and list(methods)[:2]==["ngm6","jh"]
+    assert methods["ladder"].multiple==4
+    for k in ("vector","ngm6","jh","band","strip"):
+        assert methods[k]==old[k]
+    assert 2.4<equiv(.32)<2.5
+    for k,j in methods.items():
+        assert j.tag==k
+        assert j.work(64,499)==pytest.approx(sum(j.charge(64,t,l) for t,l in RUN.blocks()))
+        assert j.k==j.rate(6)
+    assert methods["ngm6_border"].work(64,499)<BUDGET
+    data=[dict(trajectory=i,input=i%2,raw=i) for i in range(3)]
+    r=duplicates(data,[("test",[dict(trajectory=0,input=10,raw=1)])])
+    assert r==[dict(trajectory=1,field="raw",other="test",index=0),
+               dict(trajectory=2,field="input",other="next50",index=0)]
+    assert tally.__name__=="tally" and study.C!=RUN

@@ -6,7 +6,7 @@ from numbers import Integral
 import sys
 import numpy as np
 from line_model import VISCOSITY
-from diagnose import digest,read,save,HERE
+from diagnose_tail import digest,read,save,HERE
 
 ROOT=HERE.parent
 DEV=ROOT/"deviator"

@@ -24,7 +24,7 @@ def validated(folder):
 
 def files():
     fixed=[HERE/p for p in (
-        "HOLDOUT.md","config.py","line_model.py","observe.py","diagnose.py","validate_tail.py",
+        "HOLDOUT.md","config.py","line_model.py","observe.py","diagnose_tail.py","validate_tail.py",
         "SCREEN.md","select_rates.py","DERIVATION.md","DEVELOPMENT.md","development/visible.npz",
         "fit/calibration.json","fit/validation.csv","fit/cost.csv","fit/moments.npz","fit/coarse.csv",
         "validation/verified.json","validation/checks.csv")]

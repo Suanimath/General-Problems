@@ -94,4 +94,5 @@
 就有 \(H_{j-1}-H_j=b_j(F_{j-1}-F_j)\)。连续极限中 \(E(j)=M(j)/(2cj^2)\)，从而能量通量 \(H=-(2D/j)\partial_j(j^3 E)\)。[L’vov 与 Nazarenko 对 Lilly 模型的式 (11)](https://arxiv.org/pdf/nlin/0605003#page=3)给出的通量为 \(-b\sqrt{jE}\,\partial_j(j^3 E)\)。取 \(E_0=A j^{-3}\) 并令 \(2D=b\sqrt A\)，由于 \(\partial_j(j^3E_0)=0\)，围绕该谱对输运项作一阶线性化即得这里的形式。其黏性项采用另一种约定。这里的 \(D\) 由可见层估计，采用方形界面，并计入线性拖曳。该联系由[独立复核](chain_check/)指出。
 
 - [Kraichnan 的随机应变模型，1974](https://www.ams.jhu.edu/~eyink/Turbulence/classics/Kraichnan74b.pdf#page=2)讨论被动标量与二维拟涡能级串的关联。[L’vov 与 Nazarenko 的二维微分模型](https://www.mathnet.ru/php/archive.phtml?wshow=paper&jrnid=jetpl&paperid=1328&option_lang=eng)已有双通量和谱微分模型。此处的相邻跳转、端口比值及外带分配按上述假设推导。没有证明这种组合在文献中首次出现。
+- **相邻壳的前向分裂也有先例。** [Ditlevsen 2012，式 (8)–(9)](https://www.gfy.ku.dk/~pditlev/papers/pof_2012.pdf#page=5) 在几何壳上用随机事件分配相邻两壳的能量。若在上面的内点守恒条件中改用 \(b_j=\lambda^{-2j}\)，每次向高频的拟涡能份额为 \(\lambda^2/(1+\lambda^2)\)，相应能量份额为 \(1/(1+\lambda^2)\)，与该模型的单次正向事件一致。原文还允许随机反向事件和非线性周转时间。本文采用的是线性方形等距层与其带耗散外部问题。
 - 全局 [Jansen–Held](https://doi.org/10.1017/jfm.2026.12056) 和 [edge](../edge/DIRECT.md) 也利用能量与拟涡能。此处与其区分的是从一个正的外部层算子同时消去两笔损失，以及用可见带的通量与载波强度确定其系数。有限宽分配、角平均、用于估计和回传的层范围均为研究选择。只靠给定假设无法保证实际动力学更准、更稳定。

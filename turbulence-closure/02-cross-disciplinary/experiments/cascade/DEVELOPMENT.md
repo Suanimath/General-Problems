@@ -19,4 +19,4 @@
 
 **强对照。** 在 KF256 64²，Jansen–Held \(A=1.63\) 的拟涡能总偏差只有 −0.77%，优于 `paired`，但能量偏差 −63.24%，层形误差 86.18%。用细场真实外流拟合的 `flux` 在全段代回时逐层拟涡能误差自然接近机器零。它的能量偏差是 −0.77%。这两种模型都应进入实际推进对照。32² 边界层离强迫很近，\(D\) 比另外两档更小。缩窄拟合带或另做修正会引入新的选择，所以保留原始误差。
 
-在本目录执行 `python -B diagnose.py development` 可从两个小档案重建表格。重新从训练缓存构建，用 `python -B diagnose.py 新目录 --inputs "$work"`，上游是 `$work/edge/rates-*.npy` 和 `$work/transport/rates-*.npy`。数学与线性系统测试用 `python -B -m pytest -p no:cacheprovider -q test_network.py`。
+在本目录执行 `python -B diagnose_tail.py development` 可从两个小档案重建表格。重新从训练缓存构建，用 `python -B diagnose_tail.py 新目录 --inputs "$work"`，上游是 `$work/edge/rates-*.npy` 和 `$work/transport/rates-*.npy`。数学与线性系统测试用 `python -B -m pytest -p no:cacheprovider -q test_network.py`。
