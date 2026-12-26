@@ -6,12 +6,21 @@ import numpy as np
 import pytest
 from contract import GROUPS,KEYS,Entrant,Model,Trial,restore_spec,digest,save,order,SEED,DT
 from release import conservative,verify
-from tally import decision
+from tally import decision,affordable
 from reader import tail_range
 from competition import HEADER,BYTES,SIZE,block_summary,FullGrid,save_fields,status
 from assess_sweep import recovered,reduce_group
 from metrics_long import describe
 from direct import fixture
+
+
+def test_affordable_batches():
+    assert affordable(-9.9,-1.)==(1,9)
+    for fixed in (-6.,-3.,-.01,0.,1.,6.,8.75):
+        for savings in (-3.,-1.,0.,1.,3.):
+            start,stop=affordable(fixed,savings)
+            assert [(start is not None and start<=n and (stop is None or n<=stop))
+                    for n in range(1,41)]==[fixed<=n*savings for n in range(1,41)]
 
 
 def coupled():

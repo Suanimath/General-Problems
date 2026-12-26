@@ -148,9 +148,13 @@ def refit(root,src,n,b):
     def equiv(p):
         return (p/(1.5*n))**2*np.log(p)/np.log(1.5*n)
     N=data.shape[-1]
-    units=count*(equiv(N)+5*equiv(1.5*N)+5+9+9*equiv(25*n/16))
+    training=count*(equiv(N)+5*equiv(1.5*N)+5+9+9*equiv(25*n/16))
+    # Batch(capture=False) still runs one complete five-stage warm-up per
+    # engine. Include these transforms even though its fields are all zero.
+    warmup=b*(25+29+29*equiv(25*n/16))
     times=dict(src=src,n=n,samples=count,batch=b,read_s=read_s,setup_s=setup_s,
-            solve_s=solve_s,total_s=elapsed,units=units)
+            solve_s=solve_s,total_s=elapsed,training_fft=training,warmup_fft=warmup,
+            units=training+warmup)
     return times,out
 
 

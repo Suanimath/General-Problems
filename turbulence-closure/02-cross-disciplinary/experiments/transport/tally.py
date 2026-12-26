@@ -1,6 +1,6 @@
 """Predeclared contrasts, paired uncertainty and all-method budget frontiers."""
 from argparse import ArgumentParser
-from math import ceil
+from math import ceil,floor
 from pathlib import Path
 import numpy as np
 from contract import HERE,KEYS,participants,save,read,digest
@@ -63,6 +63,15 @@ def decision(c,m,b,costs,scores,fail):
             meets_joint=mark and within and common and stable)
 
 
+def affordable(fixed,savings):
+    """Positive integer n such that fixed <= n*savings. Blank end means unbounded."""
+    if savings>0:
+        return max(1,ceil(fixed/savings)),None
+    if fixed>savings:
+        return None,None
+    return 1,floor(fixed/savings) if savings<0 else None
+
+
 def amortize(c,out,jobs,cfg,resources):
     # Charge the complete three-closure calibration to every selected
     # candidate and zero training time to its comparator (conservative).
@@ -84,12 +93,14 @@ def amortize(c,out,jobs,cfg,resources):
             fixed=setup+needs*offline
             d=base["wall_s"]-wall
             t=base["fft_units"]-count
-            break_even=lambda f,s:max(1,ceil(f/s)) if s>0 else 1 if s>=f else None
+            first,stop=affordable(fixed-base["setup_s"],d)
+            begin,end=affordable(needs*units,t)
             rows.append(dict(tag=m,base=b,offline_s=needs*offline,solver_s=wall,
                job_s=setup+wall,with_fit_s=fixed+wall,base_job_s=base["job_s"],
                cold_ratio=(fixed+wall)/base["job_s"],
                with_fit_fft=count+needs*units,base_fft=base["fft_units"],
-               batches_wall=break_even(fixed-base["setup_s"],d),batches_fft=break_even(needs*units,t)))
+               first_wall=first,last_wall=stop,batches_wall=first if stop is None else None,
+               first_fft=begin,last_fft=end,batches_fft=begin if end is None else None))
     save(out/"amortized.csv",rows)
 
 

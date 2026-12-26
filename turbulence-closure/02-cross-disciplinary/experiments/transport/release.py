@@ -81,7 +81,7 @@ def verify(out,c,jobs,config):
             or not 0.<float(r["setup_s"])<1.e4 or not int(r["buffer_bytes"])>0):
             raise ValueError("wrong plan, total work or memory")
         resources[m]=dict(tag=m,steps=j.steps(c.horizon),setup_s=float(r["setup_s"]),
-               buffers_MiB=int(r["buffer_bytes"])/2**20,**v,
+               initial_buffers_MiB=int(r["buffer_bytes"])/2**20,**v,
                job_s=v["wall_s"]+float(r["setup_s"]),
                member_wall_ms_per_time=v["wall_s"]*1000/(c.horizon*h*c.count))
     return spec,monitors,resources,groups
