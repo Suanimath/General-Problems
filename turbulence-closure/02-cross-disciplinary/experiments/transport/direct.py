@@ -59,7 +59,12 @@ def diagnostic(src,p,x,steps):
         d=abs(w)**2*mult*op.guard
         return np.sqrt(np.array([(d*iq).sum(),d.sum()]))
 
+    def measured(w):
+        p=abs(w*filt)**2*mult
+        return np.array([(p*iq).sum(),p.sum()])
+
     w=x/filt
+    initial=measured(w)
     old=[]; out=[x.copy()]
     count=0
     for t in range(steps):
@@ -75,12 +80,14 @@ def diagnostic(src,p,x,steps):
             new=ext+sum(E**(j+1)*(a[j]*(y-ext)+h*b[j]*R)
                         for j,(y,R) in enumerate(hist))
         old=[(w,k1),*old[:2]]
+        if not np.isfinite(new).all() or np.max(abs(new*filt))>1.e4:
+            raise ArithmeticError("candidate exceeded peak before projection")
         bound=op.fade*norms(w)+np.array([.25,1.])*op.load
         z_n=norms(new)
         factor=min(1.,*np.divide(bound,z_n,out=np.ones_like(bound),where=z_n>0.))
         count+=int(factor<1.)
         w=new*factor if p.guard else new
-        if not np.isfinite(w).all() or np.max(abs(w*filt))>1.e4:
-            raise ArithmeticError("check diverged")
+        if (t+1)%p.k==0 and np.any(measured(w)>100.*initial):
+            raise ArithmeticError("output passed 100 times initial energy or enstrophy")
         out.append(w*filt)
     return np.array(out),count

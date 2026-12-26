@@ -161,6 +161,13 @@ def main(available=False,strict=False):
             dest=copy(source,files)
             run("transport","tally.py",dest.parent,"--keys",key)
             compare(source,dest,files)
+        for kind in ("climate","sweep","transport"):
+            source=Path("reliability/tables")/kind
+            if not (HERE/source/"dominance.csv").is_file() and available:
+                continue
+            dst=tmp/"reliability"
+            run("reliability","joint.py",dst,"--programs",kind)
+            compare(source,dst/kind,["dominance.csv","acceptance.csv","frontier.csv"])
     print("Total",count,"files checked",exact,"byte exact",flush=True)
 
 

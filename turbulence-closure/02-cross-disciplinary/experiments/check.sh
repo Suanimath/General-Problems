@@ -22,7 +22,7 @@ compile_shared kf256/flow.cpp "$KF_LIB"
 compile_shared climate/climate.cpp "$CLIMATE_LIB"
 for group in phase two_wave audit_dns public_dns rollout refine long_run symmetry \
              fused harmonic multirate kf256 climate climate/independent high_re sweep edge \
-             sweep/independent mosaic transport transport/ring_fit \
+             sweep/independent mosaic transport transport/ring_fit reliability \
              reference50 reference50/rk reference50/rk/extra17
 do
     printf '\n%s\n' "$group"

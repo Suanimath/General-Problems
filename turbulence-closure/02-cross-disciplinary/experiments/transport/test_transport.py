@@ -165,3 +165,11 @@ def test_angular_two_budgets():
     assert orig["max_layer_E"]>1.e-5
     assert new["max_layer_E"]<2.e-14 and new["changed"]==0
     assert new["max_layer_Z"]<2.e-14 and new["error2"]<orig["error2"]
+
+
+def test_pre_projection_and_observation_limits():
+    p=Model("visible",4,cap=0.,guard=True)
+    with pytest.raises(ArithmeticError,match="before projection"):
+        diagnostic("kf",p,10.*fixture(32,300),1)
+    with pytest.raises(ArithmeticError,match="100 times"):
+        diagnostic("kf",p,.01*fixture(32,300),4)
