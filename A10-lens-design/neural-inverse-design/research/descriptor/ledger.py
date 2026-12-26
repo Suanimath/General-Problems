@@ -61,7 +61,7 @@ class Ledger:
         if not self.available(e.packet):return None
         actual(z,g);q=unpack(z,self.free)
         try:
-            _,_,meta=metric(z,e,False,self.margin,self.buff,self.beta,1.,pivot=0,cylinder=self.cyl)
+            _,_,meta=metric(z,e,False,self.margin,self.buff,self.beta,1.,probe=getattr(self,"observer",None),pivot=0,cylinder=self.cyl)
             row=dict(z=z,q=q,ids=g,inside=inside(q),**meta)
             valid=allowed(row,self.cyl) and abs(meta['efl']-self.f)<1.e-7
         except ArithmeticError as ex:

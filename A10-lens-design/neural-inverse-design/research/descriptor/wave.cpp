@@ -31,8 +31,10 @@ inline int run(const double* a,double p,double q,Ray& out) {
         D B=w-c*(x*u+y*v+z*w);
         D C=c*(x*x+y*y+z*z)-2.*z;
         D disc=B*B-c*C;
-        if(!(disc.v>0.&&B.v>0.))return 10+i;
-        D len=C/(B+root(disc));
+        if(!(disc.v>0.))return 10+i;
+        // B can be negative at the preceding vertex for a large negative
+        // curvature. Use the same, near-vertex root without cancellation.
+        D len=B.v>=0.?C/(B+root(disc)):(B-root(disc))/c;
         if(i)out.forward=std::min(out.forward,len.v*w.v);
         x=x+len*u;y=y+len*v;z=z+len*w;
         phase=phase+n*len;
