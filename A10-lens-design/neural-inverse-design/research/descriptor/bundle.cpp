@@ -118,7 +118,8 @@ template<int K> int limits(const double* x,const double* p,const Jet<K>* cover,
 
 template<int K> int bundle(const double* z,const double* p,const double* rays,int count,
                    const double* weights,const double* scaled,const int* fields,
-                   const int* pick,int main,int rows,double* residual,double* h,double* small){
+                   const int* pick,int main,int rows,double* residual,double* h,double* small,
+                   const double* extra=nullptr){
     using J=Jet<K>;
     constexpr bool grad=K>1;
     const double beta=p[8],lat=p[9];
@@ -140,6 +141,10 @@ template<int K> int bundle(const double* z,const double* p,const double* rays,in
             if(*a>cover[j].val())cover[j]=from<K>(a,l,info);
         }
         for(int i=0;i<count*2;++i)y[2*l*count+i]=from<K>(tmp.data()+i*stride,l,info);
+    }
+    if(extra){
+        for(int j=0;j<11;++j)if(extra[K*j]>cover[j].val())
+            std::copy(extra+K*j,extra+K*(j+1),cover[j].a);
     }
     int err=limits(z,p,cover,y.data(),h);
     if(err)return err;
@@ -181,3 +186,15 @@ extern "C" int dg_bundle(int grad,const double* z,const double* p,const double* 
     return bundle<1>(z,p,rays,count,weights,scaled,fields,pick,main,rows,residual,h,small);
 }
 
+extern "C" int dg_bundle_extra(int grad,const double* z,const double* p,const double* rays,int count,
+                      const double* weights,const double* scaled,const int* fields,
+                      const int* pick,int main,int rows,double* residual,double* h,double* small,const double* extra){
+    if(count<3 || main>count || (main && main<3))return 223;
+    const int expected=main?6*(main-3)*(1+(p[8]>0.))+6*(p[9]>0.):0;
+    if(expected!=rows||((main==0 && count!=10)||(!main&&!pick)))return 224;
+    if(grad)return bundle<38>(z,p,rays,count,weights,scaled,fields,pick,main,rows,residual,h,small,extra);
+    return bundle<1>(z,p,rays,count,weights,scaled,fields,pick,main,rows,residual,h,small,extra);
+}
+
+
+#include "aimed_rim.hpp"
