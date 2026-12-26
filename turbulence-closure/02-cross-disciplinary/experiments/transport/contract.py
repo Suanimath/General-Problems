@@ -1,5 +1,5 @@
 """Static specification for all single-bracket trials. Import with or without CUDA."""
-from dataclasses import asdict,dataclass
+from dataclasses import asdict,dataclass,replace
 import json
 import sys
 import numpy as np
@@ -57,10 +57,13 @@ class Entrant:
                 or self.tag=="public" or (self.main is None)==(self.baseline is None)):
             raise ValueError("invalid entrant")
         if self.baseline and (self.tag!=self.baseline.tag or self.early
-             or self.src=="case1" and (self.baseline.family!="cn" or self.baseline.pulse)):
+             or self.baseline.pulse not in (0,6)
+             or self.src=="case1" and (self.baseline.family!="cn" or self.baseline.pulse
+                 or self.baseline.model not in ("jh","ngm6","ngm4","visible","band","leith",
+                      "line","fast","balance","exponential"))):
             raise ValueError("invalid baseline")
-        if self.early and (self.src!="kf" or self.early.k!=self.main.k*2 or
-               (self.early.method,self.early.scheme)!=(self.main.method,self.main.scheme)):
+        if self.early and (self.src!="kf" or self.early!=replace(self.main,
+                                      k=2*self.main.k,cap=self.early.cap)):
             raise ValueError("only 2x fixed prefix is supported")
 
     @property

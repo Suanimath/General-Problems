@@ -46,12 +46,16 @@ def test_clock(c):
 def test_disallowed():
     j=coupled()
     for bad in (dict(src="case1"),dict(main=None),
+                dict(early=replace(j.early,guard=False)),
+                dict(early=replace(j.early,folded=False)),
                 dict(early=replace(j.early,k=j.k)),dict(tag="public"),
                 dict(baseline=Trial("strip","visible",50,"cn"))):
         with pytest.raises(ValueError):
             replace(j,**bad)
     with pytest.raises(ValueError):
         tail_range(0,241)
+    with pytest.raises(ValueError):
+        Entrant("sdmm2","case1",baseline=Trial("sdmm2","sdmm2",64,"cn"))
 
 
 def test_public_overlap():
