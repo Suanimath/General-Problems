@@ -64,3 +64,18 @@ bash gpu_run.sh audit415 gpu_verify.py data/MYORIG/champion.json data/MYJOINT/ch
 
 `gpu_guard.py` 使用项目内文件锁，仅暂停或终止本次命令启动的进程组。要主动停止，在日志目录建立名为 `STOP` 的空文件。中止不算正常结束。复核原版断点时在另一监督目录直接启动 `gpu_guard.py`，让 `gpu_ldg.py` 接收原数据目录，必须保留相同的版本、参数、精度、硬件和线程绑定。已完成的任务按摘要校验，当代从相同随机起点重建，每次重放逐批比对输入散列。标量回调或未落盘部分可能重做。联合分支用 `--resume` 恢复已完成阶段。恢复实验需另外结清所有分段费用。正式的配对汇总拒绝含未结算复用或恢复的记录。
 
+
+## 同一作者轨迹的较小截点
+
+完整操作后，可在有辅助资源记录的代边界取截点。例如从完整的 `data/MYORIG` 取两代。
+
+```bash
+"$LDGPY" gpu_prefix.py data/MYORIG data/MYCUT2 2
+"$LDGPY" gpu_records.py split data/MYCUT2 data/MYPR2
+bash gpu_run.sh alt2 gpu_joint.py MYJOINT2 MYPR2 --method left --version v1plane
+bash gpu_run.sh audit2 gpu_verify.py data/MYCUT2/champion.json data/MYJOINT2/champion.json
+"$LDGPY" gpu_compare.py data/MYCUT2 data/MYPR2 data/MYJOINT2 "$GG/alt2" "$GG/audit2" data/MYPAIR2
+```
+
+`gpu_prefix.py` 从历史记录重建较短预算的全部离散抽样、种子、分配、更新、存档和实耗。只有前几代每次都跑足相同内层限额，才能切出整数倍截点。按代实测的 CPU 与墙钟覆盖实际工作区间，冷却据同一单调时钟区间扣除。`receipt.json` 中的启动参数以及 `hardware_cost.json` 中的整程遥测摘要仍属于来源运行，两处都有明确标识。不同预算下的同一种子存在重叠，不能增加独立样本数。开发对照 `GD00c` 的第一代可在临时新目录复查这一逻辑，预期 4096 次搜索、4224 次原值、59 次梯度。该小例只有两个描述符，无法用作联合分支的 25 个描述符起点。
+
