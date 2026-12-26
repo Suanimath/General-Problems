@@ -3,6 +3,7 @@ from pathlib import Path
 from argparse import ArgumentParser
 import json
 import time
+from statistics import median
 from base_dg import read
 
 def peek(p,default=None):
@@ -21,7 +22,7 @@ def status(where):
     age=max(0.,time.time()-r.get('utc',time.time()))
     result=dict(job=where.name,status=used.get('status'),finished=bool(final.get('complete') or used.get('status')==0),
                 age_s=round(age,1),elapsed=int(used.get('elapsed',r.get('elapsed',0.))))
-    result.update({k:r.get(k)for k in ('gpu_C','gpu_W','own_MiB','other','CPU_C','pinned_C','cooling','disk_GiB')})
+    result.update({k:r.get(k)for k in ('gpu_C','gpu_W','own_MiB','other','CPU_C','pinned_C','cooling','disk_GiB','system_GiB')})
     if not rec:return result
     opts=rec['options']
     n=int(opts[opts.index('--max-evals')+1])
@@ -49,7 +50,17 @@ def status(where):
         values=sum(g['progress']['batch_values']for g in reports)
         measured=sum(g['wall']for g in reports)
         result['measured_generation_wall_s']=measured/len(reports)
-        if values>0:result['projected_remaining_h']=max(0.,measured*n/values-wall)/3600
+        # Use the last three full generations and remaining proposals.
+        # Do not subtract supervisor elapsed from active work. In particular,
+        # a long pause would otherwise forecast zero time for a full group.
+        stops=peek(where/'supervision.json',{}).get('exclusions',used.get('cooling_periods',[]))
+        work=[]
+        for g in reports[-3:]:
+            lo,hi=g['start'],g['end']
+            idle=sum(max(0.,min(hi,b)-max(lo,a))for a,b in stops)
+            q=g['progress']['batch_values']
+            if q and g['wall']>idle:work.append((g['wall']-idle)/q)
+        if work:result['proposal_eta_h']=median(work)*max(0.,n-spent)/3600.
     if rec.get('dispatch')=='cohort' and live and len(live)>len(groups):
         result['batch_record_age_s']=max(0.,time.time()-live[-1].stat().st_mtime)
         if result.get('group_eta_s') is not None and result['group_eta_s']<10:
