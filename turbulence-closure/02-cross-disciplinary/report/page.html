@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>二维湍流 · 大涡模拟基准复核</title>
+<style><!--STYLE--></style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="signature" href="#top">
+      <svg aria-hidden="true" viewBox="0 0 34 34"><path d="M1 17C9 3 31 1 31 15C31 31 8 34 6 21C4 11 25 5 25 16C25 25 11 27 11 19C11 13 21 12 19 18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>
+      <span>大涡模拟<span class="sep"> / </span>基准复核</span>
+    </a>
+    <nav aria-label="页面导航"><a href="#long">长期推进</a><a href="#short">短窗预测</a><a href="#atlas">局部传输</a></nav>
+  </div>
+</header>
+<main class="wrap" id="top">
+  <div class="intro">
+    <div class="micro">二维湍流　/　研究记录 02</div>
+    <h1>在同一预算下，能把流场算多准？</h1>
+    <p>从单张粗场出发，分别检验长期能谱、短期涡量和同一时刻的能量传输。误差越小越好，空间相关越高越好。失稳轨道单独计数。</p>
+  </div>
+  <noscript>请允许 JavaScript 显示本地数据，或直接阅读研究目录中的 README.md。</noscript>
+  <section id="long" aria-labelledby="lh">
+    <div class="section-title">
+      <h2 id="lh"><span>01</span> 长期推进</h2>
+      <a class="source" href="experiments/climate/PLAN.md">评测协议 ↗</a>
+    </div>
+    <div class="controls three">
+      <label>验证条件<select id="group"></select></label>
+      <label>用哪种方法的计算预算<select id="base"></select></label>
+      <label>检验哪种方法<select id="trial"></select></label>
+    </div>
+    <p id="conditions" class="note"></p>
+    <div class="summary" aria-live="polite">
+      <h3 id="verdict"></h3>
+      <p id="comparison"></p>
+    </div>
+    <div class="split">
+      <div>
+        <h3>分壳能谱</h3>
+        <div id="legend" class="legend"></div>
+        <div id="graph"></div>
+        <div class="inline"><label class="check"><input id="bias" type="checkbox">查看相对参考谱的偏差</label></div>
+        <p class="note" id="spectral"></p>
+      </div>
+      <div>
+        <h3>成对核对</h3>
+        <div id="matched"></div>
+        <p class="note" id="ci"></p>
+      </div>
+    </div>
+    <div class="subhead">
+      <h3>每种方法的误差与总耗时</h3>
+      <a id="costlink" class="source" href="experiments/climate/PLAN.md">计时明细 ↗</a>
+    </div>
+    <p id="frontier"></p>
+    <div class="ranks" id="ranks"></div>
+    <button class="more" type="button" id="expand" aria-expanded="false" aria-controls="ranks"></button>
+    <details>
+      <summary>怎样判定预算和失稳</summary>
+      <p>粗场取自 <a href="https://doi.org/10.5281/zenodo.14801580">KF256</a> 的公开档案。一次只给求解器起点，后续帧只用于核对。没有使用官方测试榜的排名。不同条件各自独立计时，不跨条件折算速度。</p>
+      <p>预算内要求整批同步墙钟、CUDA 事件时长、等效实 FFT 数均不超过所选对照。推进含每档输出和监测，另列加入一次预热和建图的总秒数。使用同一张共享 RTX PRO 4500，双精度，交错计时。失败成员仍占批次位置并全额计费。</p>
+      <p>完整步的滤后谱峰值非有限或超过 10⁴，或输出动能、拟涡能超过起点 100 倍，均记为失败。保护收缩本身不算失败。两边均无失败时不能声称生存率更高。单个条件下，原协议主比较与后选比较分别标记。区间按轨道配对重采样 5 万次，未做多重检验校正。</p>
+      <p>对数谱误差先按轨道对每个能量壳求时间梯形均值，再对第 1 至 N/2 壳取自然对数差的均方根，最后对轨道等权平均。普通能谱和拟涡能谱误差取相对二范数。漂移误差用后半窗减前半窗，再扣除真值变化，除以真值全窗均值后取绝对值。</p>
+    </details>
+  </section>
+  <section id="short" aria-labelledby="sh">
+    <div class="section-title">
+      <h2 id="sh"><span>02</span> 短窗预测</h2>
+      <a class="source" href="experiments/kf256/README.md">短窗记录 ↗</a>
+    </div>
+    <p>同一批 30 条 KF256 测试轨道分别从第 0 和 250 帧起算。每个档距使用 190 个完整五级步。按轨道先平均两次起算的涡量相对误差。最后一列是两次各走 5 档的整批同步墙钟。</p>
+    <label class="mini">粗网格<select id="grid"><option value="64">64 × 64</option><option value="32">32 × 32</option></select></label>
+    <div id="shorttable"></div>
+    <p id="shortnote" class="note"></p>
+  </section>
+  <section aria-labelledby="ah" id="atlas">
+    <div class="section-title">
+      <h2 id="ah"><span>03</span> 局部传输</h2>
+      <a class="source" href="experiments/public_dns/README.md">离线记录 ↗</a>
+    </div>
+    <p><a href="https://doi.org/10.5281/zenodo.17173020">Jakhar 等公开的四个工况</a>，每例 20 张测试快照。同一时刻用粗场估计局部能量传输 P<sub>τ</sub>。主指标是每帧全场 Pearson 相关，按四个工况等权汇总。</p>
+    <div class="controls four">
+      <label>工况<select id="case"><option value="1">1　1024² → 128²</option><option value="2">2　1024² → 128²</option><option value="3">3　1024² → 512²</option><option value="4">4　2048² → 512²</option></select></label>
+      <label>测试帧 <output id="frameLabel" for="frame">00</output><input id="frame" type="range" min="0" max="19" value="0" step="1"></label>
+      <label>对照<select id="control"></select></label>
+      <label>候选<select id="model"></select></label>
+    </div>
+    <h3 id="aggregate" aria-live="polite"></h3>
+    <p class="note" id="caseLabel"></p>
+    <div class="fieldgrid">
+      <figure><figcaption>滤后 DNS <span>参考</span></figcaption><canvas width="128" height="128" id="refimg" aria-label="滤后 DNS 的能量传输"></canvas></figure>
+      <figure><figcaption id="controlTitle"></figcaption><canvas width="128" height="128" id="controlimg" aria-label="对照方法的能量传输"></canvas></figure>
+      <figure><figcaption id="modelTitle"></figcaption><canvas width="128" height="128" id="modelimg" aria-label="候选方法的能量传输"></canvas></figure>
+    </div>
+    <div class="scale"><span id="neg"></span><i></i><span id="pos"></span></div>
+    <p class="note" id="imgcaption"></p>
+    <p id="imgerror" role="alert" hidden></p>
+    <div id="summarytable"></div>
+    <p class="note">NGM6 是原论文中对这项任务核实到的最强对照。这里显示同代码重评，原图约为 0.812。另一个成本更高的内部对照 TV_matched 达到 0.920672，未参与本页的成本对照。<a href="LITERATURE-AUDIT.md">核对差异 ↗</a></p>
+    <p class="note">表中汇总全部 80 帧，最后两列为单线程 CPU 每帧毫秒，输入为粗涡量谱，输出为五个实空间通量分量。短窗和长窗的 GPU 推进时钟另计。<a href="experiments/public_dns/tables/test/cost.csv">逐法成本 ↗</a></p>
+  </section>
+</main>
+<footer><div class="wrap">
+  <p><a href="README.md">研究首页</a>　<a href="REPRODUCE.md">复算步骤</a>　<a href="LITERATURE-AUDIT.md">文献与口径</a></p>
+  <p>来源为 Yi He 的 KF256 与 Jakhar、Guan、Hassanzadeh 的测试数据，均采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。本页展示独立计算、筛选和量化的派生结果。</p>
+</div></footer>
+<script type="application/json" id="values"><!--DATA--></script>
+<script><!--SCRIPT--></script>
+</body>
+</html>
