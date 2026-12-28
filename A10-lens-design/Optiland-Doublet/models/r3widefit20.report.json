@@ -1,0 +1,809 @@
+{
+  "evaluator_version": "2.1.0",
+  "challenge": "doublet",
+  "eligible": true,
+  "official": true,
+  "status": "eligible",
+  "score": 0.005022859511673037,
+  "violations": [],
+  "constraints": [
+    {
+      "name": "EFL_mm",
+      "value": 100.99999700000001,
+      "minimum": 99.0,
+      "maximum": 101.0,
+      "passed": true
+    },
+    {
+      "name": "F_number",
+      "value": 8.07999976,
+      "minimum": 7.84,
+      "maximum": 8.16,
+      "passed": true
+    },
+    {
+      "name": "element_count",
+      "value": 2,
+      "minimum": 2,
+      "maximum": 2,
+      "passed": true
+    },
+    {
+      "name": "BFD_mm",
+      "value": 73.67044606091744,
+      "minimum": 60,
+      "maximum": null,
+      "passed": true
+    },
+    {
+      "name": "minimum_center_thickness_mm",
+      "value": 40.60229067169092,
+      "minimum": 2.0,
+      "maximum": null,
+      "passed": true
+    },
+    {
+      "name": "minimum_edge_thickness_mm",
+      "value": 36.585487572146505,
+      "minimum": 1.0,
+      "maximum": null,
+      "passed": true
+    },
+    {
+      "name": "EPD_mm",
+      "value": 12.5,
+      "minimum": 12.5,
+      "maximum": 12.5,
+      "passed": true
+    },
+    {
+      "name": "axial_FC_mm",
+      "value": 0.03573596466001098,
+      "minimum": 0,
+      "maximum": 0.1,
+      "passed": true
+    },
+    {
+      "name": "maximum_absolute_distortion_fraction",
+      "value": 0.0011442646881998364,
+      "minimum": 0,
+      "maximum": 0.005,
+      "passed": true
+    }
+  ],
+  "environment_warnings": [],
+  "settings": {
+    "wavelengths_um": [
+      0.4861327,
+      0.5875618,
+      0.6562725
+    ],
+    "spectral_weights": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "fields_deg": [
+      0,
+      1.5,
+      3
+    ],
+    "field_weights": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "pupil_rings": 16,
+    "pupil_spokes": 64,
+    "verification_rim_spokes": 256,
+    "verification_rim_radius": 0.999999,
+    "stop_aim_residual_tolerance_mm": 1e-07,
+    "vignetting_policy": "No blocked, missing, TIR, backward, or mis-aimed test rays",
+    "focus_policy": "One submitted flat sensor; no refocusing",
+    "verification_fields_deg": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.0,
+      2.25,
+      2.5,
+      2.75,
+      3
+    ]
+  },
+  "engine": {
+    "expected_commit": "61f096bbf038b29a19681aabda5a061bf839b40c",
+    "source_catalog_sha256": "5a8a03cfbda3392360375865a6483d752edf80711a9edd46bbedb084b6fde603",
+    "hashed_files": 3889,
+    "versions": {
+      "optiland": "0.7.1",
+      "numpy": "2.5.4",
+      "scipy": "1.18.1"
+    },
+    "mismatch": []
+  },
+  "input_format": "optiland",
+  "conversion_notes": [
+    "Ignored from the file: fields (the judge sets these).",
+    "Ignored from the file: wavelengths (the judge sets these).",
+    "Ignored from the file: ray_tracer (the judge sets these).",
+    "Ignored from the file: solves (the judge sets these).",
+    "Surface 1: automatic clear radius 6.261589 mm (real-ray footprint + 0.1%).",
+    "Surface 2: automatic clear radius 8.901288 mm (real-ray footprint + 0.1%).",
+    "Surface 3: automatic clear radius 9.271056 mm (real-ray footprint + 0.1%).",
+    "Surface 4: automatic clear radius 10.840713 mm (real-ray footprint + 0.1%)."
+  ],
+  "prescription": {
+    "surfaces": [
+      {
+        "radius_mm": null,
+        "thickness_after_mm": 0.0,
+        "material_after": "AIR",
+        "clear_radius_mm": 6.25
+      },
+      {
+        "radius_mm": 192.2745850152081,
+        "thickness_after_mm": 134.00637445602138,
+        "material_after": {
+          "catalog": "SCHOTT",
+          "name": "N-KZFS11"
+        },
+        "clear_radius_mm": 6.261589418196299
+      },
+      {
+        "radius_mm": 20.935140994334716,
+        "thickness_after_mm": 0.9682302955598874,
+        "material_after": "AIR",
+        "clear_radius_mm": 8.901288154979444
+      },
+      {
+        "radius_mm": 22.745281082486535,
+        "thickness_after_mm": 40.60229067169092,
+        "material_after": {
+          "catalog": "SUMITA",
+          "name": "K-PSK400"
+        },
+        "clear_radius_mm": 9.2710559748833
+      },
+      {
+        "radius_mm": -47.004320520734474,
+        "thickness_after_mm": 73.67044606091746,
+        "material_after": "AIR",
+        "clear_radius_mm": 10.840713217616207
+      }
+    ],
+    "stop_surface": 0,
+    "stop_radius_mm": 6.25,
+    "name": "Achromatic doublet r3widefit20"
+  },
+  "geometry": {
+    "element_count": 2,
+    "elements": [
+      {
+        "front_surface": 1,
+        "back_surface": 2,
+        "center_thickness_mm": 134.00637445602138,
+        "edge_thickness_mm": 135.78682306503055,
+        "mechanical_radius_mm": 8.901288154979444,
+        "material": {
+          "catalog": "SCHOTT",
+          "name": "N-KZFS11"
+        },
+        "catalog_file": "glass/schott/N-KZFS11.yml",
+        "refractive_indices_FdC": [
+          1.648275440062718,
+          1.637749701171222,
+          1.6332377829456044
+        ],
+        "abbe_number": 42.41017707774652,
+        "isolated_power_per_mm": -0.018878626641086856
+      },
+      {
+        "front_surface": 3,
+        "back_surface": 4,
+        "center_thickness_mm": 40.60229067169092,
+        "edge_thickness_mm": 36.585487572146505,
+        "mechanical_radius_mm": 10.840713217616207,
+        "material": {
+          "catalog": "SUMITA",
+          "name": "K-PSK400"
+        },
+        "catalog_file": "glass/sumita/K-PSK400.yml",
+        "refractive_indices_FdC": [
+          1.6011036825544116,
+          1.5949961084792867,
+          1.5923326451544797
+        ],
+        "abbe_number": 67.83645780417106,
+        "isolated_power_per_mm": 0.0303881571214886
+      }
+    ],
+    "total_track_mm": 249.24734148418963,
+    "sensor_distance_from_last_interface_mm": 73.67044606091744,
+    "bfd_mm": 73.67044606091744,
+    "minimum_center_thickness_mm": 40.60229067169092,
+    "minimum_edge_thickness_mm": 36.585487572146505,
+    "stop_vertex_mm": 0.0,
+    "stop_radius_mm": 6.25,
+    "vertex_positions_mm": [
+      0.0,
+      0.0,
+      134.00637445602138,
+      134.97460475158127,
+      175.5768954232722
+    ],
+    "mechanical_radii_mm": [
+      6.25,
+      8.901288154979444,
+      8.901288154979444,
+      10.840713217616207,
+      10.840713217616207
+    ]
+  },
+  "paraxial": {
+    "efl_mm": 100.99999700000001,
+    "entrance_pupil_diameter_mm": 12.5,
+    "f_number": 8.07999976,
+    "focus_offsets_from_sensor_mm": [
+      0.0546562906856232,
+      0.06992597402094995,
+      0.09039225534563418
+    ],
+    "axial_FC_mm": 0.03573596466001098
+  },
+  "ray_checks": [
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 0.0,
+      "field_deg": 0,
+      "wavelength_um": 0.4861327
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 0.0,
+      "field_deg": 0,
+      "wavelength_um": 0.5875618
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 0.0,
+      "field_deg": 0,
+      "wavelength_um": 0.6562725
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.622169396701793e-13,
+      "field_deg": 0.25,
+      "wavelength_um": 0.4861327
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.622169396701793e-13,
+      "field_deg": 0.25,
+      "wavelength_um": 0.5875618
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.622169396701793e-13,
+      "field_deg": 0.25,
+      "wavelength_um": 0.6562725
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.631051180898794e-13,
+      "field_deg": 0.5,
+      "wavelength_um": 0.4861327
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.631051180898794e-13,
+      "field_deg": 0.5,
+      "wavelength_um": 0.5875618
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.631051180898794e-13,
+      "field_deg": 0.5,
+      "wavelength_um": 0.6562725
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.693223670277803e-13,
+      "field_deg": 0.75,
+      "wavelength_um": 0.4861327
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.693223670277803e-13,
+      "field_deg": 0.75,
+      "wavelength_um": 0.5875618
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.693223670277803e-13,
+      "field_deg": 0.75,
+      "wavelength_um": 0.6562725
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.693223670277803e-13,
+      "field_deg": 1.0,
+      "wavelength_um": 0.4861327
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.693223670277803e-13,
+      "field_deg": 1.0,
+      "wavelength_um": 0.5875618
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.693223670277803e-13,
+      "field_deg": 1.0,
+      "wavelength_um": 0.6562725
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.702105454474804e-13,
+      "field_deg": 1.25,
+      "wavelength_um": 0.4861327
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.702105454474804e-13,
+      "field_deg": 1.25,
+      "wavelength_um": 0.5875618
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 5.702105454474804e-13,
+      "field_deg": 1.25,
+      "wavelength_um": 0.6562725
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.496225862269057e-13,
+      "field_deg": 1.5,
+      "wavelength_um": 0.4861327
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.496225862269057e-13,
+      "field_deg": 1.5,
+      "wavelength_um": 0.5875618
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.496225862269057e-13,
+      "field_deg": 1.5,
+      "wavelength_um": 0.6562725
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.505107646466058e-13,
+      "field_deg": 1.75,
+      "wavelength_um": 0.4861327
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.505107646466058e-13,
+      "field_deg": 1.75,
+      "wavelength_um": 0.5875618
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.505107646466058e-13,
+      "field_deg": 1.75,
+      "wavelength_um": 0.6562725
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.505107646466058e-13,
+      "field_deg": 2.0,
+      "wavelength_um": 0.4861327
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.505107646466058e-13,
+      "field_deg": 2.0,
+      "wavelength_um": 0.5875618
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.505107646466058e-13,
+      "field_deg": 2.0,
+      "wavelength_um": 0.6562725
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.505107646466058e-13,
+      "field_deg": 2.25,
+      "wavelength_um": 0.4861327
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.505107646466058e-13,
+      "field_deg": 2.25,
+      "wavelength_um": 0.5875618
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.505107646466058e-13,
+      "field_deg": 2.25,
+      "wavelength_um": 0.6562725
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.505107646466058e-13,
+      "field_deg": 2.5,
+      "wavelength_um": 0.4861327
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.505107646466058e-13,
+      "field_deg": 2.5,
+      "wavelength_um": 0.5875618
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 7.505107646466058e-13,
+      "field_deg": 2.5,
+      "wavelength_um": 0.6562725
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 8.197886813832156e-13,
+      "field_deg": 2.75,
+      "wavelength_um": 0.4861327
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 8.197886813832156e-13,
+      "field_deg": 2.75,
+      "wavelength_um": 0.5875618
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 8.197886813832156e-13,
+      "field_deg": 2.75,
+      "wavelength_um": 0.6562725
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 8.197886813832156e-13,
+      "field_deg": 3,
+      "wavelength_um": 0.4861327
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 8.197886813832156e-13,
+      "field_deg": 3,
+      "wavelength_um": 0.5875618
+    },
+    {
+      "launched_rays": 1281,
+      "valid_rays": 1281,
+      "failed_rays": 0,
+      "backward_rays": 0,
+      "wrong_spherical_cap_rays": 0,
+      "maximum_stop_aim_residual_mm": 8.197886813832156e-13,
+      "field_deg": 3,
+      "wavelength_um": 0.6562725
+    }
+  ],
+  "field_metrics": [
+    {
+      "rms_mm": 0.0010670129919020572,
+      "centroid_xy_mm": [
+        2.5459168379587774e-17,
+        -3.514915140137558e-17
+      ],
+      "monochromatic_centroid_xy_mm": [
+        [
+          5.532745096082205e-17,
+          -6.893277870975134e-17
+        ],
+        [
+          1.7688430218833944e-18,
+          -2.396712149736055e-17
+        ],
+        [
+          1.9281211156057876e-17,
+          -1.2547553997014855e-17
+        ]
+      ],
+      "monochromatic_rms_about_own_centroid_mm": [
+        0.0007995638115997575,
+        0.0009016512286643556,
+        0.001401168422314556
+      ],
+      "centroid_lateral_colour_FC_mm": 6.692252961423645e-17,
+      "field_deg": 0,
+      "distortion_fraction": 0.0,
+      "distortion_percent": 0.0,
+      "chief_image_xy_mm": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "chief_lateral_colour_FC_mm": 0.0
+    },
+    {
+      "rms_mm": 0.0011967313353035771,
+      "centroid_xy_mm": [
+        -2.412248366291774e-17,
+        2.6445982539649573
+      ],
+      "monochromatic_centroid_xy_mm": [
+        [
+          2.7595380509479444e-17,
+          2.6444240502190612
+        ],
+        [
+          -2.7768545807633745e-17,
+          2.6444465454504793
+        ],
+        [
+          -7.219428569059892e-17,
+          2.644924166225331
+        ]
+      ],
+      "monochromatic_rms_about_own_centroid_mm": [
+        0.0010651731905611235,
+        0.0010120867578068586,
+        0.0014064149158645328
+      ],
+      "centroid_lateral_colour_FC_mm": 0.0005001160062696464,
+      "field_deg": 1.5,
+      "distortion_fraction": -0.00016157786218773396,
+      "distortion_percent": -0.016157786218773396,
+      "chief_image_xy_mm": [
+        [
+          0.0,
+          2.6440883297501445
+        ],
+        [
+          0.0,
+          2.6443506623549258
+        ],
+        [
+          0.0,
+          2.6449264268638633
+        ]
+      ],
+      "chief_lateral_colour_FC_mm": 0.0008380971137187387
+    },
+    {
+      "rms_mm": 0.001859233390465646,
+      "centroid_xy_mm": [
+        -2.1696784236958373e-17,
+        5.2879091678581664
+      ],
+      "monochromatic_centroid_xy_mm": [
+        [
+          4.700757571553509e-17,
+          5.287597359272027
+        ],
+        [
+          -5.922496718849431e-17,
+          5.287594262445922
+        ],
+        [
+          -5.28729612379159e-17,
+          5.288535881856552
+        ]
+      ],
+      "monochromatic_rms_about_own_centroid_mm": [
+        0.0020532317503910882,
+        0.0018301166059593442,
+        0.0014886230347564155
+      ],
+      "centroid_lateral_colour_FC_mm": 0.0009385225845246481,
+      "field_deg": 3,
+      "distortion_fraction": -0.0011442646881998364,
+      "distortion_percent": -0.11442646881998364,
+      "chief_image_xy_mm": [
+        [
+          0.0,
+          5.28707703561792
+        ],
+        [
+          0.0,
+          5.287128745050454
+        ],
+        [
+          0.0,
+          5.288084183251552
+        ]
+      ],
+      "chief_lateral_colour_FC_mm": 0.0010071476336319662
+    }
+  ],
+  "rms_convergence": {
+    "dense_rings": 32,
+    "dense_spokes": 128,
+    "dense_rms_mm": [
+      0.0010670129919043282,
+      0.0011967313353026935,
+      0.0018592333904651522
+    ],
+    "absolute_change_mm": [
+      2.2709698704881376e-15,
+      8.836247705756861e-16,
+      4.937456693498987e-16
+    ],
+    "allowed_change_mm": [
+      1.0670129919043283e-06,
+      1.1967313353026935e-06,
+      1.8592333904651523e-06
+    ],
+    "passed": true
+  },
+  "diagnostic_optical_score": 0.005022859511673037
+}

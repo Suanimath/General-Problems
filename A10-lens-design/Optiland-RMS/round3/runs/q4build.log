@@ -1,0 +1,41 @@
+<stdin>:50:20: error: static member function ‘static V V::operator+(V)’ cannot have cv-qualifier
+<stdin>:50:6: error: ‘static V V::operator+(V)’ must be either a non-static member function or a non-member function
+<stdin>:51:20: error: static member function ‘static V V::operator-(V)’ cannot have cv-qualifier
+<stdin>:51:6: error: ‘static V V::operator-(V)’ must be either a non-static member function or a non-member function
+<stdin>:52:25: error: static member function ‘static V V::operator*(double)’ cannot have cv-qualifier
+<stdin>:52:6: error: ‘static V V::operator*(double)’ must be either a non-static member function or a non-member function
+<stdin>: In function ‘V intercept(V, V)’:
+<stdin>:57:34: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>: In function ‘void tangent(Tangent&, double, double, double, double, double, V, V, V, double, double, int, int, int, double)’:
+<stdin>:59:13: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:60:7: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:61:9: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:61:13: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:62:9: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:64:32: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:65:21: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>: In function ‘void back(const Step*, V, const double*, int, int, int, V, double, double, int, int, double*, int)’:
+<stdin>:82:8: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:86:9: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:87:7: error: no match for ‘operator+’ (operand types are ‘V’ and ‘V’)
+<stdin>:89:17: error: no match for ‘operator+’ (operand types are ‘V’ and ‘V’)
+<stdin>:93:10: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:99:8: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:103:8: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:104:6: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:104:12: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>: In function ‘void rays(int, const double*, const double*, int, int, int, int, int, int, double*, double*, const int*, int*)’:
+<stdin>:140:11: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:143:9: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:143:13: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:149:9: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+<stdin>:154:27: error: no match for ‘operator*’ (operand types are ‘V’ and ‘double’)
+Traceback (most recent call last):
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-RMS/round3/q4_cpu.py", line 72, in <module>
+    if sys.argv[1]=='build':build()
+                            ^^^^^^^
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-RMS/round3/q4_cpu.py", line 17, in build
+    subprocess.run(['g++','-std=c++17','-march=native','-ffp-contract=fast','-O3','-fno-math-errno','-fPIC','-x','c++','-shared','-o','q4_adj.so','-'],input=final,text=True,check=True)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['g++', '-std=c++17', '-march=native', '-ffp-contract=fast', '-O3', '-fno-math-errno', '-fPIC', '-x', 'c++', '-shared', '-o', 'q4_adj.so', '-']' returned non-zero exit status 1.

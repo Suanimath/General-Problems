@@ -1,0 +1,27 @@
+s4topB 4 1 208 4.153427107152924e-06 1.8326055519999995
+s4topB 4 2 136 0.005367996361080868 1.5586546839999995
+s4topB 5 3 85 0.005377448112764015 1.2778462940000006
+s4topB 6 4 55 0.00533024389707738 4.248143579
+Traceback (most recent call last):
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-WideAngle/s4_matched.py", line 110, in <module>
+    if __name__=='__main__':study(*sys.argv[1:])
+                            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-WideAngle/s4_matched.py", line 93, in study
+    Y,result=runstage(job,Y,second,n,m,disk,int(cnt*float(power)),spot,ridge)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-WideAngle/s4_matched.py", line 46, in runstage
+    solve(job,anchor,n,m,budget,disk,True,lm=ridge*10.**(restarts%3-1),limit=1.2)
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-WideAngle/s4_lagrange.py", line 137, in solve
+    d,mu=qp(Q,c,g,A)
+         ^^^^^^^^^^^
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-WideAngle/s4_lagrange.py", line 22, in qp
+    L=cholesky(H,lower=True,check_finite=False)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rmsdeps/scipy/linalg/_decomp_cholesky.py", line 120, in cholesky
+    c = _cholesky(a, lower=lower, overwrite_a=overwrite_a, clean=True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rmsdeps/scipy/linalg/_decomp_cholesky.py", line 53, in _cholesky
+    _check_format_errors_warnings("potrf", err_lst)
+  File "/tmp/rmsdeps/scipy/linalg/_decomp_cholesky.py", line 23, in _check_format_errors_warnings
+    raise LinAlgError(msg)
+numpy.linalg.LinAlgError: Internal potrf return info = [30] for slices [0].

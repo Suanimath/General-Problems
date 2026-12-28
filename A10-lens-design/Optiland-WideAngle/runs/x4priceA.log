@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-WideAngle/x4price.py", line 123, in <module>
+    if __name__=='__main__':sweep(*sys.argv[1:])
+                            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-WideAngle/x4price.py", line 113, in sweep
+    scenarios(job,x,t,mult,out,float(target),seed=124852+k)
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-WideAngle/x4price.py", line 47, in scenarios
+    Q,D,S,Q0,C,err=predicted(job,x,t,mult)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-WideAngle/x4price.py", line 19, in predicted
+    a,b=logthrough(job,v)
+        ^^^^^^^^^^^^^^^^^
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-WideAngle/x4price.py", line 14, in logthrough
+    T=((2.*pr[:,:,5]).exp()*job.energy_weights).sum(2)
+       ~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-WideAngle/optimize.py", line 25, in __mul__
+    return D(self.v*b,self.j*np.asarray(b)[...,None])
+             ~~~~~~^~
+ValueError: operands could not be broadcast together with shapes (4,3,6) (80,) 

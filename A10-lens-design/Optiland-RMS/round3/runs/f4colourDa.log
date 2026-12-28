@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "f4_colour.py", line 196, in <module>
+    dict(design=design,run=run)[sys.argv[1]](*sys.argv[2:])
+  File "f4_colour.py", line 133, in design
+    b,x=anchor(key);M=get_model(b,x)
+        ^^^^^^^^^^^
+  File "f4_colour.py", line 63, in anchor
+    b=Branch(cfg)
+      ^^^^^^^^^^^
+  File "f4_branch.py", line 86, in __init__
+    self.model=Local(cfg);self.glass=self.model.glass.astype(float)
+               ^^^^^^^^^^
+  File "f4_kkt.py", line 47, in __init__
+    assert self.face>=0 and not cfg['cement']
+                                ~~~^^^^^^^^^^
+KeyError: 'cement'

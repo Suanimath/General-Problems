@@ -1,0 +1,56 @@
+0 prefix 1465 1.06
+0 suffix 1465 1.75
+5 prefix 1442 5.2
+5 suffix 1442 7.5
+{'materials': 1501, 'ordered': 1125750, 'raw': 8032, 'color': 11474, 'raw_color': 9173, 'color_raw': 9812, 'joint': 12321, 'adjacencies': 1500, 'seconds': 7.909527507610619, 'file': '177de38307341549039e8fad9ee5644585ecb1e5da6a513a25ae9aa9e010cff9', 'spectral_hash': '1a831052ea133cc4e9de577cc3c9f9837f5125998f67e455382a510576bd33b7'}
+Traceback (most recent call last):
+  File "/mnt/data512/optical-dg.yj2NM5lS/ancillary/ldg_gpu/cupy/__init__.py", line 16, in <module>
+    from cupy import _core  # NOQA
+    ^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data512/optical-dg.yj2NM5lS/ancillary/ldg_gpu/cupy/_core/__init__.py", line 3, in <module>
+    from cupy._core import core  # NOQA
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "cupy/_core/core.pyx", line 1, in init cupy._core.core
+  File "/mnt/data512/optical-dg.yj2NM5lS/ancillary/ldg_gpu/cupy/cuda/__init__.py", line 9, in <module>
+    from cupy.cuda import compiler  # NOQA
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data512/optical-dg.yj2NM5lS/ancillary/ldg_gpu/cupy/cuda/compiler.py", line 15, in <module>
+    from cupy.cuda import function
+  File "cupy/cuda/function.pyx", line 1, in init cupy.cuda.function
+  File "cupy/_core/_carray.pyx", line 1, in init cupy._core._carray
+  File "cupy/_core/internal.pyx", line 1, in init cupy._core.internal
+  File "cupy/cuda/memory.pyx", line 1, in init cupy.cuda.memory
+ModuleNotFoundError: No module named 'fastrlock'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/doublet-empty-1zqm410o/solve.py", line 188, in <module>
+    import cupy as cp
+  File "/mnt/data512/optical-dg.yj2NM5lS/ancillary/ldg_gpu/cupy/__init__.py", line 18, in <module>
+    raise ImportError(f'''
+ImportError: 
+================================================================
+Failed to import CuPy.
+
+If you installed CuPy via wheels (cupy-cudaXXX or cupy-rocm-X-X), make sure that the package matches with the version of CUDA or ROCm installed.
+
+On Linux, you may need to set LD_LIBRARY_PATH environment variable depending on how you installed CUDA/ROCm.
+On Windows, try setting CUDA_PATH environment variable.
+
+Check the Installation Guide for details:
+  https://docs.cupy.dev/en/latest/install.html
+
+Original error:
+  ModuleNotFoundError: No module named 'fastrlock'
+================================================================
+
+Traceback (most recent call last):
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-Doublet/r3_cold.py", line 157, in <module>
+    if __name__=='__main__':execute(*sys.argv[1:])
+                            ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-Doublet/r3_cold.py", line 123, in execute
+    subprocess.run([sys.executable,'-u','solve.py',*args],env=env,cwd=d,check=True)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/gongyuxuan/Documents/Codex/2026-12-25/https-github-com-suanu-6-https/work/lg/bin/python', '-u', 'solve.py', 'r3cold']' returned non-zero exit status 1.

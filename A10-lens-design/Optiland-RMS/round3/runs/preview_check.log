@@ -1,0 +1,44 @@
+light 736 2
+wide_angle 30° · 20 lp/mm · 子午 0.90634 · 弧矢 0.92415
+doublet 3° · 多色 RMS 半径 1.769372 µm
+rms 14° · 多色 RMS 半径 0.241548 µm
+bond 14° · 多色 RMS 半径 0.252587 µm
+errors []
+dark 330 2
+wide_angle 30° · 20 lp/mm · 子午 0.90634 · 弧矢 0.92415
+Traceback (most recent call last):
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-RMS/round3/../../Optiland-Results/runs/preview_check.py", line 27, in <module>
+    r.screenshot(path='optics_'+name+'_'+str(width)+'.png',timeout=6000)
+  File "/tmp/optiland-view.USqDrN/playwright/sync_api/_generated.py", line 13267, in screenshot
+    self._sync(
+  File "/tmp/optiland-view.USqDrN/playwright/_impl/_sync_base.py", line 125, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/tmp/optiland-view.USqDrN/playwright/_impl/channel_owner.py", line 394, in finish
+    raise e from None
+  File "/tmp/optiland-view.USqDrN/playwright/_impl/channel_owner.py", line 353, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/optiland-view.USqDrN/playwright/_impl/utils/zones.py", line 58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+  File "/tmp/optiland-view.USqDrN/playwright/_impl/locator.py", line 728, in screenshot
+    return await self._with_element(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/optiland-view.USqDrN/playwright/_impl/locator.py", line 175, in _with_element
+    return await task(handle, deadline - monotonic_time() if deadline else 0)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/optiland-view.USqDrN/playwright/_impl/element_handle.py", line 456, in screenshot
+    result = await self._element_channel.screenshot(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/optiland-view.USqDrN/playwright/_impl/channel_owner.py", line 410, in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+playwright._impl._errors.TimeoutError: Locator.screenshot: Timeout 5942.968999862671ms exceeded.
+Call log:
+  - taking element screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+  - attempting scroll into view action
+    - waiting for element to be stable
+
