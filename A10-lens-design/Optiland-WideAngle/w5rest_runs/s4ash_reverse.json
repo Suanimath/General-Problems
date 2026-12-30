@@ -1,0 +1,151 @@
+{
+ "source": "models/s4ash.json",
+ "purpose": "four d transfer entries plus exact d chief and F edge; meridional feasibility diagnostic only",
+ "front": [
+  0.015693332505746786,
+  0.06561477261831747,
+  0.03284821225803373,
+  -0.013058975884564727
+ ],
+ "thick": [
+  2.00006,
+  24.7082776490004,
+  3.8907060500470876
+ ],
+ "materials": [
+  "MISC:Rubin-grey",
+  "OHARA:S-NBH55"
+ ],
+ "n": [
+  [
+   1.52901613405896,
+   1.5233824143514274,
+   1.5208342472242617
+  ],
+  [
+   1.819042471381831,
+   1.7999994634704908,
+   1.7922370491906037
+  ]
+ ],
+ "rays": [
+  {
+   "f": 30,
+   "w": 0,
+   "py": -1,
+   "y_after": 13.311140993398968,
+   "y_before": 13.311140993400102,
+   "intercept_absolute_mm": -1.1333156635373598e-12,
+   "inverse_angular_error_deg": 1.4210854715202004e-14,
+   "minimum_cos": 0.6778321477667139,
+   "minimum_travel": 0.03095960003322787,
+   "heights_after": [
+    -14.46593658090103,
+    -11.810762243176612,
+    -9.167026468578365,
+    -8.748802010589188,
+    -5.54663089875557,
+    -4.218730392142332,
+    -1.437064504212209,
+    -1.4182852532776913,
+    -0.954456688281891,
+    -0.8156303529727544,
+    0.013330063933885939,
+    2.225532999402879,
+    2.6327638926353867,
+    4.149630906406142,
+    5.102804063485836
+   ]
+  },
+  {
+   "f": 30,
+   "w": 1,
+   "py": 0,
+   "y_after": 13.307906429162493,
+   "y_before": 13.307906429162475,
+   "intercept_absolute_mm": 1.7763568394002505e-14,
+   "inverse_angular_error_deg": -4.618527782440651e-14,
+   "minimum_cos": 0.7130347024144956,
+   "minimum_travel": 0.02547491589409051,
+   "heights_after": [
+    -11.041240333358564,
+    -9.27000718490975,
+    -3.4212038341648325,
+    -2.6974620932684084,
+    -0.5166902271698148,
+    2.220446049250313e-15,
+    2.5460297470332867,
+    2.551674346916529,
+    3.216966051395525,
+    3.4758859763010483,
+    4.244251224707428,
+    6.093694388526872,
+    6.269023099424108,
+    6.528388143135831,
+    7.418616254934928
+   ]
+  },
+  {
+   "f": 30,
+   "w": 1,
+   "py": 1,
+   "y_after": 13.368355130906052,
+   "y_before": 13.314495725841248,
+   "intercept_absolute_mm": 0.05385940506480402,
+   "inverse_angular_error_deg": -0.10395944659897438,
+   "minimum_cos": 0.5016466525032817,
+   "minimum_travel": 0.0758067892134282,
+   "heights_after": [
+    -8.08709264075714,
+    -6.835052000332749,
+    1.3582401314867791,
+    1.9993228839979915,
+    3.5253858855265565,
+    4.218730392145312,
+    5.371885744254972,
+    5.359998484792668,
+    6.610348840015898,
+    7.187669943041458,
+    7.5003162735760736,
+    8.925300500554991,
+    8.949598319764553,
+    8.349241053397794,
+    9.03026145087109
+   ]
+  },
+  {
+   "f": 0,
+   "w": 1,
+   "py": 1,
+   "y_after": 0.20674557255229642,
+   "y_before": -0.0036264471612341698,
+   "intercept_absolute_mm": 0.2103720197135306,
+   "inverse_angular_error_deg": -0.5093865705963798,
+   "minimum_cos": 0.6372645847721043,
+   "minimum_travel": 0.05020872735547599,
+   "heights_after": [
+    3.1705952609309316,
+    3.132155467415744,
+    5.239726437261523,
+    5.138678285283495,
+    4.53180074993296,
+    4.218730392143159,
+    3.6467350763951796,
+    3.626063608746183,
+    3.730574447387216,
+    3.7774194649044466,
+    3.852417831227646,
+    3.335873289081744,
+    3.174864864031712,
+    1.9666575831916366,
+    1.734508180943275
+   ]
+  }
+ ],
+ "formulas": {
+  "forward": "(v,field,w,py)=>{let a=v.physical, n=v.n.map(z=>z[w]);let x=(a[32]*py-a[36]*Math.tan(field*Math.PI/180))/a[35];\nfunction ray(x,short=false){\nlet u=field*Math.PI/180, y=x,hh=[],ang=[],z=0,prev=1,minl=1e9,minc=1,lp=0,stop=0;for(let i=0;i<16;i++){\nif(v.contacts.includes((i+1)/2))continue;let c=a[i],d=a[16+i],q=i%2===0?n[i>>1]:1;let b=Math.cos(u)-c*y*Math.sin(u),disc=b*b-c*c*y*y;\nif(!(disc>0&&b>0))throw Error('cap'+i);\nlet t=c*y*y/(b+Math.sqrt(disc));let h=y+t*Math.sin(u);z=t*Math.cos(u);if(i>0)minl=Math.min(minl,lp+t);\nif(i===6){stop=h;if(short)return h}\nlet normal=-Math.asin(h*c),inc=u-normal;u=normal+Math.asin(prev/q*Math.sin(inc));\nif(!isFinite(u))throw Error('TIR '+i);minc=Math.min(minc,Math.cos(u-normal),Math.cos(inc));lp=(d-z)/Math.cos(u);y=h+lp*Math.sin(u);prev=q;\nhh.push(h);ang.push(u);\n}return {x,y,stop,mm:minl,h:Math.max(...hh.map(Math.abs)),h56:Math.max(...hh.slice(7,v.contacts.includes(5)?10:11).map(Math.abs)),minc,ang,hh}}\nfor(let j=0;j<9;j++){let z=ray(x,true)-a[32]*py;if(Math.abs(z)<1e-11)return ray(x);x-=z*2e-5/(ray(x+1.e-5,true)-ray(x-1.e-5,true))}throw Error('aim')}",
+  "front": "(v,n1,n2,c1=.059,t1=2.00006,t2=3.3)=>{\nlet a=v.physical,M=[1.5889808267349759,27.852863914862585,-.03356225672530043,.04102946345078791], [A,B,C,D]=M,T=a[16]+a[17]+a[18],n=n1[1],m=n2[1],u=t1/n,w=t2/m,g=T-t1-t2,p=(1-n)*c1,q=(u+w+g-u*(g+w)*p-B)/(w*(g+u-u*g*p)),c0=(1-(g+w)*p-w*q+g*w*p*q-A)/(B*(n-1)),c2=q/(m-1),c3=(1-u*p-(g+u)*q+u*g*p*q-D)/(B*(1-m));\nlet b=[...a];for(let [i,z]of [c0,c1,c2,c3].entries())b[i]=z;b[16]=t1;b[17]=g;b[18]=t2;\nreturn {...v,physical:b,n:[n1,n2,...v.n.slice(2)]}\n}",
+  "reverse": "(src,v,t=30,w=1,py=0)=>{\nlet a=v.physical,n=v.n.map(g=>g[w]),ray=((v,field,w,py)=>{let a=v.physical, n=v.n.map(z=>z[w]);let x=(a[32]*py-a[36]*Math.tan(field*Math.PI/180))/a[35];\nfunction ray(x,short=false){\nlet u=field*Math.PI/180, y=x,hh=[],ang=[],z=0,prev=1,minl=1e9,minc=1,lp=0,stop=0;for(let i=0;i<16;i++){\nif(v.contacts.includes((i+1)/2))continue;let c=a[i],d=a[16+i],q=i%2===0?n[i>>1]:1;let b=Math.cos(u)-c*y*Math.sin(u),disc=b*b-c*c*y*y;\nif(!(disc>0&&b>0))throw Error('cap'+i);\nlet t=c*y*y/(b+Math.sqrt(disc));let h=y+t*Math.sin(u);z=t*Math.cos(u);if(i>0)minl=Math.min(minl,lp+t);\nif(i===6){stop=h;if(short)return h}\nlet normal=-Math.asin(h*c),inc=u-normal;u=normal+Math.asin(prev/q*Math.sin(inc));\nif(!isFinite(u))throw Error('TIR '+i);minc=Math.min(minc,Math.cos(u-normal),Math.cos(inc));lp=(d-z)/Math.cos(u);y=h+lp*Math.sin(u);prev=q;\nhh.push(h);ang.push(u);\n}return {x,y,stop,mm:minl,h:Math.max(...hh.map(Math.abs)),h56:Math.max(...hh.slice(7,v.contacts.includes(5)?10:11).map(Math.abs)),minc,ang,hh}}\nfor(let j=0;j<9;j++){let z=ray(x,true)-a[32]*py;if(Math.abs(z)<1e-11)return ray(x);x-=z*2e-5/(ray(x+1.e-5,true)-ray(x-1.e-5,true))}throw Error('aim')})(src,t,w,py),y0=ray.hh[3],θ=ray.ang[3],csrc=src.physical[3],z0=csrc*y0*y0/(1+Math.sqrt(1-csrc*csrc*y0*y0)),Y=y0-z0*Math.tan(θ),cbelow=1,mm=1e9,nexitz=1e9,hh=[];\nfor(let j=3;j>=0;j--){\n let s=Math.sin(θ),co=Math.cos(θ),c=a[j],inc=s+c*Y*co,Ca=Math.sqrt(1-inc*inc),L=c*Y*Y/(co-c*Y*s+Ca),y=Y+L*s,z=L*co,n0=(j%2?n[j>>1]:1),I=inc*cbelow/n0;\n let before=θ+Math.asin(I)-Math.asin(inc);hh[j]=y;\n mm=Math.min(mm,nexitz-z);nexitz=z+(a[15+j]||0);\n if(j)Y=y-nexitz*Math.tan(before);\n θ=before;cbelow=n0;\n}\nreturn {angle:θ*180/Math.PI,delta:θ*180/Math.PI-t,hh,mm}\n}",
+  "joint": "(v,n2,c=.066,t1=2.00006,t2=3.85)=>{\nlet f=((v,n1,n2,c=.059,t1=2.00006,t2=3.825)=>{\nlet f=((v,n1,n2,c1=.059,t1=2.00006,t2=3.3)=>{\nlet a=v.physical,M=[1.5889808267349759,27.852863914862585,-.03356225672530043,.04102946345078791], [A,B,C,D]=M,T=a[16]+a[17]+a[18],n=n1[1],m=n2[1],u=t1/n,w=t2/m,g=T-t1-t2,p=(1-n)*c1,q=(u+w+g-u*(g+w)*p-B)/(w*(g+u-u*g*p)),c0=(1-(g+w)*p-w*q+g*w*p*q-A)/(B*(n-1)),c2=q/(m-1),c3=(1-u*p-(g+u)*q+u*g*p*q-D)/(B*(1-m));\nlet b=[...a];for(let [i,z]of [c0,c1,c2,c3].entries())b[i]=z;b[16]=t1;b[17]=g;b[18]=t2;\nreturn {...v,physical:b,n:[n1,n2,...v.n.slice(2)]}\n}),r=((src,v,t=30,w=1,py=0)=>{\nlet a=v.physical,n=v.n.map(g=>g[w]),ray=((v,field,w,py)=>{let a=v.physical, n=v.n.map(z=>z[w]);let x=(a[32]*py-a[36]*Math.tan(field*Math.PI/180))/a[35];\nfunction ray(x,short=false){\nlet u=field*Math.PI/180, y=x,hh=[],ang=[],z=0,prev=1,minl=1e9,minc=1,lp=0,stop=0;for(let i=0;i<16;i++){\nif(v.contacts.includes((i+1)/2))continue;let c=a[i],d=a[16+i],q=i%2===0?n[i>>1]:1;let b=Math.cos(u)-c*y*Math.sin(u),disc=b*b-c*c*y*y;\nif(!(disc>0&&b>0))throw Error('cap'+i);\nlet t=c*y*y/(b+Math.sqrt(disc));let h=y+t*Math.sin(u);z=t*Math.cos(u);if(i>0)minl=Math.min(minl,lp+t);\nif(i===6){stop=h;if(short)return h}\nlet normal=-Math.asin(h*c),inc=u-normal;u=normal+Math.asin(prev/q*Math.sin(inc));\nif(!isFinite(u))throw Error('TIR '+i);minc=Math.min(minc,Math.cos(u-normal),Math.cos(inc));lp=(d-z)/Math.cos(u);y=h+lp*Math.sin(u);prev=q;\nhh.push(h);ang.push(u);\n}return {x,y,stop,mm:minl,h:Math.max(...hh.map(Math.abs)),h56:Math.max(...hh.slice(7,v.contacts.includes(5)?10:11).map(Math.abs)),minc,ang,hh}}\nfor(let j=0;j<9;j++){let z=ray(x,true)-a[32]*py;if(Math.abs(z)<1e-11)return ray(x);x-=z*2e-5/(ray(x+1.e-5,true)-ray(x-1.e-5,true))}throw Error('aim')})(src,t,w,py),y0=ray.hh[3],θ=ray.ang[3],csrc=src.physical[3],z0=csrc*y0*y0/(1+Math.sqrt(1-csrc*csrc*y0*y0)),Y=y0-z0*Math.tan(θ),cbelow=1,mm=1e9,nexitz=1e9,hh=[];\nfor(let j=3;j>=0;j--){\n let s=Math.sin(θ),co=Math.cos(θ),c=a[j],inc=s+c*Y*co,Ca=Math.sqrt(1-inc*inc),L=c*Y*Y/(co-c*Y*s+Ca),y=Y+L*s,z=L*co,n0=(j%2?n[j>>1]:1),I=inc*cbelow/n0;\n let before=θ+Math.asin(I)-Math.asin(inc);hh[j]=y;\n mm=Math.min(mm,nexitz-z);nexitz=z+(a[15+j]||0);\n if(j)Y=y-nexitz*Math.tan(before);\n θ=before;cbelow=n0;\n}\nreturn {angle:θ*180/Math.PI,delta:θ*180/Math.PI-t,hh,mm}\n});\nfor(let i=0;i<5;i++){\n let u=f(v,n1,n2,c,t1,t2),z=r(v,u).delta;if(Math.abs(z)<1e-12)break;\n t2-=z*.0001/(r(v,f(v,n1,n2,c,t1,t2+.0001)).delta-z)\n}\nreturn f(v,n1,n2,c,t1,t2)\n}),r=((src,v,t=30,w=1,py=0)=>{\nlet a=v.physical,n=v.n.map(g=>g[w]),ray=((v,field,w,py)=>{let a=v.physical, n=v.n.map(z=>z[w]);let x=(a[32]*py-a[36]*Math.tan(field*Math.PI/180))/a[35];\nfunction ray(x,short=false){\nlet u=field*Math.PI/180, y=x,hh=[],ang=[],z=0,prev=1,minl=1e9,minc=1,lp=0,stop=0;for(let i=0;i<16;i++){\nif(v.contacts.includes((i+1)/2))continue;let c=a[i],d=a[16+i],q=i%2===0?n[i>>1]:1;let b=Math.cos(u)-c*y*Math.sin(u),disc=b*b-c*c*y*y;\nif(!(disc>0&&b>0))throw Error('cap'+i);\nlet t=c*y*y/(b+Math.sqrt(disc));let h=y+t*Math.sin(u);z=t*Math.cos(u);if(i>0)minl=Math.min(minl,lp+t);\nif(i===6){stop=h;if(short)return h}\nlet normal=-Math.asin(h*c),inc=u-normal;u=normal+Math.asin(prev/q*Math.sin(inc));\nif(!isFinite(u))throw Error('TIR '+i);minc=Math.min(minc,Math.cos(u-normal),Math.cos(inc));lp=(d-z)/Math.cos(u);y=h+lp*Math.sin(u);prev=q;\nhh.push(h);ang.push(u);\n}return {x,y,stop,mm:minl,h:Math.max(...hh.map(Math.abs)),h56:Math.max(...hh.slice(7,v.contacts.includes(5)?10:11).map(Math.abs)),minc,ang,hh}}\nfor(let j=0;j<9;j++){let z=ray(x,true)-a[32]*py;if(Math.abs(z)<1e-11)return ray(x);x-=z*2e-5/(ray(x+1.e-5,true)-ray(x-1.e-5,true))}throw Error('aim')})(src,t,w,py),y0=ray.hh[3],θ=ray.ang[3],csrc=src.physical[3],z0=csrc*y0*y0/(1+Math.sqrt(1-csrc*csrc*y0*y0)),Y=y0-z0*Math.tan(θ),cbelow=1,mm=1e9,nexitz=1e9,hh=[];\nfor(let j=3;j>=0;j--){\n let s=Math.sin(θ),co=Math.cos(θ),c=a[j],inc=s+c*Y*co,Ca=Math.sqrt(1-inc*inc),L=c*Y*Y/(co-c*Y*s+Ca),y=Y+L*s,z=L*co,n0=(j%2?n[j>>1]:1),I=inc*cbelow/n0;\n let before=θ+Math.asin(I)-Math.asin(inc);hh[j]=y;\n mm=Math.min(mm,nexitz-z);nexitz=z+(a[15+j]||0);\n if(j)Y=y-nexitz*Math.tan(before);\n θ=before;cbelow=n0;\n}\nreturn {angle:θ*180/Math.PI,delta:θ*180/Math.PI-t,hh,mm}\n});\nfor(let j=0;j<6;j++){\n let u=f(v,v.n[2],n2,c,t1,t2),z=r(v,u,30,0,-1).delta;if(Math.abs(z)<1e-10)return u;\n c-=z*.000001/(r(v,f(v,v.n[2],n2,c+.000001,t1,t2),30,0,-1).delta-z);\n}\nreturn f(v,v.n[2],n2,c,t1,t2)\n}"
+ }
+}

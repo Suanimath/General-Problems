@@ -1,0 +1,115 @@
+{
+ "origin": "s4ash_carry.json",
+ "assumptions": "30 degrees, positive meridional d pupil rim; E4 and E5 internal transmission only",
+ "rows": [
+  {
+   "a": {
+    "w": 1,
+    "p": 1,
+    "m": 1,
+    "g": 0.0003,
+    "c": -0.13,
+    "y": 13.345225325668542,
+    "mincos": 0.507434076295409,
+    "L4": 6.038208286369523,
+    "L5": 1.6300565727016385,
+    "T": 0.7929313807273147,
+    "edge4": 2.1239009378333176,
+    "edge5": 1.281207655878915,
+    "cap": 0.9357704372996551,
+    "h56": 7.19823413307427
+   },
+   "b": {
+    "w": 1,
+    "p": 1,
+    "m": 1,
+    "g": 0.0003,
+    "c": -0.135,
+    "y": 13.34497056060517,
+    "mincos": 0.48094683189180265,
+    "L4": 5.940873888279663,
+    "L5": 1.727363735963861,
+    "T": 0.7827014398481784,
+    "edge4": 1.9886371019486884,
+    "edge5": 1.9220123088597676,
+    "cap": 0.9717531819082708,
+    "h56": 7.198171717839042
+   },
+   "change100": -1.2901420132663821,
+   "shift_um": -0.2547650633726306
+  },
+  {
+   "a": {
+    "w": 1,
+    "p": 1,
+    "m": 1,
+    "g": 0.001,
+    "c": -0.13,
+    "y": 13.342799413690706,
+    "mincos": 0.507434076295409,
+    "L4": 6.035687691350476,
+    "L5": 1.6304159274345673,
+    "T": 0.7928965949479108,
+    "edge4": 2.1210076342971913,
+    "edge5": 1.2828580450634526,
+    "cap": 0.9357176152320195,
+    "h56": 7.197827809477072
+   },
+   "b": {
+    "w": 1,
+    "p": 1,
+    "m": 1,
+    "g": 0.001,
+    "c": -0.135,
+    "y": 13.341951707795012,
+    "mincos": 0.48113780826296076,
+    "L4": 5.93834146018618,
+    "L5": 1.727671352510538,
+    "T": 0.7826726007015238,
+    "edge4": 1.9857015560506888,
+    "edge5": 1.923340492756516,
+    "cap": 0.9716787068549896,
+    "h56": 7.1976200507777
+   },
+   "change100": -1.289448625650691,
+   "shift_um": -0.8477058956941619
+  },
+  {
+   "a": {
+    "w": 1,
+    "p": 1,
+    "m": 0,
+    "g": 0.0003,
+    "c": -0.13,
+    "y": 13.299141026396931,
+    "mincos": 0.5024340859047817,
+    "L4": 6.2264258880380146,
+    "L5": 1.7312974944945358,
+    "T": 0.790624301238439,
+    "edge4": 2.367728945715397,
+    "edge5": 1.9764571823667652,
+    "cap": 0.9347801839855614,
+    "h56": 7.190616799888933
+   },
+   "b": {
+    "w": 1,
+    "p": 1,
+    "m": 0,
+    "g": 0.0003,
+    "c": -0.135,
+    "y": 13.298132246743496,
+    "mincos": 0.47011154240661673,
+    "L4": 6.125994291280444,
+    "L5": 1.8336887319535513,
+    "T": 0.7797517223041003,
+    "edge4": 2.232934405390692,
+    "edge5": 2.6263642181418287,
+    "cap": 0.9707341183826692,
+    "h56": 7.190623099130883
+   },
+   "change100": -1.3751890648071141,
+   "shift_um": -1.0087796534357096
+  }
+ ],
+ "formula": "(v,c,g,w,p,m=1)=>{\nlet a=JSON.parse(JSON.stringify(v));\nif(m){a.n[3]=a.n[4];a.ids[3]='MISC:Rubin-lowiron'}\nlet h=((v,n4,m,g,t5,c8,c7=c8)=>{\nlet ref=((v,n4,n6,c8,g,t5,t6,d9=0,c9=undefined)=>{\nlet y=v.physical,nz=v.n.map(r=>r[1]),A=1,B=0,C=0,D=1,total=0,n5=nz[2],n,m;\nfor(let i=6;i<=11;i++){n=nz[i>>1];m=(n-1)*(1-2*(i%2))*y[i];C-=m*A;D-=m*B;if(i===11)break;let h=y[16+i]/(i%2?1:n);A+=h*C;B+=h*D;total+=y[16+i]}\nlet base={A,B,C,D,total};\nlet t4=total-g-t5-d9-t6,u=t4/n4,a=t5/n5,w=t6/n6,p0=y[6]*(n4-1);\nA+=B*p0;C+=D*p0;B-=u*A;D-=u*C;\nlet q=c8*(n5-1),a0=1-a*q,b0=g+a-a*g*q,c0=-q,e0=1-g*q;\nif(c9!==undefined){let p=c9*(1-n5);c0-=p*a0;e0-=p*b0;a0+=d9*c0;b0+=d9*e0}\nlet K=(b0+w*e0-B)/(w*b0),p=(a0+w*(c0-K*a0)-A)/B,f=(e0-K*b0-D)/B,c7=p/(1-n4),c10;\nif(c9===undefined)c9=c10=K/(n6-n5);else c10=K/(n6-1);\nlet c11=f/(1-n6),sag=(c,r)=>c*r*r/(1+Math.sqrt(1-c*c*r*r)),r4=5.5467828,r5=d9>0?6.609686:7.173750,r6=7.17375;\nreturn {base,n4,n6,c7,c8,c9,c10,c11,t4,t5,t6,g,d9,cap:Math.max(Math.abs(c7*r4),Math.abs(c8*r5),Math.abs(c9*r5),Math.abs(c10*r6),Math.abs(c11*r6)),edge4:t4+sag(c7,r4)-sag(y[6],r4),gap45:g+sag(c8,r4)-sag(c7,r4),edge5:t5+sag(c9,r5)-sag(c8,r5),gap56:d9+sag(c10,r5)-sag(c9,r5),edge6:t6+sag(c11,r6)-sag(c10,r6),K,post:{A,B,C,D}}\n})(v,n4,m,0,g,t5,2.1),n=v.n[2][1],k=v.physical[6];let {A,B,C,D,total:T}=ref.base;A+=B*k*(n4-1);C+=D*k*(n4-1);\nlet u=t5/n,p=c7*(1-n4),q=c8*(n-1),P=p+q-g*p*q,z=1-g*p-u*P,b=g+u*(1-g*q);\nlet w=(z*(B-A*(T-g-t5)/n4)-b*A)/(1-z*m*A/n4),t6=m*w,t4=T-g-t5-t6,K=(z-A-w*P)/(w*z),c9=K/(m-n),f=(-P-K*z-C)/A,c11=f/(1-m);\nlet r=7.17,r4=5.54678,sg=(c,r)=>c*r*r/(1+Math.sqrt(1-c*c*r*r));\nreturn {n4,m,t4,g,t5,t6,c7,c8,c9,c11,chi:c9-c8,edge4:t4+sg(c7,r4)-sg(k,r4),gap45:g+sg(c8,r4)-sg(c7,r4),edge5:t5+sg(c9,r)-sg(c8,r),edge6:t6+sg(c11,r)-sg(c9,r),petz:(1-1/n4)*(k-c7)+(1-1/n)*(c8-c9)+(1-1/m)*(c9-c11)}\n})(v,a.n[3][1],a.n[5][1],g,2.04,c);\na=((v,h)=>{let a=[...v.physical];for(let [i,c] of [h.c7,h.c8,h.c9,h.c9,h.c11].entries())a[i+7]=c;for(let [i,c] of [h.t4,h.g,h.t5,0,h.t6].entries())a[i+22]=c;return {...v,physical:a,contacts:[3,5]}})(a,h);\nlet y=((v,field,w,py)=>{let a=v.physical, n=v.n.map(z=>z[w]);let x=(a[32]*py-a[36]*Math.tan(field*Math.PI/180))/a[35];\nfunction ray(x,short=false){\nlet u=field*Math.PI/180, y=x,hh=[],ang=[],z=0,prev=1,minl=1e9,minc=1,lp=0,stop=0;for(let i=0;i<16;i++){\nif(v.contacts.includes((i+1)/2))continue;let c=a[i],d=a[16+i],q=i%2===0?n[i>>1]:1;let b=Math.cos(u)-c*y*Math.sin(u),disc=b*b-c*c*y*y;\nif(!(disc>0&&b>0))throw Error('cap'+i);\nlet t=c*y*y/(b+Math.sqrt(disc));let h=y+t*Math.sin(u);z=t*Math.cos(u);if(i>0)minl=Math.min(minl,lp+t);\nif(i===6){stop=h;if(short)return h}\nlet normal=-Math.asin(h*c),inc=u-normal;u=normal+Math.asin(prev/q*Math.sin(inc));\nif(!isFinite(u))throw Error('TIR '+i);minc=Math.min(minc,Math.cos(u-normal),Math.cos(inc));lp=(d-z)/Math.cos(u);y=h+lp*Math.sin(u);prev=q;\nhh.push(h);ang.push(u);\n}return {x,y,stop,mm:minl,h:Math.max(...hh.map(Math.abs)),h56:Math.max(...hh.slice(7,v.contacts.includes(5)?10:11).map(Math.abs)),minc,ang,hh}}\nfor(let j=0;j<9;j++){let z=ray(x,true)-a[32]*py;if(Math.abs(z)<1e-11)return ray(x);x-=z*2e-5/(ray(x+1.e-5,true)-ray(x-1.e-5,true))}throw Error('aim')})(a,30,w,p),sag=(c,r)=>c*r*r/(1+Math.sqrt(1-c*c*r*r)),α4=m?[.0008705199465340121,.0018897732735704451,.00369534705180165][w]:[.0002002003786568117,.00010004969740753842,.00020019305900059137][w],α5=[.12786754315447524,.1353374793152526,.13398042432139684][w],L4=(h.t4+sag(c,y.hh[6])-sag(a.physical[6],y.hh[5]))/Math.cos(y.ang[5]),L5=(h.t5+sag(h.c9,y.hh[8])-sag(c,y.hh[7]))/Math.cos(y.ang[7]);\nreturn {w,p,m,g,c,y:y.y,mincos:y.minc,L4,L5,T:Math.exp(-α4*L4-α5*L5),edge4:h.edge4,edge5:h.edge5,cap:Math.abs(c*y.hh[9]),h56:y.h56}\n}"
+}

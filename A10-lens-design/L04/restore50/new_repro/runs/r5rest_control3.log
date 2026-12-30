@@ -1,0 +1,26 @@
+f4n1 31 glass 2.99747 233 111 4 0.16271172385630892 2057469
+Traceback (most recent call last):
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/L04/restore50/new_repro/bridge.py", line 12, in <module>
+    runpy.run_path(sys.argv[0],run_name='__main__')
+  File "<frozen runpy>", line 286, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "r5rest_bench.py", line 86, in <module>
+    if __name__=='__main__':run(*sys.argv[1:])
+                            ^^^^^^^^^^^^^^^^^^
+  File "r5rest_bench.py", line 83, in run
+    rows.append(experiment(key,seed,str(mode),float(seconds),trial,rev))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "r5rest_bench.py", line 19, in experiment
+    ranked,finish,log,pool_best=search(work,key,seed,method,seconds)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-RMS/round3/r5rest_engine.py", line 260, in search
+    ranked,log=screen(work,key,seed,mode=='frozen',inverse=mode=='inverse')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-RMS/round3/r5rest_frozen.py", line 122, in screen
+    out=solver.evaluate(w,I)
+        ^^^^^^^^^^^^^^^^^^^^
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-RMS/round3/r5rest_frozen.py", line 58, in evaluate
+    assert np.max(abs(self.orig-oracle.S[:24]))<2e-9
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

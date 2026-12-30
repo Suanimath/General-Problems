@@ -1,0 +1,34 @@
+Traceback (most recent call last):
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-RMS/round3/r5ast_hl_replay.py", line 105, in <module>
+    main(*sys.argv[1:])
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-RMS/round3/r5ast_hl_replay.py", line 87, in main
+    training=compare_scores(env.prob,d,i==0)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-RMS/round3/r5ast_hl_replay.py", line 23, in compare_scores
+    result = prob.evaluate(np.array(data["theta"]),with_grads=grad)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hlpaper-1627/original/optical_rl/qd/lensmega/problem/lens_problem.py", line 370, in evaluate
+    fitness, measures_list, metrics = self._fitness_and_metrics(theta_t)
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hlpaper-1627/original/optical_rl/qd/lensmega/problem/full_dof.py", line 392, in _fitness_and_metrics
+    pupilz, pupilr = lens.calc_entrance_pupil(paraxial=True)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gongyuxuan/aerospace-rl-venv/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hlpaper-1627/r5ast_hl_dl/source/deeplens/optics/geolens.py", line 1372, in calc_entrance_pupil
+    ray, _ = self.trace(ray, surf_range=surf_range)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hlpaper-1627/r5ast_hl_dl/source/deeplens/optics/geolens.py", line 587, in trace
+    ray_out, ray_o_rec = self.backward_tracing(ray, surf_range, record=record)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hlpaper-1627/r5ast_hl_dl/source/deeplens/optics/geolens.py", line 704, in backward_tracing
+    ray = self.surfaces[i].ray_reaction(ray, n1, n2)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hlpaper-1627/r5ast_hl_dl/source/deeplens/optics/geometric_surface/base.py", line 158, in ray_reaction
+    ray = self.to_local_coord(ray)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/hlpaper-1627/r5ast_hl_dl/source/deeplens/optics/geometric_surface/base.py", line 381, in to_local_coord
+    offset = torch.stack([self.pos_x, self.pos_y, self.d]).expand_as(ray.o)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: stack expects each tensor to be equal size, but got [] at entry 0 and [1] at entry 2

@@ -1,0 +1,1320 @@
+// Two-step exploration of a new stationary branch by changing the amplitude
+// residual weight in the continuation only. Original weights for all tests.
+import {inputs,table} from './w5_rotation.mjs';
+import fs from 'node:fs';
+let amplitudeWeight=1,extraSF=false;
+// For the search only. At angle steps >=1 concentrate d-line chiefs
+// around the outer distortion turning point. Full angular scan at replay.
+function focusedS(a,ns,env,step){
+   if(!(step>0))return;
+   const add=deg=>system(a,ns,deg,1,env,true);
+   if(step<1){for(let t=step;t<30;t+=step)if(t%10!==0)add(t);return}
+   for(let t of [2,5,7.5,12.5,15,17.5,22.5,24,25,26,26.75,27.25,27.625,27.875])add(t);
+   for(let t=28;t<30;t+=.125)add(t);
+}
+// Normalised physical coordinates for one real E3/E4 joint with aperture on the joint.
+// Keep the catalogue fixed for every reported point.
+const EFs=23.52001,Fs=3.800002;
+function bendZ(x) {
+ return [...x.slice(0,16).filter((q,i)=>i!==6&&i!==15).map(c=>100*c),
+         ...x.slice(16,31).filter((q,i)=>i!==5),x[31]];
+}
+function physicalZ(z,ns,E=EFs,F=Fs){
+ let a=new Float64Array(37);
+ let pos=0;
+ for(let k=0;k<15;k++)a[k]=(k===6?a[5]:.01*z[pos++]);
+ for(let k=0;k<15;k++)a[k+16]=(k===5?0:z[pos++]);
+ a[31]=z[pos++];
+ let A=1,B=0,C=0,D=1,n=1;
+ for(let k=0;k<=15;k++){
+    if(k===5)continue;
+    let m=k%2===0?ns[k>>1][1]:1;
+    if(k===15)a[15]=(C+1/E)/((1-n)*A);
+    let p=(m-n)*a[k];
+    C-=p*A;D-=p*B;
+    if(k===6){
+       a[32]=A*E/(2*F);a[33]=.5;a[34]=1;a[35]=A;a[36]=B;
+    }
+    A+=a[k+16]*C/m;B+=a[k+16]*D/m;n=m;
+ }
+ return a;
+}
+function mechanics(a,env,E=EFs){
+ let {h,dist,walk}=env;
+ let b=h.map(v=>Math.sqrt(v)*1.000010+.000120),R=[],safe=[],peak=[];
+ for(let j=0;j<16;j+=2){
+   let r=Math.max(b[j],b[j+1]);R.push(r,r);
+ }
+ let radius=Math.max(R[4],R[7]);R.fill(radius,4,8);
+ for(let j=0;j<16;j++)if(j!==6){
+   safe.push(.999954-a[j]*R[j],.999954+a[j]*R[j]);
+   if(j==5){
+      safe.pop();safe.pop();
+      for(let k of [4,5,7])safe.push(.999954-a[5]*b[k]);
+   }
+ }
+
+ function sag(i,r) {
+    let u=a[i]*r,d=1-u*u;
+    if(d<.00005)peak.push(i);
+    return u*r/(1+Math.sqrt(Math.max(d,.00005)));
+ }
+ let ttl=0;
+ for(let i=0;i<16;i++){
+    ttl+=a[i+16];if(i==5||i==15)continue;
+    let r=Math.min(R[i],R[i+1]);
+    safe.push(a[i+16]-(i%2?.0003:2.00006),a[i+16]+sag(i+1,r)-sag(i,r)-(i%2?.0003:1.00006));
+ }
+ safe.push(a[31]-12.00006,79.99988-ttl);
+ for(let v of dist)safe.push((.019998-v)*15.,(.019998+v)*15.);
+ return {con:safe,slack:Math.min(...safe),R,dist,walk,peak};
+}
+// Standalone diagnostic for a single physical E3 / E4 contact.
+// Store the geometrical lengths, NOT monochrome transmission weights, per ray.
+// Pupil is specified on the actual marked surface in stop coordinates.
+function system(a,ns,th,w,env,chiefOnly=false) {
+ const c=[],t=[],n=[],plate=[],sn=Math.sin(th*Math.PI/180),co=Math.cos(th*Math.PI/180);
+ let A=1,B=0,C=0,D=1,U=1,X=0,m=1,a0,b0;
+ for(let k=0;k<16;k++) {
+   if(k===5){if(a[k]!==a[6]||a[k+16]!==0)throw Error('missing joint');continue}
+   const j=c.length,h=k%2===0?k>>1:-1,g=h<0?1:ns[h][1],p=a[k]*(g-m);
+   c.push(a[k]);t.push(a[16+k]);n.push(h<0?1:ns[h][w]);plate.push(h);
+   C-=p*A; D-=p*B;
+   if(j===5){a0=A;b0=B}
+   if(j>=5){U-=p*X; X+=U*t[j]/g}
+   A+=C*t[j]/g;B+=D*t[j]/g;m=g;
+ }
+ const xp=-X/U,ef=-1/C;
+ const shot=new Float64Array(16);const trace=(u,v,r)=>{if(env)env.launched++;
+   const dstx=a[32]*u,dsty=a[32]*v;
+   let x0=dstx/a0,y0=(dsty-b0*sn/co)/a0;
+   for(let rep=0;rep<13;rep++) {
+     if(env)env.aimed++;let walk=Infinity,x=x0,y=y0,z=0,i=0,j=sn,k=co,op=sn*y0,one=1;
+     let hx=1,hy=0,hz=0,ix=0,iy=0,iz=0,bx=0,by=1,bz=0,ux=0,uy=0,uz=0;
+     let ok=true;
+     for(let q=0;q<c.length;q++) {
+       const f=c[q],aa=z-0.5*f*(x*x+y*y+z*z),bb=k-f*(i*x+j*y+k*z);
+       const root=Math.sqrt(bb*bb+2*f*aa);
+       let L=bb>0?-2*aa/(bb+root):(bb-root)/f;
+       x+=L*i;y+=L*j;z+=L*k;op+=one*L;
+       if(q>0 && plate[q-1]>=0)r[5+plate[q-1]]=L;
+       const nx=-f*x,ny=-f*y,nz=1-f*z,ca=nx*i+ny*j+nz*k,e=one/n[q],ct=Math.sqrt(1-e*e*(1-ca*ca)),g=ct-e*ca;
+       const I=e*i+g*nx,J=e*j+g*ny,K=e*k+g*nz;
+       if(!(ca>0 && ct>0 && K>0 && (q===0 || (env?L>=-2.:L>=0))))throw Error('bad ray '+[th,w,u,v,q,ca,ct,K,L]);
+       if(q<=5) {
+         hx+=L*ix;hy+=L*iy;hz+=L*iz;
+         bx+=L*ux;by+=L*uy;bz+=L*uz;
+         const l1=(hx*nx+hy*ny+hz*nz)/ca,l2=(bx*nx+by*ny+bz*nz)/ca;
+         hx-=i*l1;hy-=j*l1;hz-=k*l1;bx-=i*l2;by-=j*l2;bz-=k*l2;
+         if(q===5) {
+           const ex=dstx-x,ey=dsty-y;
+           if(ex*ex+ey*ey>4e-25) {
+             const det=hx*by-bx*hy;
+             x0+=(by*ex-bx*ey)/det;y0+=(hx*ey-hy*ex)/det;
+             ok=false;break;
+           }
+         }
+         ix=e*ix-g*f*hx;iy=e*iy-g*f*hy;iz=e*iz-g*f*hz;
+         ux=e*ux-g*f*bx;uy=e*uy-g*f*by;uz=e*uz-g*f*bz;
+         const m1=(I*ix+J*iy+K*iz)/ct,m2=(I*ux+J*uy+K*uz)/ct;
+         ix-=nx*m1;iy-=ny*m1;iz-=nz*m1;ux-=nx*m2;uy-=ny*m2;uz-=nz*m2;
+       }
+       if(env){
+          if(q)walk=Math.min(walk,L);
+          let id=q+(q>5);shot[id]=x*x+y*y;
+       }
+       i=I;j=J;k=K;z-=t[q];one=n[q];
+     }
+     if(!ok)continue;
+     if(env){
+       for(let f=0;f<16;f++)env.h[f]=Math.max(env.h[f],shot[f]);
+       env.walk=Math.min(env.walk,walk);
+     }
+     const last=-z/k;
+     r[0]=x+i*last;r[1]=y+j*last;r[2]=i;r[3]=j;r[4]=op+last;return r;
+   }
+   throw Error('aim');
+ };
+ const ray=(x,y)=>trace(x,y,new Float64Array(13));
+ const chief=ray(0,0),width=chiefOnly?null:[ray(0,1)[3]-ray(0,-1)[3],ray(1,0)[2]-ray(-1,0)[2]];
+ const R=Math.hypot(xp,chief[1]),wl=[.0004861327,.0005875618,.0006562725][w];
+ function phase(r) {
+   const x=r[0]-chief[0],y=r[1]-chief[1],h=x*r[2]+y*r[3],k=(x*x+y*y-h*h)/R;
+   return 2*Math.PI*(r[4]-chief[4]-h+k/(1+Math.sqrt(1-k/R)))/wl;
+ }
+ if(env&&th&&w===1)env.dist.push(chief[1]/(ef*Math.tan(th*Math.PI/180))-1);
+ return {trace,ray,phase,ef,xp,chief,width,wl};
+}
+function env0(){return {h:new Array(16).fill(0),dist:[],walk:100.,launched:0,aimed:0}}
+function objective(z,S,N,n,m,ledger=null,spread=0){
+ let {ns,al}=S;
+ let a=physicalZ(z,ns),env=env0(),p;
+ try{
+   p=snap(a,ns,al,N,n,m,env);
+   if(spread)for(let i=spread;i<30;i+=spread)if(i%10)system(a,ns,i,1,env);
+ }catch(e){
+   if(ledger)ledger.rejected++;
+   return null;
+ }finally{
+   if(ledger){ledger.calls++;ledger.pupil+=env.launched;ledger.aims+=env.aimed}
+ }
+ return {...mechanics(a,env),...p,loss:p.score,um:p.score};
+}
+function gauss(n){
+ const pairs=[];
+ for(let k=1;k<=n;k++){
+   let t=Math.cos(Math.PI*(k-.25)/(n+.5)),d;
+   for(let j=0;j<10;j++){
+      let p0=1,p1=t;
+      for(let a=2;a<=n;a++){
+        let p=((2*a-1)*t*p1-(a-1)*p0)/a;p0=p1;p1=p;
+      }
+      d=n*(p0-t*p1)/(1-t*t);t-=p1/d;
+   }
+   pairs.push([(1+t)*.5,1/((1-t*t)*d*d)]);
+ }
+ return pairs;
+}
+function cardinal(t,A){
+ let w=new Float64Array(A.length);
+ for(let i=0;i<A.length;i++){
+   let u=1.;
+   for(let k=0;k<A.length;k++)if(i!=k)u*=(t-A[k])/(A[i]-A[k]);
+   w[i]=u;
+ }
+ return w;
+}
+const registry=new Map();
+function lattice(N,j,axis,n,m){
+ const key=[N,j,axis,n,m].join();
+ if(registry.has(key))return registry.get(key);
+ let h=j/(N-1),tau=Math.acos(h);
+ const A=gauss(n).map(x=>x[0]),B=gauss(m).map(x=>x[0]);
+ let w=new Float64Array(n*m),disk=0,overlap=0;
+ let s=Array.from({length:N},(_,k)=>2*k/(N-1)-1);
+ for(let i=0;i<N;i++){
+   let t=Math.acos(Math.min(1,Math.abs(s[i]+h)+h)),st=Math.sin(t);
+   let p=cardinal(t/tau,A);
+   let c=new Float64Array(m);
+   for(let k=0;k<N;k++){
+      if(s[i]*s[i]+s[k]*s[k]>1.)continue;
+      disk++;
+      if(i+j>=N||s[i+j]*s[i+j]+s[k]*s[k]>1.)continue;
+      let y=s[k]/st;
+      if(axis===0)y=Math.abs(y);
+      else y=(1+y)*.5;
+      let r=cardinal(y,B);
+      for(let l=0;l<m;l++)c[l]+=r[l];
+      overlap++;
+   }
+   for(let a=0;a<n;a++)for(let b=0;b<m;b++)w[a*m+b]+=p[a]*c[b];
+ }
+
+ let Z=Array.from(w).reduce((a,v)=>a+Math.max(1.e-15,v),0.);
+ const pts=[];
+ for(let sign of [1,-1])for(let a=0;a<n;a++)for(let b=0;b<m;b++){
+    let t=A[a]*tau,y=Math.sin(t)*(axis===0?B[b]:2*B[b]-1);
+    let x=(Math.cos(t)-h)*sign;
+    let v=Math.max(1.e-15,w[a*m+b])*overlap/(2*Z*disk);
+    let p=axis===0?[y,x-h,y,x+h,v]:[x-h,y,x+h,y,v];
+    pts.push(p);
+ }
+ registry.set(key,pts);return pts;
+}
+function transmit(ray,al,w){
+ let y=0;for(let i=0;i<8;i++)y+=al[i][w]*ray[5+i];
+ return Math.exp(-.5*y);
+}
+function snap(a,ns,al,N=256,n=4,m=5,stats=null){
+ let sum=0,flux=1,mtf=[],r=[],dims=[];
+ const disk=lattice(N,0,0,n,m);
+ for(let theta of [0,10,20,30]){
+   let waves=[0,1,2].map(w=>system(a,ns,theta,w,stats));
+   let lens=waves.map((S,w)=>{
+      let r=new Float64Array(13),E=0;
+      for(let o of disk){
+        S.trace(o[0],o[1],r);
+        let v=transmit(r,al,w);E+=o[4]*v*v;
+      }
+      flux=Math.min(flux,E);
+      return E;
+   });
+   for(let j of [0,1]){
+      let re=0,im=0,en=0,phase=[],bs=[];
+      for(let w=0;w<3;w++){
+          let S=waves[w],L=20*S.wl*(N-1)/Math.abs(S.width[j]),lo=Math.floor(L),f=L-lo;
+          let reg=-40*Math.PI*(S.chief[1-j]-waves[1].chief[1-j]);
+          let u=new Float64Array(13),v=new Float64Array(13);
+          dims.push(lo);
+          for(let g=0;g<2;g++)for(let p of lattice(N,lo+g,j,n,m)){
+             S.trace(p[0],p[1],u);S.trace(p[2],p[3],v);
+             let h=p[4]*(g?f:1-f)*transmit(u,al,w)*transmit(v,al,w)/(3*lens[w]);
+             let q=reg+(S.width[j]>0?-1:1)*(S.phase(u)-S.phase(v));
+             re+=h*Math.cos(q);im+=h*Math.sin(q);en+=h;phase.push(q);bs.push(h);
+          }
+      }
+
+      let M=Math.hypot(re,im),ang=Math.atan2(im,re),c=2*(2-en-M);
+      if(!(c>0))throw Error('quadrature');
+      mtf.push(M);sum+=(1-M)**2/8;
+      r.push((1-en)*Math.sqrt(amplitudeWeight)/Math.sqrt(8));
+      for(let k=0;k<phase.length;k++)r.push(Math.sqrt(c*bs[k]/8)*Math.sin(.5*(phase[k]-ang)));
+   }
+ }
+ if(stats)stats.pupil+=12*(5+n*m*18);
+ return {score:sum,flux,mtf,r,dims};
+}
+
+function dot(a,b){let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s}
+function triangular(A,b,trans=false){
+ let d=Float64Array.from(b),n=b.length;
+ if(!trans)for(let i=0;i<n;i++){
+    for(let j=0;j<i;j++)d[i]-=A[i][j]*d[j];
+    d[i]/=A[i][i];
+ }
+ else for(let i=n-1;i>=0;i--){
+    for(let j=i+1;j<n;j++)d[i]-=A[j][i]*d[j];
+    d[i]/=A[i][i];
+ }
+ return d;
+}
+function chol(A){
+ let n=A.length;
+ for(let i=0;i<n;i++)for(let j=0;j<=i;j++){
+    let z=A[i][j];
+    for(let k=0;k<j;k++)z-=A[i][k]*A[j][k];
+    if(i===j){if(!(z>0.))return null;A[i][j]=Math.sqrt(z)}
+    else A[i][j]=z/A[j][j];
+ }
+ return A;
+}
+function dualstep(H,c,g,A,lambda=1.e-10){
+ const n=c.length;
+ let L=chol(H.map((v,i)=>v.map((q,j)=>q+(i===j?lambda:0))));
+ if(!L)return null;
+ let x=triangular(L,c),U=A.map(v=>triangular(L,v));
+ let sn=U.map(u=>Math.max(1.e-11,Math.sqrt(dot(u,u))));
+ let rhs=U.map((u,k)=>(-g[k]-dot(u,x))/sn[k]);
+ U=U.map((u,k)=>u.map(v=>v/sn[k]));
+ let active=[],mu=new Float64Array(g.length),z=x.slice(),it=0;
+ for(;it<100;it++){
+    let j=-1,v=1.e-11;
+    for(let k=0;k<g.length;k++){
+       let q=rhs[k];
+       if(active.includes(k))continue;
+       for(let i=0;i<n;i++)q-=U[k][i]*(z[i]-x[i]);
+       if(q>v){j=k;v=q}
+    }
+    if(j<0)break;
+    active.push(j);
+    while(active.length){
+      let Q=chol(active.map(k=>active.map(i=>dot(U[i],U[k])+(k===i?1.e-11:0))));
+      if(!Q)return null;
+      let y=triangular(Q,triangular(Q,active.map(k=>rhs[k])),true);
+      let step=1.,del=-1;
+      for(let k=0;k<active.length;k++)if(y[k]<0){
+         let t=mu[active[k]],p=t/(t-y[k]);
+         if(p<step){step=p;del=k}
+      }
+      for(let k=0;k<active.length;k++)mu[active[k]]=Math.max(0,mu[active[k]]*(1-step)+step*y[k]);
+      if(del<0)break;
+      mu[active[del]]=0;active.splice(del,1);
+    }
+    z=x.slice();
+    for(let k of active)for(let i=0;i<n;i++)z[i]+=mu[k]*U[k][i];
+ }
+ const d=triangular(L,z,true);
+ return {d,mu:mu.map((v,i)=>v/sn[i]),it,active};
+}
+
+function correct(fn,z,steps=45,ls=1.e-5,limit=.92){
+  let count=0,failed=0;
+  function run(y){count++;let r=fn(y);if(!r)failed++;return r}
+  let n=z.length,r=run(z),path=[],checks=0;
+  if(!r)return null;
+  let best=r.slack> -1.e-6?[z,r]:null;
+  const raw=r;
+  for(let i=0;i<steps;i++){
+     let J=[],A=r.con.map(()=>new Float64Array(n));
+     for(let k=0;k<n;k++){
+        let a=z.slice(),h=1.e-6;a[k]+=h;let q=run(a);
+        if(!q){a[k]-=2*h;h=-h;q=run(a)}
+        if(!q)return {z,r,raw,best,path,count,failed,checks};
+        let u=Float64Array.from(q.r,(v,j)=>(v-r.r[j])/h);J.push(u);
+        for(let j=0;j<q.con.length;j++)A[j][k]=(q.con[j]-r.con[j])/h;
+     }
+     checks++;
+     let H=J.map(u=>J.map(v=>dot(u,v))),c=J.map(u=>-dot(u,r.r));
+     let accepted=false;
+     for(let k=0;k<6&&!accepted;k++){
+       let ans=dualstep(H,c,r.con,A,ls);
+       if(!ans){ls*=12;continue}
+       let norm=Math.max(...Array.from(ans.d,Math.abs));
+       if(norm>limit*1.04&&k<4){ls*=Math.max(2,Math.min(32,norm/limit));continue}
+       let t=Math.min(1.,limit/norm),gain=dot(ans.d,c);
+       let p=Array.from(ans.mu,u=>Math.max(.000003,1.32*u));
+       const m=x=>.5*x.loss+x.con.reduce((q,v,j)=>q-p[j]*Math.min(0,v),0);
+       let v=m(r);
+       for(let l=0;l<6;l++){
+          let a=z.map((v,j)=>v+t*ans.d[j]),q=run(a);
+          if(q&&m(q)<v-1.e-10*t*Math.abs(gain)){
+             path.push([q.um,q.slack,ls,t,norm,ans.active]);
+             ls=Math.max(1.e-14,ls*(t>.75?.37:t<.33?2.:1.));
+             z=a;r=q;accepted=true;
+             if(q.slack>=-1.e-7&&(!best||q.loss<best[1].loss))best=[z,q];
+             break;
+          }
+          t*=.5;
+       }
+       if(!accepted)ls*=8.;
+     }
+     if(!accepted)break;
+  }
+  return {z,r,raw,best,path,count,failed,checks};
+}
+// Rotate both adjacent-lag square-root residuals onto their probability
+// direction. Keep the length of each wavelength block, but remove the
+// artificial angular speed due to sqrt(f). Continuous at lag crossings.
+function compressed(phase,amp,blend,ang,c,r){
+ let k=phase.length/6;
+ for(let u=0;u<3;u++){
+    let v=2*u*k,f=blend[u],p=Math.sqrt(1-f),q=Math.sqrt(f),m0=r.length,aa=0,bb=0;
+    for(let i=0;i<k;i++){
+        let a=Math.sqrt(c*amp[v+i]/8)*Math.sin(.5*(phase[v+i]-ang)),
+            b=Math.sqrt(c*amp[v+k+i]/8)*Math.sin(.5*(phase[v+k+i]-ang));
+        let y=p*a+q*b;
+        aa+=a*a+b*b;bb+=y*y;r.push(y);
+    }
+    if(aa>1.e-32&&bb>1.e-32){
+       let h=Math.sqrt(aa/bb);
+       for(let i=m0;i<r.length;i++)r[i]*=h;
+    }else if(aa>1.e-32)throw Error('antipode');
+ }
+}
+// A single signed radius and the cosine to the field axis, even in x.
+// Negative radius maps to the simultaneous opposite pupil coordinate.
+function moment(n,m,beta,opt=0){
+ let u=1+Math.sqrt(1-beta*beta);
+ let q=Array.from({length:2*n},(_,k)=>Math.cos(Math.PI*(k+.5)/(2*n)));
+ let g=Array.from({length:m},(_,k)=>Math.cos(Math.PI*(k+.5)/m));
+ let points=[];
+ for(let j=0;j<n;j++){
+    let z=q[j]/u,r=2*z/(1+beta*beta*z*z);
+    for(let v of g)points.push([r*Math.sqrt(1-v*v),r*v]);
+ }
+ function vec(x,y){
+    let r=Math.sqrt(x*x+y*y),w=cardinal(u*r/(1+Math.sqrt(1-beta*beta*r*r)),q);
+    let v=cardinal(r?y/r:0.,g),out=new Float64Array(n*m);
+    for(let k=0;k<n;k++)for(let a=0;a<m;a++)
+         out[k*m+a]=w[k]*v[a]+w[2*n-1-k]*v[m-1-a];
+    return out;
+ }
+ let cache=new Map();
+ function operator(N,j,axis,n1,m1){
+    let key=[N,j,axis,n1,m1].join();
+    if(cache.has(key))return cache.get(key);
+    let arr=lattice(N,j,axis,n1,m1);
+    let G=[],H=[];
+    let flip=axis===1&&j!==0;
+    for(let i=0;i<(flip?arr.length/2:arr.length);i++){
+      let [x,y,z,w,t]=arr[i],a=vec(x,y),b=vec(z,w);
+      let v=new Float64Array(n*m),p=new Float64Array(n*m);
+      for(let k=0;k<n*m;k++){v[k]=a[k]+b[k];p[k]=a[k]-b[k]}
+      G.push([v,p,t*(flip?2:1)]);
+    }
+    cache.set(key,G);return G;
+ }
+ return {vec,points,operator};
+}
+
+function analytic(a,ns,al,H,N=256,n=6,m=8,stats=null){
+ const r=[],mtf=[],dims=[];
+ let score=0,flux=1;
+ for(let theta of [0,10,20,30]){
+    let waves=[],Z=[];
+    for(let w=0;w<3;w++){
+       let S=system(a,ns,theta,w,stats);waves.push(S);
+       let W=new Float64Array(H.points.length),A=W.slice(),v=new Float64Array(13);
+       for(let k=0;k<W.length;k++){
+          S.trace(H.points[k][0],H.points[k][1],v);
+          W[k]=S.phase(v);A[k]=Math.log(transmit(v,al,w));
+       }
+       let E=0;for(let [q,p,b]of H.operator(N,0,0,n,m))E+=b*Math.exp(dot(q,A));
+       flux=Math.min(flux,E);Z.push({W,A,E});
+    }
+    for(let j of [0,1]){
+       let re=0,im=0,en=0,phase=[],amp=[],blend=[];
+       for(let w=0;w<3;w++){
+          let S=waves[w],{W,A,E}=Z[w],L=20*S.wl*(N-1)/Math.abs(S.width[j]),lo=Math.floor(L),f=L-lo;
+          let reg=-40*Math.PI*(S.chief[1-j]-waves[1].chief[1-j]);
+          dims.push(lo);blend.push(f);
+          for(let g=0;g<2;g++)for(let [q,p,t]of H.operator(N,lo+g,j,n,m)){
+             let h=t*(g?f:1-f)*Math.exp(dot(q,A))/(3*E);
+             let phi=reg+(S.width[j]>0?-1:1)*dot(p,W);
+             re+=h*Math.cos(phi);if(!j)im+=h*Math.sin(phi);en+=h;
+             phase.push(phi);amp.push(h);
+          }
+       }
+       let M=Math.hypot(re,im),ang=Math.atan2(im,re),c=2*(2-en-M);
+       if(!(c>0))throw Error('amplitude exceeds unity');
+       mtf.push(M);score+=(1-M)**2/8;
+       r.push((1-en)*Math.sqrt(amplitudeWeight)/Math.sqrt(8));
+       if(j&&re<=0)throw Error('negative sagittal');
+       compressed(phase,amp,blend,ang,c,r);
+    }
+ }
+ return {r,mtf,dims,score,flux};
+}function verify(cfg){
+ let sets=Object.values(cfg.states);
+ let refs=sets.map(({phys,ns,al})=>snap(phys,ns,al,256,6,8));
+ let rows=[];
+ for(let key of cfg.basis){
+   let H=moment(...key),runs=[];
+   for(let j=0;j<sets.length;j++){
+      let {phys,ns,al}=sets[j];
+      let r=analytic(phys,ns,al,H),q=refs[j];
+      let dm=Math.max(...q.mtf.map((a,i)=>Math.abs(a-r.mtf[i])));
+      runs.push([r.score-q.score,dm,Math.abs(r.flux-q.flux),r.score]);
+   }
+   rows.push([key,runs]);
+ }
+ return {refs:refs.map(q=>[q.score,q.flux]),rows};
+}function judgeZ(z,S,H,ledger,res=[6,8],interval=2.5){
+ let env=env0();
+ try{
+    let a=physicalZ(z,S.ns),d=analytic(a,S.ns,S.al,H,256,...res,env);
+    focusedS(a,S.ns,env,interval);
+    let p=mechanics(a,env);
+    return {...p,...d,loss:d.score,um:d.score};
+ }catch(e){ledger.rejected++;return null}
+ finally{ledger.rays+=env.launched;ledger.aims+=env.aimed;ledger.calls++}
+}
+function design(S,H,z,steps,lam=.0000005,cap=.35,res=[6,8],interval=2.5){
+ let book={calls:0,rays:0,aims:0,rejected:0},t=Date.now();
+ let check=y=>judgeZ(y,S,H,book,res,interval);
+ let out=correct(check,z,steps,lam,cap);
+ if(!out)return {rc:1,book};
+ let checkZ=y=>{
+    if(!y)return null;
+    let env=env0(),a=physicalZ(y,S.ns);
+    // Search-model diagnostics only, including the actual mechanical constraints
+    // and extra fields for the chief ray.
+    try{
+      let val=snap(a,S.ns,S.al,256,6,8,env);
+      for(let i=.125;i<30;i+=.125)if(i%10!==0)system(a,S.ns,i,1,env);
+      let c=mechanics(a,env);
+      return {value:val.score,flux:val.flux,slack:c.slack,dist:Math.max(...c.dist.map(Math.abs)),walk:c.walk,
+              tmax:c.peak.length,phys:Array.from(a)};
+    }catch(e){return {error:e.message}}
+ };
+ return {rc:0,initial:out.raw.score,score:out.r.score,min:out.r.slack,
+            z:out.z,zsafe:out.best?.[0],path:out.path,book,grad:out.checks,
+            detail:checkZ(out.z),safe:checkZ(out.best?.[0]),ms:Date.now()-t};
+}
+function transferX(S,J,patch){
+ let ns=S.ns.map(x=>x.slice()),al=S.al.map(x=>x.slice()),a=Array.from(S.phys);
+ for(const [k0,t0] of Object.entries(patch)){
+   let k=+k0,t=typeof t0==='string'?[J.wg[t0],J.ab[t0]]:t0;
+   let n=ns[k][1],m=t[0][1],ratio=(n-1)/(m-1);
+   if(k==2)throw Error("fixed E3");
+   if(k!=3)a[2*k]*=ratio;
+   a[2*k+1]*=ratio;
+   a[16+2*k]*=m/n;
+   ns[k]=t[0].slice();al[k]=t[1].slice();
+ }
+ return {phys:Array.from(physicalZ(bendZ(a),ns)),ns,al};
+}
+function at(S,J,patch,f=1.){
+ let p={};
+ for(let [j,k]of Object.entries(patch)){
+    let beta=(v,w)=>v.map((u,i)=>u+f*(w[i]-u));
+    p[j]=[beta(S.ns[j],J.wg[k]),beta(S.al[j],J.ab[k])];
+ }
+ return transferX(S,J,p);
+}
+// Unwrapped residual for the transport across real glass changes.
+// Preserve the colour registration at the common image plane in addition to OPD.
+function unwrapped(z,S,H,spread=1.5,ledger=null){
+ let env=env0(),p=new Float64Array(13),a=physicalZ(z,S.ns),r=[];
+ try{
+    for(let t of [0,10,20,30]){
+       let ray=[0,1,2].map(k=>system(a,S.ns,t,k,env));
+       for(let w=0;w<3;w++){
+          let R=ray[w],V=R.chief;
+          let y0=-(V[1]-ray[1].chief[1])*R.width[0]*Math.PI/R.wl;
+          for(let [x,y]of H.points){
+             R.trace(x,y,p);
+             r.push((R.phase(p)+y*y0)*.00195/Math.sqrt(H.points.length));
+          }
+       }
+    }
+    focusedS(a,S.ns,env,spread);
+    let q=mechanics(a,env);
+    return {...q,r,a};
+ }catch(e){if(ledger)ledger.rejected++;return null}
+ finally{if(ledger){ledger.calls++;ledger.rays+=env.launched;ledger.aims+=env.aimed}}
+}
+function move(T,S,J,H,steps=8,regular=2.e-7,cap=.50,spread=1.5){
+ let D=transferX(S,T,J),book={rays:0,aims:0,rejected:0,calls:0};
+ let base=unwrapped(bendZ(S.phys),S,H,spread,book);
+ let cost=y=>{
+    let q=unwrapped(y,D,H,spread,book);
+    if(!q)return null;
+    let r=q.r.map((t,i)=>t-base.r[i]),loss=dot(r,r);
+    return {...q,r,loss,um:loss};
+ };
+ let q=correct(cost,bendZ(D.phys),steps,regular,cap);
+ if(!q)return {rejected:true,book};
+ D.phys=Array.from(q.r.a);
+ return {state:D,book,z:q.z,path:q.path,loss:q.r.loss,slack:q.r.slack,walk:q.r.walk,grad:q.checks};
+}
+function coords(n,al){
+ let [f,d,c]=n;
+ return [5/(d-1),50*(f-c)/(d-1),1350*(.3*f-d+.7*c)/(d-1),...al];
+}
+function spectral(q){
+ let u=5/q[0],d=1+u,v=q[1]/50,w=q[2]/1350;
+ return [[d+u*(w+.7*v),d,d+u*(w-.3*v)],q.slice(3)];
+}
+function materialBasis(T){
+ let out=[],used=new Set();
+ for(let [k,n]of Object.entries(T.wg)){
+    let a=T.ab[k];if(!a||(Math.max(...a)>=.022&&(!extraSF||k!=='SCHOTT:SF6G05')))continue;
+    let v=coords(n,a),key=v.map(x=>x.toFixed(11)).join();
+    if(!used.has(key)){out.push({key:k,q:v});used.add(key)}
+ }
+ return out;
+}
+function sample(T,S,slots=[1,3],span=.5,order=[7,9,.8],resolution=[6,8],mode='otf'){
+ let L=moment(...order),z=bendZ(S.phys),J=[],D=[],book={calls:0,aims:0,rays:0,rejected:0};
+ let fn=(y,s)=>mode=='otf'?judgeZ(y,s,L,book,resolution,span):unwrapped(y,s,L,span,book);
+ let q=fn(z,S),r=Float64Array.from(q.r),g=q.con,ss=slots.map(k=>coords(S.ns[k],S.al[k]));
+ if(!q)throw Error('anchor');
+ for(let k=0;k<z.length+slots.length*6;k++){
+    let d=k-z.length,h=d<0?.000001:((d%6)<3?.000001:.0000003),p;
+    for(let sgn of [1,-1]){
+       if(d<0){
+          let a=z.slice();a[k]+=h;
+          p=fn(a,S);
+       }else{
+          let i=Math.floor(d/6),v=ss[i].slice();v[d%6]+=h;
+          let X=transferX(S,T,{[slots[i]]:spectral(v)});
+          p=fn(bendZ(X.phys),X);
+       }
+       if(p)break;h=-h;
+    }
+    if(!p||p.r.length!=r.length)throw Error('differential');
+    J.push(Float64Array.from(p.r,(v,i)=>(v-r[i])/h));
+    D.push(Float64Array.from(g,(v,i)=>(p.con[i]-v)/h));
+ }
+
+ let H=J.map(l=>J.map(v=>dot(l,v))),c=J.map(v=>mode=='otf'?dot(v,r):0);
+ let A=g.map((_,i)=>D.slice(0,z.length).map(x=>x[i])),B=g.map((_,i)=>D.slice(z.length).map(x=>x[i]));
+ return {S,z,slots,ss,g,A,B,c,H,base:mode=='otf'?dot(r,r):0,book,span,order,resolution,mode};
+}
+function form(sys,ridge){
+ let {H,c,A,B,z,base,g}=sys,n=z.length;
+ let J=H.slice(0,n).map((a,i)=>a.slice(0,n).map((v,k)=>v+(k===i?ridge:0.)));
+ let L=chol(J.map(a=>a.slice()));if(!L)throw Error('hessian');
+ let U=A.map(w=>triangular(L,w)),s=U.map(u=>Math.max(1.e-10,Math.sqrt(dot(u,u))));
+ let R=U.map((u,i)=>u.map(v=>v/s[i]));
+ let X=[c.slice(0,n),...H.slice(n).map(q=>q.slice(0,n))].map(a=>triangular(L,a));
+ let h=[[base,...c.slice(n)],...H.slice(n).map((u,i)=>[c[i+n],...u.slice(n)])];
+ // Scores are squared norms. c is J'r. Only the first cross term gets factor two.
+ let K=h.map((a,i)=>a.map((v,j)=>v-dot(X[i],X[j])));
+ let V=B.map((b,i)=>[g[i],...b].map((v,j)=>(v-dot(U[i],X[j]))/s[i]));
+ 
+ function inner(d){
+    let y=Float64Array.from(c.slice(0,n),(v,i)=>-v-dot(H[i].slice(n),d));
+    let g1=g.map((v,i)=>v+dot(B[i],d));
+    let ans=dualstep(J,y,g1,A,0);
+    if(!ans)throw Error('dual');
+    let vec=[1,...d],mu=ans.mu;
+    let pred=dot(vec,K.map(t=>dot(t,vec))),stat=0,gap=0,complement=0;
+    for(let i of ans.active)pred-=s[i]*mu[i]*dot(V[i],vec);
+
+    for(let i=0;i<A.length;i++){
+       let v=g1[i]+dot(A[i],ans.d);
+       gap=Math.min(v,gap);
+       complement=Math.max(complement,Math.abs(mu[i]*v));
+    }
+    for(let i=0;i<n;i++){
+       let v=dot(J[i],ans.d)-y[i];
+       for(let j of ans.active)v-=A[j][i]*mu[j];
+       stat=Math.max(stat,Math.abs(v));
+    }
+    let active=ans.active.filter(j=>mu[j]>1.e-11).sort((i,j)=>i-j);
+    let dual=Array.from(mu,(v,i)=>v*s[i]);
+    let coeff=new Float64Array(vec.length),bump=0,primal=base+dot(c.slice(n),d);
+    for(let i=0;i<n;i++)primal+=ans.d[i]*(dot(J[i],ans.d)-2*y[i]);
+    for(let i=0;i<d.length;i++)primal+=d[i]*(c[n+i]+dot(d,H[n+i].slice(n)));
+    for(let j of ans.active){
+       for(let k of ans.active)bump+=dual[j]*dual[k]*dot(R[j],R[k]);
+       for(let k=0;k<vec.length;k++)coeff[k]-=2*dual[j]*V[j][k];
+    }
+    coeff[0]-=bump;
+    let lower=dot(vec,K.map(t=>dot(t,vec)))+dot(coeff,vec);
+    return {mu:Array.from(mu),pred,stat,gap,complement,active,lower,primal,coeff:Array.from(coeff),d:Array.from(ans.d),size:Math.max(...Array.from(ans.d,Math.abs)),it:ans.it};
+ }
+ function patch(active){
+    if(!active.length)return K;
+    let F=chol(active.map(k=>active.map(i=>dot(R[k],R[i])+(k===i?1.e-12:0))));
+    if(!F)throw Error('patch');
+    let W=K.map((_,i)=>triangular(F,active.map(k=>V[k][i])));
+    return K.map((a,i)=>a.map((t,j)=>t+dot(W[i],W[j])));
+ }
+ return {inner,patch,K};
+}
+function pricePair(K,S,cat,num=50,penalty=0.){
+ const left=cat.map(a=>a.q.map((v,i)=>v-S[0][i]));
+ const right=cat.map(a=>a.q.map((v,i)=>v-S[1][i]));
+ function local(v,k){
+    let a=0;for(let i=0;i<6;i++)a+=v[i]*(2*K[0][i+k]+dot(K[i+k].slice(k,k+6),v));
+    return a+penalty*dot(v,v);
+ }
+ const B=Float64Array.from(right,u=>local(u,7));
+ let best=[],cut=Infinity;
+ for(let i=0;i<left.length;i++){
+    let d=left[i],a=K[0][0]+local(d,1);
+    let t=K.slice(7).map(v=>2*dot(v.slice(1,7),d));
+    for(let j=0;j<right.length;j++){
+       let u=right[j],p=a+B[j]+u[0]*t[0]+u[1]*t[1]+u[2]*t[2]+u[3]*t[3]+u[4]*t[4]+u[5]*t[5];
+       if(p<cut){
+          best.push({p,i,j});
+          if(best.length>=2*num){best.sort((a,b)=>a.p-b.p);best.length=num;cut=best[num-1].p}
+       }
+    }
+ }
+ return best.sort((a,b)=>a.p-b.p).slice(0,num).map(a=>({...a,ids:[cat[a.i].key,cat[a.j].key],d:[...left[a.i],...right[a.j]]}));
+}
+// At each point get a dual-feasible affine support of the sensitivity value
+// function minus the Schur quadratic. Applies to a fixed local optical model.
+function cut(sys,cat,ridge=3.e-7,limit=180,kbest=8){
+ let model=form(sys,ridge),L=sys.ss.length*6;
+ if(L!==12)throw Error('pair only');
+ let start=Date.now(),n=cat.length;
+ const {K}=model;
+ let a=cat.map(q=>q.q.map((v,i)=>v-sys.ss[0][i]));
+ let b=cat.map(q=>q.q.map((v,i)=>v-sys.ss[1][i]));
+ let block=(x,u)=>dot(x,x.map((z,i)=>2*K[0][u+i]+dot(K[u+i].slice(u,u+6),x)));
+ let p=b.map(q=>block(q,7));
+ let base=new Float64Array(n*n),bound=new Float64Array(n*n),active=new Int32Array(n*n);
+ let top=[],pairs=n*n,pivots=[],covered=0,cutoff=Infinity,work=0;
+ let live=0;
+ for(let i=0;i<n;i++){
+    let x=a[i],c=K[0][0]+block(x,1),t=K.slice(7).map(v=>2*dot(v.slice(1,7),x));
+    for(let j=0;j<n;j++){
+       let r=i*n+j;
+       bound[r]=base[r]=c+p[j]+dot(t,b[j]);
+       active[live++]=r;
+    }
+ }
+
+ let cand=model.inner(new Array(12).fill(0)),stat={maxStat:0,primalNeg:0,comp:0,gap:0},seen=new Set(),floor=null;
+ let invalid=0,debts=[];
+ for(let it=0;it<limit;it++){
+    let l=cand.coeff.slice(1,7),u=cand.coeff.slice(7);
+    let lq=a.map(t=>dot(t,l)+cand.coeff[0]),uq=b.map(t=>dot(t,u));
+    let kept=0,min=Infinity,jj=-1;work+=live;
+    for(let q=0;q<live;q++){
+       let k=active[q],i=(k/n)|0,j=k-i*n;
+       let val=Math.max(bound[k],base[k]+lq[i]+uq[j]);
+       if(val>cutoff+1.e-12)continue;
+       bound[k]=val;
+       active[kept++]=k;
+       if(val<min){min=val;jj=k}
+    }
+    live=kept;
+    if(!live||min>=cutoff-1.e-13){floor=live?min:cutoff;break}
+    if(it+1>=limit){floor=min;break}
+    if(seen.has(jj))throw Error('duplicate pivot');
+    seen.add(jj);
+    let i=(jj/n)|0,j=jj-i*n;
+    cand=model.inner([...a[i],...b[j]]);
+    let gap=Math.abs(cand.primal-cand.lower);
+    stat.maxStat=Math.max(stat.maxStat,cand.stat);
+    stat.primalNeg=Math.min(stat.primalNeg,cand.gap);stat.comp=Math.max(stat.comp,cand.complement);stat.gap=Math.max(stat.gap,gap);
+    pivots.push([live,min,cand.primal,i,j]);
+    let anchor={...cand,ids:[cat[i].key,cat[j].key],bound:min,idx:jj};
+    if(cand.lower+1.e-10<min)throw Error('dual lower envelope');
+    if(cand.gap< -1.e-7||cand.stat>1.e-7||gap>1.e-8){
+        invalid++;debts.push(cand.lower);
+    }else{
+        top.push(anchor);top.sort((v,w)=>v.primal-w.primal);
+        top=top.slice(0,kbest);
+        if(top.length===kbest)cutoff=top[kbest-1].primal;
+    }
+    bound[jj]=Infinity;covered++;
+ }
+ return {n,pairs,live,ridge,stat,pivots,top,covered,work,floor,invalid,debt:invalid?Math.min(...debts):null,elapsed:Date.now()-start};
+}
+// For each group keep all table points inside finitely many supporting
+// half-spaces in the same coordinates as the displacement. These include
+// extinction in each spectral band. Finite supports give an outer relaxation.
+function normals(cat,seed=422,count=90){
+ let scales=[1,2,2,160,420,450],planes=[],id=2;
+ let rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ function add(z){
+   let lo=1e9,hi=-1e9;
+   for(let t of cat){let v=dot(t.q,z);lo=Math.min(lo,v);hi=Math.max(hi,v)}
+   planes.push([z,lo],[z.map(x=>-x),-hi]);
+ }
+ for(let i=0;i<6;i++){
+   let z=scales.map((s,k)=>k===i?s:0);
+   add(z);
+   for(let j=0;j<i;j++)for(let sg of [-1,1]){
+      let y=z.slice();y[j]=sg*scales[j];add(y)
+   }
+ }
+ for(let i=0;i<count;i++){
+   let pos=i%4;
+   let z=scales.map((s,k)=>(pos==1&&k>=3||pos==2&&k<3)?0:s*(rng()-.5));
+   add(z);
+ }
+ return planes;
+}
+function eliminate(sys,cols,open,polys,opts={}){
+ const n=sys.z.length;
+ let order=Array.from({length:n},(_,i)=>i),I=k=>sys.slots.indexOf(k),idx=k=>n+6*I(k);
+ const alpha=opts.scaling||[1,1,1,.01,.005,.005];
+ let aug=[...open,...cols],f=n+open.length*6;
+ for(let k of aug)for(let i=0;i<6;i++)order.push(idx(k)+i);
+ let scale=order.map((_,i)=>i<n||i>=f?1:alpha[(i-n)%6]);
+ let H=order.map((k,a)=>order.map((l,b)=>sys.H[k][l]*scale[a]*scale[b]));
+ let c=order.map((k,a)=>sys.c[k]*scale[a]);
+
+ let g=sys.g.slice(),A=[],B=[];
+ for(let i=0;i<g.length;i++){
+  let t=sys.A[i].concat(sys.B[i]),v=order.map((k,l)=>t[k]*scale[l]);
+  A.push(v.slice(0,f));B.push(v.slice(f))
+ }
+ for(let j=0;j<open.length;j++){
+    let p=open[j],q=sys.ss[I(p)];
+    for(let [row,b]of polys){
+       let a=new Array(f).fill(0);
+       for(let s=0;s<6;s++)a[n+j*6+s]=row[s]*alpha[s];
+       A.push(a);B.push(new Array(cols.length*6).fill(0));g.push(dot(row,q)-b);
+    }
+ }
+ return {base:sys.base,c,H,A,B,g,z:[...sys.z,...new Array(open.length*6).fill(0)],ss:cols.map(k=>sys.ss[I(k)]),
+         free:open,order,scale,slots:cols};
+}
+function priceRest(sys,T,cat,free,ridge=1.e-7,num=12,count=120,columns=[1,3]){
+ let planes=normals(cat,947,count),pack=eliminate(sys,columns,free,planes);
+ let sol=cut(pack,cat,ridge,160,num);
+ let by={};
+ for(let v of sol.top){
+    for(let j=0;j<free.length;j++){
+       let p=free[j],q0=sys.ss[sys.slots.indexOf(p)];
+       let pred=q0.map((f,i)=>{let k=sys.z.length+6*j+i;return f+v.d[k]*pack.scale[k]});
+       let best=null,price=Infinity;
+       for(let t of cat){
+          let d=0;for(let i=0;i<6;i++)d+=Math.pow((t.q[i]-pred[i])/pack.scale[sys.z.length+i],2);
+          if(d<price){best=t;price=d}
+       }
+       (v.guess??=[]).push([p,pred,best.key,price])
+    }
+ }
+ return {...sol,columns,free,count,nfaces:planes.length};
+}function restrict(sys,T,assign){
+ let n=sys.z.length;
+ let d=sys.slots.flatMap((k,i)=>{
+    if(!(k in assign))return [0,0,0,0,0,0];
+    let key=assign[k],g=coords(T.wg[key],T.ab[key]);
+    return g.map((t,j)=>t-sys.ss[i][j]);
+ });
+ let z=new Array(n).fill(0).concat(d),v=sys.H.map(row=>dot(row,z));
+ return {...sys,c:sys.c.map((a,i)=>a+v[i]),
+   base:sys.base+2*dot(z,sys.c)+dot(z,v),g:sys.g.map((a,i)=>a+dot(d,sys.B[i]))};
+}
+function paired(sys,T,cat,lock,free=[5,6],ridge=3.e-7,keep=6,max=150){
+ let model=eliminate(restrict(sys,T,lock),free,[],[]);
+ let out=cut(model,cat,ridge,max,keep);
+ return Object.assign(out,{lock,free});
+}
+function retreat(T,sys,v,keys,H,steps=16,lm=1.e-6,spread=1.,radius=.5,mode=1){
+ let S=sys.S,D=transferX(S,T,keys),z=bendZ(D.phys).map((x,i)=>x+v[i]);
+ const stats={calls:0,rays:0,aims:0,rejected:0},tic=Date.now();
+ let ref=unwrapped(sys.z,S,H,spread,stats);
+ let fn=x=>{
+   let q=unwrapped(x,D,H,spread,stats);if(!q)return null;
+   let r=q.r.map((v,i)=>v-mode*ref.r[i]),loss=dot(r,r);
+   return {...q,r,loss,um:loss};
+ };
+ let p=correct(fn,z,steps,lm,radius);
+ if(!p)return {rc:1,stats};
+ let h=judgeZ(p.z,D,H,stats,[6,8],.5);
+ D.phys=Array.from(p.r.a);
+ return {rc:0,stats,grad:p.checks,keys,z:p.z,raw:p.raw.loss,final:p.r.loss,h:h&&[h.score,h.flux,h.slack],s:p.r.slack,
+         path:p.path,S:D,ms:Date.now()-tic};
+}// Fully corrective conditional gradient on a product of 6-D spectra hulls.
+// Every current point is an actual Cartesian convex combination. Evaluate
+// the geometry QP again at every line-search step when contacts change.
+function extHull(sys,T,cat,opts={}){
+ const {ridge=3e-7,penalty=5e-7,scale=[1,.24,.27,.018,.012,.014],limit=100,
+        tol=3e-11,filter=null,seed=null}=opts;
+ let t0=Date.now(),nz=sys.z.length,
+     H=sys.H.map((r,i)=>r.map((v,k)=>i===k&&i>=nz?v+penalty/(scale[(i-nz)%6]**2):v)),
+     form0={...sys,H},m=form(form0,ridge),n=sys.slots.length,d0=sys.ss;
+ const name=(k)=>Array.isArray(k)?k[0]:k;
+ let lists=sys.slots.map((v,j)=>{
+   let bound=filter?.[v],fixed=opts.fix?.[v],L=cat.filter(t=>{
+      if(fixed)return t.key===fixed;
+      let nd=1+5/t.q[0],V=50/t.q[1];
+      return !bound||nd>=bound[0]&&nd<=bound[1]&&V>=bound[2]&&V<=bound[3];
+   });
+   return L.map(t=>({v:t.q.map((x,i)=>x-d0[j][i]),id:t.key}));
+ });
+ let W=lists.map((L,j)=>{
+   if(!opts.fix?.[sys.slots[j]]&&seed?.[j])return seed[j].map(([id,w])=>{let a=L.find(q=>q.id===id);if(!a)throw Error(id);return {...a,w}});
+   let v=Infinity,k=null;for(let a of L){let q=dot(a.v,a.v);if(q<v){v=q;k=a}}
+   if(!k)throw Error('empty list');return [{...k,w:1}];
+ });
+ let evals=0,changes=0,invalid=0,err=0,work=0,full=0;
+ function normalize(){
+   for(let j=0;j<W.length;j++){
+      W[j]=W[j].filter(v=>v.w>1.e-12);
+      let total=W[j].reduce((q,s)=>q+s.w,0);
+      for(let a of W[j])a.w/=total;
+      W[j].sort((a,b)=>b.w-a.w);
+   }
+ }
+ function spectral0(){
+    return W.flatMap(g=>g[0].v.map((_,i)=>g.reduce((w,t)=>w+t.w*t.v[i],0)));
+ }
+ function value(d){
+   let y=m.inner(d);evals++;
+   if(y.gap< -1.e-7||y.stat>1.e-7||Math.abs(y.lower-y.primal)>1.e-8)invalid++;
+   let z=[1,...d],g=m.K.slice(1).map((v,j)=>2*dot(z,v)+y.coeff[j+1]);
+   return {g,y,d,val:y.primal};
+ }
+ let track=[],current=value(spectral0()),done=false,dualgap=Infinity,lastLower=-Infinity;
+
+ for(let it=0;it<=limit;it++){
+    let {g,y,d,val}=current;
+    let pick=null,benefit=0,away=0;dualgap=0;
+    for(let j=0;j<n;j++){
+       let u=g.slice(6*j,6*j+6),base=dot(u,d.slice(6*j,6*j+6)),lo=base;
+       work+=lists[j].length;
+       for(let z of lists[j]){
+          let w=dot(u,z.v);lo=Math.min(lo,w);
+          if(base-w>benefit){pick=[j,z];benefit=base-w}
+       }
+       dualgap+=base-lo;
+       for(let z of W[j])away=Math.max(away,Math.abs(dot(z.v,u)-base));
+    }
+    // This lower bound uses only the (nonnegative) multiplier supplied by
+    // the last geometry solve. Keep the primal gap as an additional check.
+    lastLower=Math.max(lastLower,y.lower-dualgap);
+    track.push([val,dualgap,away,evals,y.gap,W.map(v=>v.length)]);
+    if(dualgap<tol||val-lastLower<tol){done=true;break}
+    if(it===limit||!pick)break;
+    let [j,z]=pick,idx=W[j].findIndex(w=>w.id===z.id);
+    if(idx<0&&away<Math.max(benefit*3.,tol)){W[j].push({...z,w:0});idx=W[j].length-1}
+    let cols=[],map=[];
+    for(let a=0;a<n;a++){
+       for(let l=1;l<W[a].length;l++){
+          let col=d.map(()=>0);
+          for(let i=0;i<6;i++)col[a*6+i]=W[a][l].v[i]-W[a][0].v[i];
+          cols.push(col);map.push([a,l]);
+       }
+    }
+    let dw=W.map(ar=>ar.map(()=>0)),step=1,go=0,dir=d.map(()=>0);
+    if(cols.length){
+       let P=m.patch(y.active).slice(1).map(v=>v.slice(1)),V=cols.map(v=>P.map(row=>dot(v,row)));
+       let s=V.map((a,k)=>Math.sqrt(Math.max(1e-28,dot(cols[k],a))));
+       let Q=chol(cols.map((v,i)=>V.map((w,l)=>dot(v,w)/(s[i]*s[l])+(i===l?2e-11:0))));
+       if(Q){
+          let a=triangular(Q,triangular(Q,cols.map((v,i)=>-.5*dot(v,g)/s[i])),true);
+          for(let i=0;i<a.length;i++){
+             let [b,k]=map[i],v=a[i]/s[i];
+             dw[b][k]+=v;dw[b][0]-=v;
+             for(let m=0;m<d.length;m++)dir[m]+=v*cols[i][m];
+          }
+          for(let b=0;b<W.length;b++)for(let i=0;i<W[b].length;i++)if(dw[b][i]<0)
+            step=Math.min(step,-W[b][i].w/dw[b][i]);
+          go=-dot(dir,g);
+       }
+    }
+
+    if(go*step<Math.min(benefit*.01,1.e-14)){
+       if(idx<0){idx=W[j].length;W[j].push({...z,w:0})}
+       dw=W.map((a,k)=>a.map((t,i)=>k===j?Number(i===idx)-t.w:0));
+       dir=d.map((w,k)=>Math.floor(k/6)===j?z.v[k%6]-w:0);
+       let G=m.patch(y.active).slice(1).map(r=>r.slice(1));
+       step=Math.min(1.,benefit/(2*Math.max(1e-30,dot(dir,G.map(r=>dot(dir,r))))));
+       go=benefit;full++;
+    }
+    let trial=null;
+    for(let back=0;back<12;back++){
+       trial=value(d.map((x,i)=>x+step*dir[i]));
+       if(trial.val<=val-.001*go*step+1e-16)break;
+       step*=.5;trial=null;
+    }
+    if(!trial){normalize();break}
+    if(trial.y.active.join()!=current.y.active.join())changes++;
+    for(let a=0;a<W.length;a++)for(let b=0;b<W[a].length;b++)W[a][b].w+=step*dw[a][b];
+    normalize();current=trial;
+ }
+ let re=spectral0();err=Math.max(...re.map((v,i)=>Math.abs(v-current.d[i])));
+ return {...current,dualgap,done,lastLower,err,track,evals,changes,full,work,invalid,elapsed:Date.now()-t0,
+    args:opts,lists:lists.map(x=>x.length),weights:W.map(z=>z.map(t=>[t.id,t.w]))};
+}
+// A trust-region SQP on a product of joint spectrum hulls. Residual
+// compression is applied only to the search. Every scored state needs a
+// catalogue lock and a physical, independent read-back.
+function steer(T,S,opts={}){
+ const {order=[5,7,.8],mode="otf",res=[5,6],cols=[1,3,4,6],iter=12,cap=.65,
+      w=1,base=null,scale=[1,.24,.27,.018,.012,.014],support=null,limit=28,
+      spread=1,trials=7,reg=1e-6,step=1,penalty=1.,mu0=.000005,clamp=null,
+      sub=null,alpha=null,central=false,healing=true}=opts;
+ let cat=materialBasis(T),H=moment(...order),ledger={calls:0,rays:0,aims:0,rejected:0,grad:0,back:0,socs:0,hulls:0,inner:0,price:0,invalid:0};
+ let first=Date.now(),path=[],seed=support,lm=reg,initial=S,history=[];
+ let ref=base;
+ function evaluate(x,P){
+    let v=mode==="otf"?judgeZ(x,P,H,ledger,res,spread):unwrapped(x,P,H,spread,ledger);
+    if(!v)return null;
+    if(ref) v.r=v.r.map((u,i)=>u-w*ref[i]);
+    // Before normalising, use a smooth barrier only on selected physical quantities.
+    if(clamp){
+       let a=physicalZ(x,P.ns);
+       for(let [i,b,f] of clamp)v.r.push(f*(a[i]-b));
+    }
+    v.loss=dot(v.r,v.r);
+    return v;
+ }
+ function diff(S,z,r){
+    let J=[],A=[],B=[],D=[],n=z.length,g=r.con,ss=cols.map(k=>coords(S.ns[k],S.al[k]));
+    for(let i=0;i<n+cols.length*6;i++){
+       let h=(i<n||((i-n)%6<3))?1.e-6:3.e-7,plus,minus;
+       function at(h){
+          if(i<n){let y=z.slice();y[i]+=h;return evaluate(y,S)}
+          let t=(i-n)/6|0,u=ss[t].slice();u[(i-n)%6]+=h;
+          let v=transferX(S,T,{[cols[t]]:spectral(u)});
+          return evaluate(bendZ(v.phys),v);
+       }
+       plus=at(h);minus=(central||!plus)?at(-h):r;
+       let div=2*h;
+       if(!plus&&!minus)return null;
+       if(!plus){plus=r;div=h}
+       if(!minus||minus===r){minus=r;div=h}
+       J.push(Float64Array.from(plus.r,(v,j)=>(v-minus.r[j])/div));
+       D.push(g.map((v,j)=>(plus.con[j]-minus.con[j])/div));
+    }
+    for(let i=0;i<g.length;i++){
+       let a=[],b=[];
+       for(let j=0;j<D.length;j++)(j<n?a:b).push(D[j][i]);
+       A.push(a);B.push(b);
+    }
+    let HH=J.map(x=>J.map(y=>dot(x,y))),c=J.map(x=>dot(r.r,x));ledger.grad++;
+    return {S,slots:cols,z,ss,c,g,A,B,J,H:HH,base:r.loss};
+ }
+ let z=bendZ(S.phys),r=evaluate(z,S),init=r&&[r.loss,r.slack,r.flux];
+ if(!r)return {error:"initial",ledger,ms:Date.now()-first};
+ let lastS=S,flag="",optSol=null;
+ for(let a=0;a<iter;a++){
+    let d=diff(S,z,r);
+    if(!d){flag="jac";break}
+    let ok=false,old=r;
+    for(let j=0;j<trials&&!ok;j++){
+       let pm=penalty*lm,q=extHull(d,T,cat,{ridge:lm,penalty:pm,scale,limit,tol:Math.max(1e-12,Math.min(2e-9,lm*.0004)),seed,filter:sub});
+       ledger.hulls++;ledger.inner+=q.evals;ledger.invalid+=q.invalid;ledger.price+=q.work;
+       let y=q.y,v=y.d,mag=Math.max(y.size,...q.d.map((u,i)=>Math.abs(u/scale[i%6])));
+       if(mag>cap*2&&j<3){lm*=Math.max(2,Math.min(6,mag/cap));continue}
+       if(!Number.isFinite(mag)){flag="mag";break}
+       let sd=1,t=Math.min(cap/Math.max(1e-12,mag),step);
+       let u=[...v,...q.d],pr=d.J.map((v,i)=>dot(v,r.r)),factor=-dot(pr,u);
+       const cost=(x,gg)=>.5*x+gg.reduce((s,h)=>s-mu0*Math.min(0,h),0);
+       // Adjust exact L1 merit weights to the geometry QP multipliers.
+       let mu=y.mu||[],pen=r.con.map((g,i)=>Math.max(mu0,1.45*(mu[i]||0)));
+       const merit=x=>.5*x.loss+x.con.reduce((s,h,i)=>s-pen[i]*Math.min(0,h),0);
+       let cost0=merit(r);
+       let fn=(t)=>{
+          let ids={};
+          for(let [i,k] of cols.entries())ids[k]=spectral(d.ss[i].map((w,j)=>w+t*q.d[6*i+j]));
+          let D=transferX(S,T,ids),x=bendZ(D.phys).map((h,j)=>h+t*v[j]);
+          let p=evaluate(x,D);
+          if(p&&healing&&mag*t>.00005){
+             let diff=Float64Array.from(p.r,(g,i)=>r.r[i]-g);
+             for(let k=0;k<u.length;k++){
+                let f=u[k]*t,col=d.J[k];
+                for(let m=0;m<diff.length;m++)diff[m]+=f*col[m];
+             }
+             let n=v.length,hz=d.H.slice(0,n).map(y=>y.slice(0,n));
+             let rhs=d.J.slice(0,n).map(col=>dot(diff,col));
+             let idx=y.active,ak=idx.map(i=>d.A[i]),b=idx.map(i=>r.con[i]+t*(dot(d.A[i],v)+dot(d.B[i],q.d))-p.con[i]);
+             let L=chol(hz.map((g,k)=>g.map((v,m)=>v+(k==m?lm:0))));
+             if(L){
+                let U=ak.map(row=>triangular(L,row)),sn=U.map(t=>Math.max(1.e-12,Math.sqrt(dot(t,t))));
+                let W=U.map((t,i)=>t.map(v=>v/sn[i])),b0=triangular(L,rhs);
+                let Q=chol(W.map((a,k)=>W.map((h,l)=>dot(a,h)+(k===l?2.e-11:0))));
+                if(Q){
+                   let l=triangular(Q,triangular(Q,b.map((v,j)=>v/sn[j]-dot(W[j],b0))),true);
+                   for(let j=0;j<W.length;j++)for(let i=0;i<n;i++)b0[i]+=l[j]*W[j][i];
+                   let dv=triangular(L,b0,true),bnd=Math.max(...Array.from(dv,Math.abs));
+                   if(bnd<Math.max(1.1*t*mag,.001)){
+                      let x2=x.map((h,j)=>h+dv[j]),z=evaluate(x2,D);ledger.socs++;
+                      if(z&&merit(z)<merit(p)){p=z;x=x2}
+                   }
+                }
+             }
+          }
+          D.phys=Array.from(physicalZ(x,D.ns));return {D,x,p};
+       };
+       for(let l=0;l<6;l++){
+          let {D,x,p}=fn(t);ledger.back++;
+          if(p&&merit(p)<cost0-1.e-9*t*Math.abs(factor)){
+             let g=cost0-merit(p),pred=t*factor+Math.max(0,cost0-.5*r.loss)*t;
+             let ratio=pred>0?g/pred:0;
+             path.push([p.loss,p.slack,p.score,p.flux,q.val,y.gap,t,mag,lm,ratio,q.dualgap,y.active,q.invalid]);
+             lastS=S;S=D;r=p;z=x;ok=true;seed=q.weights;optSol=q;
+             if(alpha)history.push({S,x,chem:q.weights});
+             lm=Math.min(1,Math.max(1.e-10,lm*(t<.28?1.8:t>.74&&ratio>.18?.46:t>=.74?.72:1.)));
+             break;
+          }
+          t*=.5;
+       }
+       if(!ok)lm*=7;
+    }
+    if(!ok){flag=flag||'line';break}
+ }
+ let y=judgeZ(z,S,moment(7,9,.8),ledger,[6,8],1);
+ return {init,path,ms:Date.now()-first,ledger,flag,z,S,seed,lm,history,score:y?.score,T:y?.flux,min:y?.slack,
+    loss:r.loss,um:optSol?.val,info:optSol&&[optSol.dualgap,optSol.err,optSol.invalid]};
+}// Minimize the current positive quadratic over a product of list hulls.
+// Each active atom is a real joint (index, absorption) spectrum.
+// The gradient provides a valid affine price for bounding the remaining
+// lists even when the hull solve hits its iteration cap.
+function hullPrice(K,lists,tol=1.e-12,limit=180){
+ let p=lists.length,N=1+p*6,t0=Date.now();
+ const W=lists.map(g=>{
+   let v=Infinity,k=null;
+   for(let r of g.arr){
+       let w=dot(r.v,r.v);
+       if(w<v){k=r;v=w}
+   }
+   if(!k)throw Error('empty');
+   return [{r:k,w:1.}];
+ });
+ let gap=Infinity,drop=0,iter=0;
+ let line=(v,k,b=1)=>{for(let j=0;j<6;j++)v[k*6+j+1]*=b};
+ let terms=null,g,val,tr=0;
+ for(;iter<limit;iter++){
+    let x0=new Array(N).fill(0);x0[0]=1;
+    let dirs=[],id=[];
+    W.forEach((ar,t)=>{
+       let idx=1+t*6;
+       for(let j=0;j<6;j++)x0[idx+j]=ar[0].r.v[j];
+       for(let k=1;k<ar.length;k++){
+          let v=new Array(N).fill(0);
+          for(let j=0;j<6;j++)v[idx+j]=ar[k].r.v[j]-ar[0].r.v[j];
+          dirs.push(v);id.push([t,k]);
+       }
+    });
+    let y=W.map(z=>z.map((_,j)=>+!j));
+    if(dirs.length){
+       let Z=dirs.map(v=>K.map(a=>dot(a,v)));
+       let s=Z.map((v,k)=>Math.sqrt(Math.max(1.e-28,dot(v,dirs[k]))));
+       let H=Z.map((v,i)=>dirs.map((d,j)=>dot(v,d)/(s[i]*s[j])+(i===j?1e-12:0)));
+       let L=chol(H);if(!L)throw Error('singular face');
+       let ans=triangular(L,triangular(L,Z.map((w,i)=>-dot(w,x0)/s[i])),true);
+       id.forEach(([t,k],i)=>{y[t][k]=ans[i]/s[i];y[t][0]-=y[t][k]});
+    }
+    let step=1.,gone=null;
+    W.forEach((ar,t)=>ar.forEach(({w},k)=>{
+       if(y[t][k]<-1e-10&&w/(w-y[t][k])<step){step=w/(w-y[t][k]);gone=[t,k]}
+    }));
+    W.forEach((ar,t)=>ar.forEach((q,k)=>q.w=Math.max(0,q.w+step*(y[t][k]-q.w))));
+    if(gone){W[gone[0]].splice(gone[1],1);drop++;continue}
+
+    let x=new Float64Array(N);x[0]=1;
+    W.forEach((ar,t)=>{
+       let a=ar.reduce((z,i)=>z+i.w,0);
+       for(let q of ar){q.w/=a;for(let j=0;j<6;j++)x[t*6+j+1]+=q.w*q.r.v[j]}
+    });
+    g=K.map(v=>2*dot(x,v));val=.5*dot(g,x);
+    let add=null,best=tol;gap=0;
+    let mins=lists.map((a,t)=>{
+        let m=Infinity,it=null,w=g.slice(t*6+1,t*6+7);
+        for(let r of a.arr){let e=dot(r.v,w);if(e<m){m=e;it=r}}
+        let z=dot(x.slice(t*6+1,t*6+7),w)-m;gap+=z;
+        if(z>best&&!W[t].some(r=>it===r.r)){best=z;add=[t,it]}
+        return m;
+    });
+    terms={x:Array.from(x),g,val,gap,mins,weights:W.map(z=>z.map(q=>[q.r.key,q.w]))};
+    if(!add)break;
+    W[add[0]].push({r:add[1],w:0});
+ }
+ if(!terms)throw Error('no prices');
+ return {...terms,drop,iter,ms:Date.now()-t0};
+}
+function priced(prices,lists,K){
+ let {x,g,val,mins}=prices,N=K.length;
+ let count=0;
+ for(let k=0;k<lists.length;k++){
+    let {arr,R,h}=lists[k],n=R.length;
+    if(n===N)continue;
+    let b=val-dot(g.slice(1),x.slice(1))+mins.slice(k+1).reduce((a,v)=>a+v,0);
+    let dx=x.slice(0,n);dx[0]=0;
+    for(let i=1;i<n;i++){
+       let u=dot(R[i],dx);b+=x[i]*u;
+       R[i][0]=R[0][i]=.5*g[i]-u;
+    }
+    R[0][0]=b;
+    for(let a of arr)a.c=dot(a.v,R.slice(h).map(q=>dot(q.slice(h),a.v)))+2*dot(R[0].slice(h),a.v);
+ }
+}
+// Partial minimization of a positive quadratic gives a lower bound for
+// every completion. Constants are the homogeneous coordinate at index 0.
+function prefixMatrices(P){
+ const p=(P.length-1)/6,pre=[];
+ for(let b=p;b>0;b--){
+    let j=P.length-6,S=P.slice(j).map(x=>x.slice(j)),L=chol(S);
+    if(!L)throw Error('slot '+b+' indefinite');
+    let U=P.slice(0,j).map(x=>triangular(L,x.slice(j)));
+    let Q=P.slice(0,j).map((v,i)=>v.slice(0,j).map((y,k)=>y-dot(U[i],U[k])));
+    pre.unshift(P);P=Q;
+ }
+ return [P[0][0],pre];
+}
+function spheric(K,sys,cat,order,ceiling,keep=16,budget=3.e7,filter=null,minimum=0){
+ let t0=Date.now(),p=order.length,n=sys.slots.length;
+ let I=order.map(i=>sys.slots.indexOf(i));
+ if(I.includes(-1))throw Error('site');
+ let pp=[0,...I.flatMap(i=>[1,2,3,4,5,6].map(x=>6*i+x))];
+ let blocks=pp.map(i=>pp.map(j=>K[i][j]));
+ let [root,pre]=prefixMatrices(blocks);
+ const lists=order.map((k,i)=>{
+   let b=sys.ss[I[i]],R=pre[i],h=6*i+1;
+   let arr=[],F=filter?.[k]||null;
+   let common=R.slice(0,h).map(a=>a.slice(h));
+   for(let a of cat){
+      const z=a.q,v=z.map((y,j)=>y-b[j]),nd=1+5/z[0],V=50/z[1];
+      if(F&&(nd<F[0]||nd>F[1]||V<F[2]||V>F[3]))continue;
+      let a0=dot(v,R.slice(h).map(q=>dot(q.slice(h),v)));
+      let c=2*dot(common[0],v)+a0;
+      arr.push({v,c,key:a.key,changed:v.some(y=>Math.abs(y)>1.e-9)});
+   }
+   const size=arr.length;
+   let M=Array.from({length:6},(_,j)=>Float64Array.from(arr,t=>t.v[j]));
+   return {arr,R,M,size,h,m:0};
+ });
+ const prices=hullPrice(blocks,lists);priced(prices,lists,blocks);
+ let tmp=new Float64Array(1+6*p);tmp[0]=1;
+ let top=[],cap=ceiling,work=0,cut=false,ix=[],nodes=new Array(p).fill(0);
+
+ function visit(k,changed){
+    let {arr,R,M,h,size}=lists[k];
+    let c=0;for(let i=0;i<h;i++){let a=0;for(let j=0;j<h;j++)a+=R[i][j]*tmp[j];c+=tmp[i]*a}
+    let a=0,b=0,g=0,d=0,e=0,f=0;
+    for(let i=1;i<h;i++){
+       let z=tmp[i]*2,q=R[i];
+       a+=z*q[h];b+=z*q[h+1];g+=z*q[h+2];d+=z*q[h+3];e+=z*q[h+4];f+=z*q[h+5];
+    }
+    const A=M[0],B=M[1],G=M[2],D=M[3],E=M[4],F=M[5];nodes[k]++;
+    const y=[];
+    work+=size;
+    if(work>budget){cut=true;return}
+    let rest=p-1-k;
+    for(let i=0;i<size;i++){
+       let cost=c+arr[i].c+a*A[i]+b*B[i]+g*G[i]+d*D[i]+e*E[i]+f*F[i];
+       if(cost<=cap+1e-12&&changed+rest+(arr[i].changed?1:0)>=minimum)y.push([cost,i]);
+    }
+    y.sort((u,v)=>u[0]-v[0]);
+    for(let j=0;j<y.length;j++){
+       let [value,i]=y[j];
+       if(value>cap+1.e-12||cut)return;
+       let el=arr[i];
+       ix[k]=el.key;
+       if(k===p-1){
+          top.push({value,ids:ix.slice()});
+          top.sort((u,v)=>u.value-v.value);if(top.length>=keep){top=top.slice(0,keep);cap=top[keep-1].value}
+       }else{
+         tmp.set(el.v,h);visit(k+1,changed+(el.changed?1:0));
+       }
+    }
+ }
+ visit(0,0);
+ return {order,cap,prices,ceiling,cut,work,root,top,nodes,size:lists.map(q=>q.size),elapsed:Date.now()-t0};
+}
+function rank5(sys,T,order=[6,4,3,5,1],ridge=3.e-7,penalty=6.e-7,cap=.002865,keep=12,budget=3e7,filter=null,minimum=1,kind=1){
+ const m=form(sys,ridge),cat=materialBasis(T),d=sys.ss.flat().map(v=>0);
+ const A=m.inner(d),P=m.patch(A.active),K=m.K;
+ let U=K.map((v,i)=>v.map((f,j)=>f+kind*(P[i][j]-f)+(1-kind)*(i==0&&j==0?A.coeff[0]:i==0?.5*A.coeff[j]:j==0?.5*A.coeff[i]:0)));
+ let scale=[1,.24,.27,.018,.012,.014];
+ for(let i=1;i<U.length;i++)U[i][i]+=penalty/(scale[(i-1)%6]**2);
+ let q=spheric(U,sys,cat,order,cap,keep,budget,filter,minimum);
+ let top=q.top.map(p=>{
+    let md={};order.forEach((k,i)=>md[k]=p.ids[i]);
+    let y=sys.slots.flatMap((k,i)=>k in md?coords(T.wg[md[k]],T.ab[md[k]]).map((v,j)=>v-sys.ss[i][j]):sys.ss[i].map(v=>0));
+    return {...p,...m.inner(y)}
+ });
+ top.sort((a,b)=>a.primal-b.primal);
+ return {...q,top,active:A.active,free:order,lock:{},penalty,ridge,scale,kind,filter,minimum};
+}// A lower certificate for a discrete site with all other free sites
+// allowed in their paired spectral hulls. Only a local quadratic bound.
+function screenOne(sys,T,cat,k,opts={},num=4,cap=28){
+ let t0=Date.now(),s=sys.slots.indexOf(k),nz=sys.z.length,n=sys.c.length-nz;
+ if(s<0||opts.fix?.[k])throw Error('fixed');
+ const {ridge=3e-7,penalty=5e-7,scale=[1,.24,.27,.018,.012,.014]}=opts;
+ const H=sys.H.map((r,i)=>r.map((v,j)=>i===j&&i>=nz?v+penalty/(scale[(i-nz)%6]**2):v)),m=form({...sys,H},ridge);
+ let order=sys.slots.map((x,i)=>i).filter(i=>!opts.fix?.[sys.slots[i]]&&i!==s);
+ order.unshift(s);let idx=[0,...order.flatMap(i=>[1,2,3,4,5,6].map(j=>6*i+j))];
+ let C=idx.map(i=>idx.map(j=>m.K[i][j])),R=prefixMatrices(C)[1][0].slice(1).map(r=>r.slice(1));
+ let sample=sys.ss[s],L=cat.map(t=>({id:t.key,v:t.q.map((v,i)=>v-sample[i]),price:-Infinity}));
+ let current=extHull(sys,T,cat,opts),initial=current,evals=current.evals,Ks=[],seen={},top=[],result=[],finished=false;
+ let cutoff=Infinity,j=0,invalid=0;
+ for(;j<=cap;j++){
+    let u=current.d.slice(6*s,6*s+6),g=current.g.slice(6*s,6*s+6),local=current.y.lower-current.dualgap;
+    // current gap excludes the fixed position on all except the root.
+    if(j===0){
+       let adj=Math.max(...L.map(t=>dot(g,u)-dot(g,t.v)));
+       local+=adj;
+    }
+    for(let t of L){
+       if(seen[t.id])continue;
+       let v=t.v.map((a,i)=>a-u[i]);
+       t.price=Math.max(t.price,local+dot(g,v)+dot(v,R.map(row=>dot(v,row))));
+    }
+    L.sort((a,b)=>a.price-b.price);
+    let a=L.find(t=>!seen[t.id]);
+    if(!a||a.price>=cutoff+1.e-11){finished=true;break}
+    if(j===cap)break;
+    let near=initial.weights,best=Infinity;
+    for(let z of Ks){
+      let d=0;
+      for(let i=0;i<3;i++)d+=(z.d[6*s+i]-a.v[i])**2;
+      if(d<best){best=d;near=z.weights}
+    }
+    current=extHull(sys,T,cat,{...opts,seed:near,fix:{...opts.fix,[k]:a.id}});
+    evals+=current.evals;
+    let valid=current.err<1.e-8&&current.y.stat<1.e-7&&current.y.gap>=-1.e-7&&Math.abs(current.val-current.y.lower)<1.e-8;
+    if(current.val+2.e-9<a.price&&valid)throw Error('nonmonotone '+a.id+' '+current.val+' '+a.price);
+
+    let b={id:a.id,before:a.price,lower:current.y.lower-current.dualgap,val:current.val,valid,steps:current.evals,err:current.err,gap:current.dualgap};
+    seen[a.id]=true;result.push(b);
+    if(valid){top.push({...b,sol:current});top.sort((a,b)=>a.val-b.val);if(top.length>=num){top=top.slice(0,num);cutoff=top[num-1].val}}
+    else invalid++;
+    Ks.push(current);
+ }
+ let unknown=L.filter(t=>!seen[t.id]);
+ let lower=Math.min(...result.map(b=>b.lower),...unknown.map(t=>t.price));
+ return {k,opts,root:initial.val,rootGap:initial.dualgap,screened:L.length,finished,invalid,elapsed:Date.now()-t0,evals,cutoff,lower,
+    unresolved:unknown.filter(v=>v.price<cutoff).length,candidates:unknown.slice(0,3),result,top};
+}
+function stage(T,S,opts={},weight=1,includeSF=true){
+  amplitudeWeight=weight;extraSF=includeSF;
+  try{return steer(T,S,opts)}finally{amplitudeWeight=1;extraSF=false}
+}
+function replay(k="vH7"){
+  const data=JSON.parse(fs.readFileSync("runs/w5_pressure.json","utf8"));
+  const inputs0={vH2:"KWp3",vH4:"KWp3",vH6:"vH2",vH7:"vH4",vH8:"vH4",vH9:"vH6"};
+  if(!(k in inputs0))throw Error(k);
+  const seed=inputs0[k],p=data[k],s=seed==="KWp3"?table(seed):data[seed].S;
+  return stage(inputs(),s,p.opts,p.pow,p.extra);
+}
+export {stage,steer,design,system,judgeZ,sample,bendZ,form,extHull,rank5,screenOne,materialBasis,coords,spectral,transferX,retreat,unwrapped,moment};
+if(process.argv[1]?.endsWith("w5_pressure.mjs")){
+  console.log(JSON.stringify(replay(process.argv[2])));
+}
+

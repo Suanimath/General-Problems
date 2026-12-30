@@ -1,0 +1,19 @@
+disk review contact {'eligible': True, 'better_both': True, 'scores': [0.002846156134864956, 0.0028552222318122466], 'delta': [-7.549180594014493e-09, -7.369846948858394e-09], 'min_clearance_mm': 2.5433911989836133e-06, 'throughput': [0.1909626656300477, 0.19095507783255605], 'sha': '583db2cf6b4cc2b232d6939aceb96a532f141739b2e712e961c453af30e45267', 'official': False}
+GPU pacing 396 used_bytes 19968
+saved metadata
+guard seconds {'preflight': 2.6823893073014915, 'suspended': 144.91749102715403, 'worker_wall_including_io_and_pacing': 532.4719263263978}
+Traceback (most recent call last):
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/o6gate.py", line 22, in <module>
+    stage(guard)
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/optics_lab/stage.py", line 36, in stage
+    guard.supervise(small_lease=True,worker_read_limit=4*1024**3,small_spool=home,ram_only=True)
+  File "/home/gongyuxuan/Documents/ChatGPT/General-Problems/A10-lens-design/Optiland-Doublet/guard.py", line 139, in supervise
+    touched=int(next(x.split()[1] for x in io.read_text().splitlines() if x.startswith('read_bytes:')))
+                                           ^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/pathlib.py", line 1029, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/pathlib.py", line 1015, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied: '/proc/1984680/io'
