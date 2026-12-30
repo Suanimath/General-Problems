@@ -1,5 +1,7 @@
 # A10 · 多片光学镜头逆向设计
 
+**[Optiland 三题换机接手，从这里开始](START_HERE.md)** · [工作台](optics_lab/GUIDE.md) · [理论](optics_lab/DESIGN.md) · [GPU 实验结果](optics_lab/RESULTS.md)
+
 Windows Codex · [首次接手](neural-inverse-design/CODEX_START.md) · [后续续接](neural-inverse-design/CODEX_RESUME.md)
 
 [RESTORE 运行与验证记录](L04/restore50/mac-partial/README.md) · [神经网络逆向设计调研](neural-inverse-design/README.md) · [科研任务书](neural-inverse-design/RESEARCH_PROMPT.md)
